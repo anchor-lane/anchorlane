@@ -3,13 +3,13 @@ import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
 import { MarkdownContent } from '@backstage/core-components';
 
 const content = `
-## Welcome to Forge
+## Welcome to Anchorlane
 
-Forge turns a short form into a running service: repo, CI, image, Helm chart,
+Anchorlane turns a short form into a running service: repo, CI, image, Helm chart,
 Keycloak client, Grafana dashboard and Argo CD deployment.
 
 - **Create a service**: pick a golden path in [Create](/create)
-- **Find software**: everything Forge knows about is in the [Catalog](/catalog)
+- **Find software**: everything Anchorlane knows about is in the [Catalog](/catalog)
 - **Read the docs**: architecture, ADRs and the service contract are in [Docs](/docs)
 
 New repos in the GitHub org appear in the catalog within 15 minutes once they
@@ -21,7 +21,7 @@ const gettingStartedWidget = HomePageWidgetBlueprint.make({
   params: {
     name: 'GettingStarted',
     title: 'Getting Started',
-    description: 'What Forge does and where to start',
+    description: 'What Anchorlane does and where to start',
     components: async () => ({
       Content: () => <MarkdownContent content={content} />,
     }),

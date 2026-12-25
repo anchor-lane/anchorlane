@@ -16,7 +16,7 @@ domain `<domain>`.
 2. Fill in: **Name** (`acme`), **GitOps repo URL** (`https://git.example.com/acme/forge-gitops.git`),
    **Source patterns** (`https://git.example.com/acme/*`), **Registry**
    (`registry.example.com/acme`), **Quota** (`small`, `medium` or `large`).
-3. The action opens a PR that adds `teams/acme.yaml` to the Forge config repo.
+3. The action opens a PR that adds `teams/acme.yaml` to the Anchorlane config repo.
 4. The platform team reviews and merges it.
 5. Argo CD creates `byo-acme-dev`, `byo-acme-prod` and `byo-acme-build`, the `byo-acme` AppProject, the NetworkPolicy
    and the quota. A portal action then writes the repo credentials for the team's project.
@@ -44,7 +44,7 @@ domain `<domain>`.
 1. Create the entity as in step 2. Set **Kind** to `service`.
 2. **Source:** Git URL `https://git.example.com/acme/config.git`, with its token.
 3. **Image:** `build from repo`. **Dockerfile path** is empty, so `forge:repo:analyze` detects the
-   stack and uses the Forge stack Dockerfile if the repo has none. **Registry** is
+   stack and uses the Anchorlane stack Dockerfile if the repo has none. **Registry** is
    `registry.example.com/acme`, with a push credential.
 4. **Runtime** and **Env** as in step 2.
 5. Click **Create**. The first registration opens a PR for `dev/config/`. Later pushes are
@@ -63,7 +63,7 @@ domain `<domain>`.
    | `/api/config` | `config` | `3000` |
 
 4. **Gateway mode:** `team gateway` (the route table is written to a ConfigMap that the gateway
-   mounts) or `Forge Traefik` (path rules on the team's API host).
+   mounts) or `Anchorlane Traefik` (path rules on the team's API host).
 5. Click **Create**. Dev is served through the team's gateway once the sync is Healthy.
 
 ## 5. Register the shell and one remote
@@ -85,21 +85,21 @@ domain `<domain>`.
 
 1. Create the entity. **Kind:** `library`.
 2. **Source:** the repo URL and the release link (for example `https://git.example.com/acme/shared-utils`).
-3. Click **Create**. The library is catalogued. Forge does not publish it.
+3. Click **Create**. The library is catalogued. Anchorlane does not publish it.
 
 ## 7. Run migrations on deploy
 
 1. In step 2 or 3, answer **Need migrations on deploy?** `Yes`.
 2. **Migration command:** for example `npm run db:migrate`. The command reads `DATABASE_URL`
    from the secret set in the Env step.
-3. Forge runs the command as an Argo CD hook before each sync: a PreSync Job, or, when the app uses a Forge CloudNativePG database, a Sync hook that runs after the database is healthy. The command must be safe
+3. Anchorlane runs the command as an Argo CD hook before each sync: a PreSync Job, or, when the app uses an Anchorlane CloudNativePG database, a Sync hook that runs after the database is healthy. The command must be safe
    to run again.
-4. If you answer `No`, run migrations yourself outside Forge.
+4. If you answer `No`, run migrations yourself outside Anchorlane.
 
 ## 8. Promote to prod
 
 1. Open the app's entity page. Click **Promote**.
-2. For "use my image", Forge signs the digest with its key, if it is not signed yet. Frontends
+2. For "use my image", Anchorlane signs the digest with its key, if it is not signed yet. Frontends
    get a prod build first.
 3. The portal opens a PR that adds `prod/users/` to `acme/forge-gitops`.
 4. A team member reviews and merges the PR. That is the gate.
@@ -109,7 +109,7 @@ domain `<domain>`.
 
 1. Open the entity page. Click **Remove app**.
 2. The action opens a PR that deletes the GitOps folder for `dev/` and `prod/`.
-3. After the PR merges, Forge deletes the app's Secrets, its Grafana dashboard and its catalog entry.
+3. After the PR merges, Anchorlane deletes the app's Secrets, its Grafana dashboard and its catalog entry.
 
 ## Related
 

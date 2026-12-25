@@ -1,6 +1,6 @@
-# Forge: Internal Developer Portal
+# Anchorlane: Internal Developer Portal
 
-Forge is a self-hosted internal developer portal built on Backstage. A developer picks a
+Anchorlane (formerly Forge) is a self-hosted internal developer portal built on Backstage. A developer picks a
 golden-path template, fills a short form, and gets a running service (repo, CI, image, Helm
 chart, Keycloak client, Grafana dashboard, Argo CD deployment) in under 10 minutes.
 

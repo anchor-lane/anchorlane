@@ -14,7 +14,7 @@ keycloak:
 # scripts/bootstrap.sh. The realm is imported once, so changes here need a fresh `make up`.
 clients:
   - clientId: portal
-    name: Forge portal
+    name: Anchorlane portal
     host: portal
     callbackPath: /api/auth/oidc/handler/frame
     secretPlaceholder: PORTAL_CLIENT_SECRET

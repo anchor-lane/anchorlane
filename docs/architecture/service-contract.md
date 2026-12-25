@@ -144,6 +144,6 @@ spec:
 
 ## BYO apps
 Proposed (week 7 onwards; [ADR 0015](../adr/0015-byo-apps-and-tiered-contract.md)). Apps that
-teams bring to Forge follow the tiered [BYO contract](../byo/contract.md) instead of this full
+teams bring to Anchorlane follow the tiered [BYO contract](../byo/contract.md) instead of this full
 contract. The BYO contract sets no fixed port or metrics path and does not require Keycloak
 auth. Golden paths still follow this contract.

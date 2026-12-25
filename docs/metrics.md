@@ -97,7 +97,7 @@ The first attempt's Terraform apply finished before the failure, so the second r
 (21 min 10 s) is the rerun cost. Checked live before teardown: brute-force protection on in the
 `forge` realm; the Argo CD local `admin` login returns 401; the ingress only accepts the
 operator's address; portal, Argo CD, Keycloak and Grafana answer over HTTPS. After teardown no
-Forge resource was left in us-east-1, apart from the Terraform state bucket.
+Anchorlane resource was left in us-east-1, apart from the Terraform state bucket.
 
 ### 2026-12-20, cloud mode on AWS EKS (`make cloud-up` / `make cloud-down`, ADR 0014)
 

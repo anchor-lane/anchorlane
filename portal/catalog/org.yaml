@@ -4,7 +4,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Group
 metadata:
   name: platform
-  description: Platform team. Owns Forge and its golden paths.
+  description: Platform team. Owns Anchorlane and its golden paths.
 spec:
   type: team
   children: []

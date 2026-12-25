@@ -1,6 +1,9 @@
-# Forge
+# Anchorlane
 
-Forge is a self-hosted internal developer portal on Backstage. A developer picks a golden-path
+**A steady path to production.** Formerly Forge: the repo, the `forge:*` actions and the cluster
+resources keep the `forge` name ([ADR 0023](adr/0023-rename-to-anchorlane.md)).
+
+Anchorlane is a self-hosted internal developer portal on Backstage. A developer picks a golden-path
 template, fills a short form, and gets a running service: repository, CI pipeline, container
 image, Helm chart, Keycloak client, Grafana dashboard and Argo CD deployment.
 
