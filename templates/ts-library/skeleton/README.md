@@ -1,4 +1,4 @@
-# @dev-forge-tiger/${{ values.name }}
+# @anchor-lane/${{ values.name }}
 
 ${{ values.description }}
 
@@ -30,12 +30,12 @@ publish by hand and never edit `version` in `package.json`.
 
 ```ini
 # .npmrc
-@dev-forge-tiger:registry=https://npm.pkg.github.com
+@anchor-lane:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
 
 `NODE_AUTH_TOKEN` is a token with `read:packages` (in GitHub Actions: `secrets.GITHUB_TOKEN`
-with `permissions: { packages: read }`). Then `pnpm add @dev-forge-tiger/${{ values.name }}`.
+with `permissions: { packages: read }`). Then `pnpm add @anchor-lane/${{ values.name }}`.
 
 ## Layout
 
@@ -45,4 +45,4 @@ with `permissions: { packages: read }`). Then `pnpm add @dev-forge-tiger/${{ val
 | `test/` | Vitest |
 | `tsup.config.ts` | Build: ESM, type declarations, source maps |
 | `.releaserc.json` | semantic-release (do not add `@semantic-release/git`: `main` is protected) |
-| `.npmrc` | Maps `@dev-forge-tiger` to GitHub Packages; never put a token here |
+| `.npmrc` | Maps `@anchor-lane` to GitHub Packages; never put a token here |

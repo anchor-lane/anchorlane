@@ -16,7 +16,7 @@ opts in.
 
 Today the platform assumes a single source of truth: one GitOps repo (`gitopsRepoURL` in
 `infra/bootstrap/platform-apps/values.yaml`), one AppProject that accepts only
-`https://github.com/dev-forge-tiger/*` (`infra/bootstrap/platform-apps/templates/60-services.yaml`),
+`https://github.com/anchor-lane/*` (`infra/bootstrap/platform-apps/templates/60-services.yaml`),
 GitHub-only Octokit code in `forge:gitops:add-app`, and a Kyverno policy that admits only
 GitHub-keyless signatures from Anchorlane CI (`infra/platform/kyverno/verify-images.yaml`). The BYO
 design removes these limits one at a time, and keeps each golden path working throughout.
@@ -40,7 +40,7 @@ A separate `byoTeams.enabled` switch turns the team ApplicationSet on or off.
 generated root values, and the file wins on conflicts. An install can therefore override `install.*`
 without writing a duplicate key.
 
-The hardcoded `dev-forge-tiger` values are replaced by these keys in the AppProject,
+The hardcoded `anchor-lane` values are replaced by these keys in the AppProject,
 `gitopsRepoURL`, the portal `app-config*.yaml` files and `scripts/bootstrap.sh`. Existing golden
 paths keep working with the current values.
 

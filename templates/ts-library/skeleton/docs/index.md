@@ -1,4 +1,4 @@
-# @dev-forge-tiger/${{ values.name }}
+# @anchor-lane/${{ values.name }}
 
 ${{ values.description }}
 
@@ -9,10 +9,10 @@ A TypeScript library created from the Forge `ts-library` golden path. Owned by
 ## Install
 
 GitHub Packages needs a token even to install, and must know which registry serves the
-`@dev-forge-tiger` scope. In the consuming repository's `.npmrc`:
+`@anchor-lane` scope. In the consuming repository's `.npmrc`:
 
 ```ini
-@dev-forge-tiger:registry=https://npm.pkg.github.com
+@anchor-lane:registry=https://npm.pkg.github.com
 //npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
 ```
 
@@ -25,11 +25,11 @@ GitHub Packages needs a token even to install, and must know which registry serv
 Then:
 
 ```sh
-pnpm add @dev-forge-tiger/${{ values.name }}
+pnpm add @anchor-lane/${{ values.name }}
 ```
 
 ```ts
-import { toKebabCase } from '@dev-forge-tiger/${{ values.name }}';
+import { toKebabCase } from '@anchor-lane/${{ values.name }}';
 ```
 
 ## Releases

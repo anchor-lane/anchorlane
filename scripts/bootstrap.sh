@@ -14,7 +14,7 @@
 #   FORGE_REPO_URL   git repo Argo CD pulls from         default: origin remote, as https
 #   FORGE_REVISION   branch/tag/SHA Argo CD tracks       default: main
 #   FORGE_WAIT       seconds to wait for healthy apps    default: 1200 (0 = don't wait)
-#   FORGE_GITHUB_ORG org the GitHub App discovers       default: dev-forge-tiger (ADR 0005)
+#   FORGE_GITHUB_ORG org the GitHub App discovers       default: anchor-lane (ADR 0005)
 #   FORGE_GHCR_PULL_TOKEN_FILE  GHCR token (read:packages) default: ~/.local/share/forge/ghcr-pull-token (ADR 0011)
 #
 # Cloud mode (ADR 0014; scripts/cloud.sh sets these from the Terraform outputs):
@@ -35,7 +35,7 @@ ARGOCD_CHART_VERSION=10.20.12
 FORGE_DOMAIN=${FORGE_DOMAIN:-forge.localtest.me}
 FORGE_REVISION=${FORGE_REVISION:-main}
 FORGE_WAIT=${FORGE_WAIT:-1200}
-FORGE_GITHUB_ORG=${FORGE_GITHUB_ORG:-dev-forge-tiger}
+FORGE_GITHUB_ORG=${FORGE_GITHUB_ORG:-anchor-lane}
 if [[ -z ${FORGE_REPO_URL:-} ]]; then
   FORGE_REPO_URL=$(git -C "$ROOT" remote get-url origin 2>/dev/null \
     | sed -E 's#^git@github\.com:#https://github.com/#')

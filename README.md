@@ -93,4 +93,4 @@ Details and trade-offs: [ADR 0014](docs/adr/0014-cloud-mode-eks.md).
 | `infra/terraform/` | VPC, EKS and IAM for cloud mode |
 | `observability/` | Grafana dashboard templates |
 | `scripts/` | Bootstrap, cloud, lint and scorecard scripts behind the Makefile |
-| [`dev-forge-tiger/forge-gitops`](https://github.com/dev-forge-tiger/forge-gitops) | Per-service deployment config ([ADR 0007](docs/adr/0007-service-delivery-gitops-repo.md)) |
+| [`anchor-lane/forge-gitops`](https://github.com/anchor-lane/forge-gitops) | Per-service deployment config ([ADR 0007](docs/adr/0007-service-delivery-gitops-repo.md)) |

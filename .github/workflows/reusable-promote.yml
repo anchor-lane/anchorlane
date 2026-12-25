@@ -47,7 +47,7 @@ on:
         description: owner/repo of the GitOps repository
         required: false
         type: string
-        default: dev-forge-tiger/forge-gitops
+        default: anchor-lane/forge-gitops
       domain:
         description: Base domain; the prod ingress host is <service>.prod.<domain>
         required: false
@@ -276,7 +276,8 @@ jobs:
           fi
 
           if [[ -f ${prod}/values.yaml && -f ${prod}/config.yaml ]]; then
-            yq -i ".image.tag = strenv(TAG)" "${prod}/values.yaml"
+            # The repository too: it changes when a service moves to another org (ADR 0023).
+            yq -i ".image.repository = strenv(IMAGE) | .image.tag = strenv(TAG)" "${prod}/values.yaml"
             yq -i ".targetRevision = strenv(TAG)" "${prod}/config.yaml"
             first=false
             change="Sets \`image.tag\` in \`${prod}/values.yaml\` and the chart revision (\`targetRevision\` in \`config.yaml\`) to the promoted commit."

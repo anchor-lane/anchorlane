@@ -13,7 +13,7 @@ there, not here. This page is the specification the run sheet follows.
   `products-api`: CI green with a signed image, live over HTTPS through Argo CD, Keycloak client
   and roles, Grafana dashboard, catalog entry with TechDocs.
 - **Copying is allowed, generating is not.** Copy from an existing service repo
-  (`dev-forge-tiger/products-api`), as a team without a portal would. Do not use the portal,
+  (`anchor-lane/products-api`), as a team without a portal would. Do not use the portal,
   the `templates/` folder or the `forge:*` actions.
 - **Count the work, not the waiting you cannot avoid.** CI runs and Argo CD syncs are part of the
   time, as they are for Anchorlane.
@@ -31,7 +31,7 @@ step is the **Done at** time of the step before it. "Removed by Anchorlane" name
 | # | Step | Removed by Anchorlane | Done at |
 |---|---|---|---|
 | 0 | Start the clock | | |
-| 1 | Create `dev-forge-tiger/baseline-api` (public) | `publish:github` | |
+| 1 | Create `anchor-lane/baseline-api` (public) | `publish:github` | |
 | 2 | Copy the code from `products-api`; rename the service everywhere (package name, roles `baseline-api:read/write`, metrics labels, OpenAPI title, `openapi.json`, chart folder) | `fetch:template` | |
 | 3 | Check the `Dockerfile` (multi-stage, non-root, pinned base) and `.dockerignore` | `fetch:template` | |
 | 4 | Database schema and first migration for the new service (replace the copied migration) | `fetch:template` | |

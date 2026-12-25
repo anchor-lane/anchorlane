@@ -1,5 +1,5 @@
 {
-  "name": "@dev-forge-tiger/${{ values.name }}",
+  "name": "@anchor-lane/${{ values.name }}",
   "version": "0.0.0-semantically-released",
   "description": ${{ values.description | dump }},
   "license": "UNLICENSED",

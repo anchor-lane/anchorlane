@@ -14,7 +14,7 @@ section of `docs/architecture/overview.md` first.
   needed for callers to pick up a change; the Kyverno and cosign identity regexp matches
   `refs/tags/ci-v*`.
 - The callers in `templates/*/skeleton/.github/workflows/{ci,promote}.yml`
-- Tag-bump and promotion pull requests into `dev-forge-tiger/forge-gitops` (ADR 0007)
+- Tag-bump and promotion pull requests into `anchor-lane/forge-gitops` (ADR 0007)
 
 ## Pipeline contract
 1. **Pull request:** lint + typecheck -> unit tests (vitest/pytest by `language` input)

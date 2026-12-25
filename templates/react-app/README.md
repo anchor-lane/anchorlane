@@ -8,7 +8,7 @@ database or OpenAPI.
 
 ## What it generates
 
-**Repository** `dev-forge-tiger/<name>` (public, `main` protected, 0 required reviews):
+**Repository** `anchor-lane/<name>` (public, `main` protected, 0 required reviews):
 
 | Path | What |
 |---|---|
@@ -41,7 +41,7 @@ and `/`, web origin, post-logout redirects allowed to those URIs, client roles
 | `owner` | Group; its name is the team (`group:default/team-orders` -> namespace `team-orders-dev`) |
 | `system` | System entity |
 | `api` | Optional Component of type `service`; its dev URL becomes `api.baseUrl` |
-| `repoUrl` | `github.com`, owner `dev-forge-tiger` |
+| `repoUrl` | `github.com`, owner `anchor-lane` |
 
 ## Decisions
 

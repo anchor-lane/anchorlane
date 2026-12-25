@@ -32,7 +32,7 @@ spec:
       # realm is missing, keeps answering 500 on /api/auth/oidc/start until restarted. So wait here for
       # the same URL app-config.production.yaml uses (metadataUrl), through the same CA and DNS path.
       # Reuses the portal image (node has fetch; no extra image to pin, pull or sign-verify; Kyverno's
-      # image policies only match ghcr.io/dev-forge-tiger/* in *-prod namespaces). Exit 1 after ~10 min
+      # image policies only match ghcr.io/anchor-lane/* in *-prod namespaces). Exit 1 after ~10 min
       # so Kubernetes restarts the init container with backoff instead of hanging forever.
       initContainers:
         - name: wait-for-realm

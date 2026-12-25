@@ -77,7 +77,7 @@ flowchart TB
 Four layers, with Keycloak beside all of them as the single identity provider:
 
 - **Portal:** Backstage (new frontend and backend systems) with the Scaffolder and three custom
-  actions, the Software Catalog (GitHub App discovery of `dev-forge-tiger`), TechDocs, and
+  actions, the Software Catalog (GitHub App discovery of `anchor-lane`), TechDocs, and
   Argo CD, Kubernetes and Grafana views on each service page; PostgreSQL 16 on CloudNativePG.
 - **Source and CI:** each service gets its own GitHub repo whose two workflow files call this
   repo's reusable workflows at a `ci-v*` tag. Images go to GHCR, signed with Cosign; libraries

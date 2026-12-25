@@ -5,7 +5,7 @@ metadata:
   title: TypeScript library
   description: >-
     A TypeScript library (ESM + type declarations, tsup, Vitest) published to GitHub Packages as
-    @dev-forge-tiger/<name> by semantic-release from Conventional Commits.
+    @anchor-lane/<name> by semantic-release from Conventional Commits.
   tags: [typescript, library, npm, recommended]
 spec:
   owner: group:platform
@@ -18,7 +18,7 @@ spec:
         name:
           title: Name
           type: string
-          description: Lowercase kebab-case. Used for the repo and the package (@dev-forge-tiger/<name>).
+          description: Lowercase kebab-case. Used for the repo and the package (@anchor-lane/<name>).
           pattern: '^[a-z][a-z0-9-]{1,38}[a-z0-9]$'
           ui:autofocus: true
         description:
@@ -53,7 +53,7 @@ spec:
           ui:field: RepoUrlPicker
           ui:options:
             allowedHosts: [github.com]
-            allowedOwners: [dev-forge-tiger]
+            allowedOwners: [anchor-lane]
 
   # No Keycloak, GitOps or Grafana steps: a library is not deployed (ADR 0010).
   steps:

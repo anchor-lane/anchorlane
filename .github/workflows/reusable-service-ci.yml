@@ -43,7 +43,7 @@ on:
         description: owner/repo of the GitOps repository
         required: false
         type: string
-        default: dev-forge-tiger/forge-gitops
+        default: anchor-lane/forge-gitops
       gitops-env:
         description: Environment folder whose image tag is bumped on main
         required: false
