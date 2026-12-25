@@ -48,6 +48,9 @@ can write code and workflows, and production trusts images signed by that repo's
 (ADR 0023). GitHub gives the App access to each repo it creates. The same goes for the CI App
 (`FORGE_APP_CLIENT_ID`): it needs the GitOps repo only.
 
+The portal still reads its templates from the platform repo, because that repo is public
+(`publicAccess` in `portal/app-config.github.yaml`).
+
 Bootstrap looks in `~/.local/share/forge/` and `portal/` (gitignored), stores the file in the
 `portal/github-app` Secret without printing it, and restarts the portal when it changes. The
 portal then loads `app-config.github.yaml` and discovers every repo in the org that has a
