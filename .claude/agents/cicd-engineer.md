@@ -14,7 +14,7 @@ section of `docs/architecture/overview.md` first.
   needed for callers to pick up a change; the Kyverno and cosign identity regexp matches
   `refs/tags/ci-v*`.
 - The callers in `templates/*/skeleton/.github/workflows/{ci,promote}.yml`
-- Tag-bump and promotion pull requests into `anchor-lane/forge-gitops` (ADR 0007)
+- Tag-bump and promotion pull requests into `anchor-lane/gitops` (ADR 0007)
 
 ## Pipeline contract
 1. **Pull request:** lint + typecheck -> unit tests (vitest/pytest by `language` input)
@@ -23,7 +23,7 @@ section of `docs/architecture/overview.md` first.
 2. **Push to `main` or a `release-branches` match (default `release/*`, ADR 0013):** push
    `ghcr.io/<owner>/<service>:<sha>` (an existing tag is never overwritten, only signed
    again) -> Syft SPDX SBOM attestation -> Cosign keyless signature (`id-token: write`).
-   Only `main` bumps `image.tag` in forge-gitops `dev/<name>/values.yaml`.
+   Only `main` bumps `image.tag` in gitops `dev/<name>/values.yaml`.
 3. **dev:** Argo CD syncs; Argo Rollouts canary with the `forge-http-health` analysis aborts
    a bad release automatically (ADR 0012).
 4. **prod:** `reusable-promote.yml` takes a `ref` (tag, branch or SHA; also runs on

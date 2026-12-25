@@ -1,6 +1,6 @@
 domain: forge.localtest.me # overridden by platform-apps
 # GitOps repo the scaffolder opens PRs on, and the git org of Forge's own repos.
-gitopsRepoURL: https://github.com/anchor-lane/forge-gitops.git # overridden by platform-apps
+gitopsRepoURL: https://github.com/anchor-lane/gitops.git # overridden by platform-apps
 forgeOrg: anchor-lane # overridden by platform-apps
 # The Forge repo at the revision Argo CD tracks: catalog-info.yaml and templates/ are read from here.
 repoBlobUrl: https://github.com/anchor-lane/anchorlane/blob/main

@@ -9,7 +9,7 @@ Read `CLAUDE.md` and `docs/architecture/overview.md` before changing anything.
 
 ## You own
 - `Makefile`, `scripts/`, `infra/kind/`, `infra/bootstrap/`, `infra/platform/`, `infra/terraform/`,
-  `observability/`, the `services` ApplicationSet and the layout of `anchor-lane/forge-gitops` (ADR 0007)
+  `observability/`, the `services` ApplicationSet and the layout of `anchor-lane/gitops` (ADR 0007)
 - Platform tools installed through Argo CD: Traefik (ADR 0003), cert-manager + trust-manager,
   Keycloak, CloudNativePG, kube-prometheus-stack, Grafana, Loki, Alloy, Kyverno (signature
   policies, enforcing in prod; ADR 0011), Argo Rollouts + the `forge-http-health` analysis

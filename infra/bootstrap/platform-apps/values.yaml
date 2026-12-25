@@ -4,7 +4,7 @@ repoURL: https://github.com/anchor-lane/anchorlane.git
 targetRevision: main
 domain: forge.localtest.me # ADR 0002; install.domain overrides it when set
 # Argo CD Applications + Helm values for scaffolded services (ADR 0007)
-gitopsRepoURL: https://github.com/anchor-lane/forge-gitops.git
+gitopsRepoURL: https://github.com/anchor-lane/gitops.git
 
 # Install config (docs/byo/design.md section 1): what differs between this install and another
 # copy of Forge. The defaults are the values this repo always used.

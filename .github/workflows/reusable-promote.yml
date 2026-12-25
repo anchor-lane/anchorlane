@@ -47,7 +47,7 @@ on:
         description: owner/repo of the GitOps repository
         required: false
         type: string
-        default: anchor-lane/forge-gitops
+        default: anchor-lane/gitops
       domain:
         description: Base domain; the prod ingress host is <service>.prod.<domain>
         required: false

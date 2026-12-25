@@ -48,7 +48,7 @@ The module's `register` uses `scaffolderActionsExtensionPoint` + `coreServices.r
 - `forge:grafana:create-dashboard`: renders `observability/dashboards/red-service.json`
   (or equivalent) with the service name/namespace; POST `/api/dashboards/db` into folder
   `Services`; returns `dashboardUrl`, `uid`.
-- `forge:gitops:add-app`: writes `dev/<name>/config.yaml` + `values.yaml` in `anchor-lane/forge-gitops` (ADR 0007) and opens
+- `forge:gitops:add-app`: writes `dev/<name>/config.yaml` + `values.yaml` in `anchor-lane/gitops` (ADR 0007) and opens
   a PR with the GitHub App's Octokit from `ScmIntegrations`/`DefaultGithubCredentialsProvider`;
   returns `pullRequestUrl`. Consider composing with `publish:github:pull-request` if it covers
   the need, and record the choice in an ADR.

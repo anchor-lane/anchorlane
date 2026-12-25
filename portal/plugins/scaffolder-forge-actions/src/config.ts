@@ -8,7 +8,7 @@ export const LOCAL_DEFAULTS = {
   scaffolderClientId: 'forge-scaffolder',
   grafanaBaseUrl: 'https://grafana.forge.localtest.me',
   grafanaFolder: 'Services',
-  gitopsRepoUrl: 'github.com?owner=anchor-lane&repo=forge-gitops',
+  gitopsRepoUrl: 'github.com?owner=anchor-lane&repo=gitops',
   gitopsDefaultBranch: 'main',
 } as const;
 

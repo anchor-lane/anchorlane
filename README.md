@@ -16,7 +16,7 @@ flowchart LR
   portal --> repo["GitHub repo<br/>+ reusable CI"]
   portal --> kc["Keycloak client"]
   portal --> graf["Grafana dashboard"]
-  portal --> gitops["forge-gitops entry"]
+  portal --> gitops["gitops entry"]
   repo -->|signed image| ghcr[("GHCR")]
   repo -->|image tag| gitops
   gitops --> argo["Argo CD"] --> live["Canary rollout<br/>https://name.dev.…"]
@@ -95,4 +95,4 @@ Details and trade-offs: [ADR 0014](docs/adr/0014-cloud-mode-eks.md).
 | `infra/terraform/` | VPC, EKS and IAM for cloud mode |
 | `observability/` | Grafana dashboard templates |
 | `scripts/` | Bootstrap, cloud, lint and scorecard scripts behind the Makefile |
-| [`anchor-lane/forge-gitops`](https://github.com/anchor-lane/forge-gitops) | Per-service deployment config ([ADR 0007](docs/adr/0007-service-delivery-gitops-repo.md)) |
+| [`anchor-lane/gitops`](https://github.com/anchor-lane/gitops) | Per-service deployment config ([ADR 0007](docs/adr/0007-service-delivery-gitops-repo.md)) |
