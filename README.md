@@ -1,3 +1,5 @@
+![Anchorlane](docs/assets/readme-header.svg)
+
 # Anchorlane
 
 **A steady path to production.** Formerly Forge: commands, URLs and cluster

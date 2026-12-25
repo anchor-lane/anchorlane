@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="light dark" />
     <meta
       name="description"
-      content="Backstage is an open source framework for building developer portals"
+      content="Anchorlane: a self-hosted internal developer portal built on Backstage"
     />
     <!--
       manifest.json provides metadata used when your web app is installed on a
@@ -19,6 +19,11 @@
       crossorigin="use-credentials"
     />
     <link rel="icon" href="<%= publicPath %>/favicon.ico" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="<%= publicPath %>/favicon.svg"
+    />
     <link rel="shortcut icon" href="<%= publicPath %>/favicon.ico" />
     <link
       rel="apple-touch-icon"
@@ -36,11 +41,6 @@
       type="image/png"
       sizes="16x16"
       href="<%= publicPath %>/favicon-16x16.png"
-    />
-    <link
-      rel="mask-icon"
-      href="<%= publicPath %>/safari-pinned-tab.svg"
-      color="#5bbad5"
     />
     <title><%= config.getOptionalString('app.title') ?? 'Backstage' %></title>
     <script src="<%= publicPath %>/theme.js"></script>
