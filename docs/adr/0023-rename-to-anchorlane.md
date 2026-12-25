@@ -25,6 +25,8 @@ Kyverno admits prod images only when their signature names that workflow path
 4. Kyverno and the promote workflow trust only the new workflow path, from `ci-v2.3` on. During the
    move they also accepted the old repo at `ci-v2`, `ci-v2.1` and `ci-v2.2`; that ended once every
    service was rebuilt and promoted. The older tags copied to the new repo are not trusted.
+   Service repos pinned to `ci-v2.3` still run a promote workflow that accepts the old signer, until
+   they move to the next `ci-v*` tag. Kyverno refuses those images in prod either way.
 5. The service repos, `forge-utils` and the GitOps repos move from `dev-forge-tiger` to the
    `anchor-lane` org. Images are published to `ghcr.io/anchor-lane` and libraries as
    `@anchor-lane/<name>`. This replaces the separation in ADRs 0005 and 0007, where the GitHub App
