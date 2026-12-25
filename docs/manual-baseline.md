@@ -1,8 +1,8 @@
-# Manual baseline: one service without Forge
+# Manual baseline: one service without Anchorlane
 
 How the "Manual setup of the same service (baseline)" row in [metrics](metrics.md) is measured.
 One person sets up a service **by hand** to the same standard a golden-path template produces,
-and times each step. The result is compared with Forge's create-to-live time.
+and times each step. The result is compared with Anchorlane's create-to-live time.
 
 The steps and their commands are in the [run sheet](manual-baseline-run.md). Record the times
 there, not here. This page is the specification the run sheet follows.
@@ -16,7 +16,7 @@ there, not here. This page is the specification the run sheet follows.
   (`dev-forge-tiger/products-api`), as a team without a portal would. Do not use the portal,
   the `templates/` folder or the `forge:*` actions.
 - **Count the work, not the waiting you cannot avoid.** CI runs and Argo CD syncs are part of the
-  time, as they are for Forge.
+  time, as they are for Anchorlane.
 - **Stop the clock for breaks and for platform outages.** A break is a pause you choose. A
   platform outage (a stopped cluster, a service down for reasons unrelated to the work) is also
   a pause: it is not part of the manual work. Log each pause in the run sheet with its reason.
@@ -26,9 +26,9 @@ Service name: `baseline-api`, owner `team-orders`, platform on kind (`make up`).
 
 ## Steps
 Write the clock time (UTC) when each step starts and when it is done. The **Started** time of a
-step is the **Done at** time of the step before it. "Removed by Forge" names what does it instead.
+step is the **Done at** time of the step before it. "Removed by Anchorlane" names what does it instead.
 
-| # | Step | Removed by Forge | Done at |
+| # | Step | Removed by Anchorlane | Done at |
 |---|---|---|---|
 | 0 | Start the clock | | |
 | 1 | Create `dev-forge-tiger/baseline-api` (public) | `publish:github` | |

@@ -1,5 +1,5 @@
 app:
-  title: Forge (local dev)
+  title: Anchorlane (local dev)
   baseUrl: http://localhost:3000
 
   # Enable all packages by default, this will discover packages from packages/app/package.json
@@ -111,7 +111,7 @@ catalog:
       target: ../../catalog/org.yaml
       rules:
         - allow: [User, Group]
-    # The Forge system and its TechDocs, straight from this checkout.
+    # The Anchorlane system and its TechDocs, straight from this checkout.
     - type: file
       target: ../../../catalog-info.yaml
     - type: file
@@ -127,10 +127,10 @@ permission:
 
 # see https://backstage.io/docs/ai/mcp-actions for more details
 mcpActions:
-  name: 'Forge' # defaults to "backstage"
+  name: 'Anchorlane' # defaults to "backstage"
   description: 'Tools for managing your software catalog, creating new services from templates, and exploring your developer portal' # optional
 
-# Forge scaffolder actions (plugins/scaffolder-forge-actions, schema in its config.d.ts).
+# Anchorlane scaffolder actions (plugins/scaffolder-forge-actions, schema in its config.d.ts).
 # Every key is optional: without the secrets the portal starts and dry-runs work; a real
 # run of an action fails with an error naming the missing key. Calling the local cluster
 # from `yarn start` needs NODE_EXTRA_CA_CERTS pointing at the local CA.

@@ -1,9 +1,9 @@
-# The Forge platform as seen in its own catalog. TechDocs renders docs/ via mkdocs.yml.
+# The Anchorlane platform as seen in its own catalog. TechDocs renders docs/ via mkdocs.yml.
 apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
   name: forge
-  title: Forge
+  title: Anchorlane
   description: Internal developer portal with golden-path templates, GitOps delivery and SSO.
   annotations:
     github.com/project-slug: MohitSG96/forge
@@ -22,7 +22,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: forge-portal
-  title: Forge portal
+  title: Anchorlane portal
   description: Backstage app (new frontend and backend systems).
   annotations:
     github.com/project-slug: MohitSG96/forge

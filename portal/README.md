@@ -1,6 +1,6 @@
 # portal/
 
-The Forge Backstage app: Backstage 1.58, new frontend system (`@backstage/frontend-defaults`,
+The Anchorlane Backstage app: Backstage 1.58, new frontend system (`@backstage/frontend-defaults`,
 plugins discovered from `packages/app/package.json`) and new backend system.
 
 | Path | What |

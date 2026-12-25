@@ -18,7 +18,7 @@
 | Write GitOps | A separate token or GitHub App for the team's GitOps repo | Contents and pull requests on that repo only |
 | Argo CD pull | Repository Secret in `argocd`, labelled with the team project. Entered through the secrets endpoint, not the scaffolder. | Read-only, usable only by that project ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)) |
 
-- **No account passwords.** Forge never asks for a password. Most git hosts no longer accept
+- **No account passwords.** Anchorlane never asks for a password. Most git hosts no longer accept
   account passwords over HTTPS, and a password would grant the whole account, not one repo.
 - **Read and write are separate.** The source credential cannot push. The GitOps credential
   cannot read anything but the GitOps repo.
@@ -73,7 +73,7 @@ Secret there, in local and cloud mode ([ADR 0020](../adr/0020-byo-repo-credentia
 **Local.** The store refuses (409) to overwrite a Secret that lacks the label
 `app.kubernetes.io/managed-by: forge-secrets`. A Secret that another tool owns is never replaced.
 A ValidatingAdmissionPolicy (`infra/platform/kyverno/portal-secrets-vap.yaml`) limits the portal
-ServiceAccount's Secret writes in byo namespaces to Forge-labelled Opaque Secrets:
+ServiceAccount's Secret writes in byo namespaces to Anchorlane-labelled Opaque Secrets:
 
 - CREATE needs the label.
 - UPDATE needs the old object to carry the label, and the label must stay on the new object.
@@ -124,11 +124,11 @@ secret-classified key for a `VITE_*` name.
 
 ## Image signing for brought images
 
-- **Golden paths** keep keyless signing from Forge's GitHub Actions CI ([ADR 0011](../adr/0011-supply-chain-signing-and-admission.md)).
-- **Build from repo** signs during the build, with Forge's key (Cosign key pair, or AWS KMS in cloud).
+- **Golden paths** keep keyless signing from Anchorlane's GitHub Actions CI ([ADR 0011](../adr/0011-supply-chain-signing-and-admission.md)).
+- **Build from repo** signs during the build, with Anchorlane's key (Cosign key pair, or AWS KMS in cloud).
 - **Use my image** is pulled by digest, scanned with Trivy, given a Syft SBOM, and signed with
-  Forge's key in the team's registry. Nothing is rebuilt.
-- **Admission.** Kyverno in `byo-<team>-prod` admits only digests with a Forge key signature. An
+  Anchorlane's key in the team's registry. Nothing is rebuilt.
+- **Admission.** Kyverno in `byo-<team>-prod` admits only digests with an Anchorlane key signature. An
   unsigned digest is refused.
 
 Keyless signing needs GitHub's OIDC issuer, so it does not work for every git host. That is why
@@ -148,7 +148,7 @@ brought images use a key.
 | ResourceQuota and LimitRange | Caps CPU, memory and object counts per team |
 | Chart hardening | `ghcr-pull` is denied in `envFromSecret` and `imagePullSecrets`. The `ghcr-pull` copy policy skips byo namespaces. Analysis templates and arguments are restricted. `..` is rejected in paths. |
 | Portal permissions | A user acts only on the teams they are a direct member of (catalog group `group:default/<team>`, synced from Keycloak). Group `platform` can act on any team. |
-| Argo CD repo credentials | Labelled `project: byo-<team>`, so one team cannot use another's. The portal can create, update and delete Secrets in `argocd`, but cannot read them. ValidatingAdmissionPolicies in the portal chart limit writes to the repository shape and to Forge-managed Secrets. The URL must match the team's `sourceRepos`, and SSH hosts must already be in Argo CD's known hosts ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
+| Argo CD repo credentials | Labelled `project: byo-<team>`, so one team cannot use another's. The portal can create, update and delete Secrets in `argocd`, but cannot read them. ValidatingAdmissionPolicies in the portal chart limit writes to the repository shape and to Anchorlane-managed Secrets. The URL must match the team's `sourceRepos`, and SSH hosts must already be in Argo CD's known hosts ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
 | Pod logs | The `kubernetes.proxy` permission is given to group `platform` only (see below) |
 
 ## Shared Grafana Viewer token
@@ -199,14 +199,14 @@ are accepted or tracked, not solved.
 | CNPG operator port | Verified | A CNPG Cluster in a team namespace became healthy in about 30 s. The operator reaches TCP 8000; 5432 is closed to it, and other namespaces are blocked on both. 8000 is enough. |
 | IAM tag conditions | Verified (simulator) | `DescribeSecret` is allowed on any `byo-*` name, so a new name gets "not found" and the store reaches `CreateSecret`. Put on untagged, other-owner or platform paths, `GetSecretValue`, creates without the tag, with an extra tag key or outside `byo-*`, and `UntagResource` are all denied. |
 | Claiming an untagged secret under `byo-*` | Open, accepted | `TagResource` uses `StringEqualsIfExists` on the resource tag because AWS does not document which resource tags a secret has while `CreateSecret` is authorised. So a secret that someone else created under `byo-*` without a `managed-by` tag can still be tagged, then overwritten, by a compromised portal. Nothing else writes under `byo-*` (Terraform and External Secrets use other paths), and the portal code never tags an existing secret. Closing it needs a live AWS test of a strict `StringEquals`. |
-| Secrets endpoint in a running portal | Verified | A signed-in member of `platform` wrote `byo-acme-dev/week7-demo`; the values were found nowhere else (portal logs, events, other Secrets and ConfigMaps, the portal database, and the git history of the Forge and GitOps repos). Unauthenticated calls get 401. |
+| Secrets endpoint in a running portal | Verified | A signed-in member of `platform` wrote `byo-acme-dev/week7-demo`; the values were found nowhere else (portal logs, events, other Secrets and ConfigMaps, the portal database, and the git history of the Anchorlane and GitOps repos). Unauthenticated calls get 401. |
 | No per-run prod gate | Open, planned | Until weeks 9 to 11, the prod ApplicationSet tracks the team's HEAD, and BYO images are not verified in prod. |
 | Negation covers one URL | Open, accepted | The `!byo-*` deny covers the in-cluster server URL only. Only that server is registered today; another cluster added to Argo CD would need its own deny entry. |
 | Index can drift from the Secret if it is deleted by hand | Open, accepted | The index ConfigMap `forge-repo-credentials-<team>` is not updated, so the action may report that the credential exists. |
 | Repo credentials are not removed on offboarding | Open, accepted | A platform-only delete endpoint exists. Nothing deletes a team's credentials automatically. Team offboarding (week 12) must call the delete endpoint for each of the team's credentials ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
 | Repo credential cap is not atomic | Open, accepted | The per-team cap (20) is checked before the write. Concurrent requests can overshoot it by a few. |
 | The portal cannot read back or verify a repo credential | Open, accepted | Argo CD's repository connection status is the check. |
-| Repo credential endpoint live test | Verified | On kind, as the portal service account: no get, list, watch or patch on `argocd` Secrets; 3 valid shapes admitted; 18 bad ones refused, each by its own rule (cluster type, project `default` or `platform`, `insecure`, a `stringData` bypass, `file://` and `http://` URLs, finalizers, ownerReferences, `immutable`, a tracking annotation, another team's name, replacing or deleting `argocd-secret`, a team takeover); planting `forge-local-ca` refused. Through the portal: store, status, 403 for a URL outside `sourceRepos`, 400 for a token in the URL, platform-only delete (idempotent). Argo CD used the credential for `byo-acme` only: with a dummy token for the Forge repo under `byo-acme`, the platform's `default` apps kept syncing. The dummy token was found nowhere else. |
+| Repo credential endpoint live test | Verified | On kind, as the portal service account: no get, list, watch or patch on `argocd` Secrets; 3 valid shapes admitted; 18 bad ones refused, each by its own rule (cluster type, project `default` or `platform`, `insecure`, a `stringData` bypass, `file://` and `http://` URLs, finalizers, ownerReferences, `immutable`, a tracking annotation, another team's name, replacing or deleting `argocd-secret`, a team takeover); planting `forge-local-ca` refused. Through the portal: store, status, 403 for a URL outside `sourceRepos`, 400 for a token in the URL, platform-only delete (idempotent). Argo CD used the credential for `byo-acme` only: with a dummy token for the Anchorlane repo under `byo-acme`, the platform's `default` apps kept syncing. The dummy token was found nowhere else. |
 | Repo credential policy checks the project prefix only | Open, accepted | Admission sees Secret data as base64 text and Kubernetes CEL has no decoder, so the policy compares encoded prefixes: `type` is `git`, `project` starts with `byo-`, and `url` starts with `https:/`, `ssh://` or `git@`. It keeps out `default` and other non-team projects. The exact `byo-<team>` is checked by the portal; a compromised portal could still point a credential at another team's project. |
 
 ## Related

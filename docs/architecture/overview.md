@@ -1,11 +1,11 @@
-# Forge architecture overview
+# Anchorlane architecture overview
 
-What Forge is and how it works, as built. It started from the Forge design doc (Dec 16, 2026);
+What Anchorlane is and how it works, as built. It started from the Forge design doc (Dec 16, 2026);
 every place where the build differs from the design is an [ADR](../adr/README.md).
 
 ## Overview
 
-Forge is a self-hosted internal developer portal built on Backstage. A developer picks a
+Anchorlane is a self-hosted internal developer portal built on Backstage. A developer picks a
 golden-path template, fills a short form, and gets a running service: repo, CI pipeline,
 signed container image, Helm chart, Keycloak client, Grafana dashboard and Argo CD deployment,
 live over HTTPS in about 5 minutes of automated work ([metrics](../metrics.md)).

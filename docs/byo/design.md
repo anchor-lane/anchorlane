@@ -10,15 +10,15 @@
 ## Context
 
 Teams already have services, micro-frontends, shared libraries, their own auth, gateway and
-database. They want to register those apps from the portal and have Forge use them as they are.
-Forge adds the mandatory monitoring. It adds auth, a gateway or a database only when the team
+database. They want to register those apps from the portal and have Anchorlane use them as they are.
+Anchorlane adds the mandatory monitoring. It adds auth, a gateway or a database only when the team
 opts in.
 
 Today the platform assumes a single source of truth: one GitOps repo (`gitopsRepoURL` in
 `infra/bootstrap/platform-apps/values.yaml`), one AppProject that accepts only
 `https://github.com/dev-forge-tiger/*` (`infra/bootstrap/platform-apps/templates/60-services.yaml`),
 GitHub-only Octokit code in `forge:gitops:add-app`, and a Kyverno policy that admits only
-GitHub-keyless signatures from Forge CI (`infra/platform/kyverno/verify-images.yaml`). The BYO
+GitHub-keyless signatures from Anchorlane CI (`infra/platform/kyverno/verify-images.yaml`). The BYO
 design removes these limits one at a time, and keeps each golden path working throughout.
 
 ## 1. Install config
@@ -29,9 +29,9 @@ Self-installed copies and the shared instance use the same chart. The difference
 | Key | Meaning |
 |---|---|
 | `domain` | Base domain for ingress hosts. Empty means the top-level domain set by `scripts/bootstrap.sh`. |
-| `forgeOrg` | Git org where Forge's own repos live |
+| `forgeOrg` | Git org where Anchorlane's own repos live |
 | `forgeConfigRepo` | Repo with `teams/*.yaml`. Empty means this repo, at its tracked revision. |
-| `registry` | Default OCI registry for Forge's own images. Defined now; used from week 9. |
+| `registry` | Default OCI registry for Anchorlane's own images. Defined now; used from week 9. |
 | `cosign` | Name of the signing key Secret (local) or a KMS key ARN (cloud). Defined now; used from week 9. |
 
 A separate `byoTeams.enabled` switch turns the team ApplicationSet on or off.
@@ -49,7 +49,7 @@ paths keep working with the current values.
 Onboarding happens once per team. It is separate from registering an app. The platform team
 gates it.
 
-1. A portal action opens a PR that adds `teams/<team>.yaml` to the Forge config repo. The file
+1. A portal action opens a PR that adds `teams/<team>.yaml` to the Anchorlane config repo. The file
    has five fields: `name`, `gitopsRepoURL`, `sourcePatterns` (a list), `registry` and `quota`
    (`small`, `medium` or `large`). Example: `teams/acme.example.yaml`. The format is described in
    `teams/README.md`.
@@ -62,7 +62,7 @@ gates it.
      `forge.dev/team`, and the annotation `forge.dev/domain`. They carry `Delete=false`, so
      removing a team file leaves them in place.
    - A NetworkPolicy: default deny on ingress, allowing Traefik, monitoring and the same namespace. Egress is open.
-   - An AppProject `byo-<team>`. Its `sourceRepos` are the team's source patterns, the Forge chart
+   - An AppProject `byo-<team>`. Its `sourceRepos` are the team's source patterns, the Anchorlane chart
      repo and the team's GitOps repo (the GitOps repo is needed as a values source). Its destinations
      are the team's namespaces. Its cluster-scoped whitelist is empty. It blacklists NetworkPolicy,
      ResourceQuota, LimitRange, Role and RoleBinding, so a team cannot remove its own default deny or
@@ -99,7 +99,7 @@ Tenancy rules are in [ADR 0018](../adr/0018-team-tenancy-and-onboarding.md) and
 
 ## 3. Shared chart `charts/forge-app/`
 
-One chart in the Forge repo serves every brought-in app. Behaviour comes from values, not from
+One chart in the Anchorlane repo serves every brought-in app. Behaviour comes from values, not from
 a copied chart per app.
 
 | Value | Purpose |
@@ -165,9 +165,9 @@ validate against the same file.
 frontend, gateway or library.
 
 1. **Source.** Git URL, branch, and credential type (token or SSH key). The credential goes through the secrets endpoint. "Test connection" checks it before saving.
-2. **Image.** "Build from repo" (Dockerfile path, or the Forge stack Dockerfile; registry push credential; optional npm registry URL and token as a BuildKit secret mount) or "use my image" (image reference).
+2. **Image.** "Build from repo" (Dockerfile path, or the Anchorlane stack Dockerfile; registry push credential; optional npm registry URL and token as a BuildKit secret mount) or "use my image" (image reference).
 3. **Runtime.** Port (prefilled from `EXPOSE`), health path, optional readiness path, optional metrics path, and the `.env` intake per environment (`EnvFileField`). The form asks "Need migrations on deploy?" and takes a command if yes.
-4. **Optional parts.** Own auth (issuer URL) or a Forge Keycloak client. Own gateway or Traefik routing. Own database (`DATABASE_URL` as a secret) or a Forge CloudNativePG database.
+4. **Optional parts.** Own auth (issuer URL) or an Anchorlane Keycloak client. Own gateway or Traefik routing. Own database (`DATABASE_URL` as a secret) or an Anchorlane CloudNativePG database.
 5. **Routes.** Route table (`RouteTableField`), prefix to service, for the team's gateway or the API host. Inter-service URLs (`*_SERVICE_URL`) are offered from the in-cluster Service URLs of the team's other apps.
 6. **GitOps repo.** Taken from the team's onboarding file, with its credential.
 
@@ -212,7 +212,7 @@ inputs, is idempotent, supports dry-run, and never logs secret inputs.
 | `forge:byo:repo-credentials` | Checks that the team's Argo CD repository credential exists, from the team's index ConfigMap. Takes no values. Returns `secretName` and `project` ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
 | `forge:byo:build` | Submits a Workflow from the `forge-build` WorkflowTemplate and returns a UI link |
 | `forge:byo:sign-image` | For "use my image": pulls by digest, runs Trivy and Syft, and signs |
-| `forge:byo:catalog-entity` | Adds or updates the catalog entity in the Forge-side catalog file (PR) |
+| `forge:byo:catalog-entity` | Adds or updates the catalog entity in the Anchorlane-side catalog file (PR) |
 | `forge:byo:remove-app` | Offboarding: deletes the GitOps folder (PR), Secrets, dashboard and catalog entity |
 
 `forge:gitops:add-app` is generalised. It gets a git-host driver:
@@ -247,7 +247,7 @@ flowchart LR
   form --> build["forge-build Workflow (Build and deploy button)"]
   poll["CronWorkflow forge-poll (git ls-remote every 5 min)"] --> build
   build --> registry["Team registry"]
-  build --> cosign["Cosign signature (Forge key)"]
+  build --> cosign["Cosign signature (Anchorlane key)"]
   registry --> kyverno["Kyverno admission in byo-#lt;team#gt;-prod"]
   cosign --> kyverno
 ```
@@ -255,10 +255,10 @@ flowchart LR
 The `forge-build` WorkflowTemplate runs these steps:
 
 1. Clone the repo with the team's token or SSH key
-2. Build with rootless BuildKit. If the repo has no Dockerfile, use the Forge stack Dockerfile. Frontends are built once per environment, with that environment's `VITE_*` build args.
+2. Build with rootless BuildKit. If the repo has no Dockerfile, use the Anchorlane stack Dockerfile. Frontends are built once per environment, with that environment's `VITE_*` build args.
 3. Trivy gate: no CRITICAL vulnerability that has a fix
 4. Syft SBOM attestation
-5. Cosign signature with Forge's key
+5. Cosign signature with Anchorlane's key
 6. Push to the team registry
 7. Write the new `image.tag` and digest to `dev/<name>/values.yaml`. In dev this is a direct commit, as CI does today. The first registration opens a PR.
 
@@ -281,7 +281,7 @@ they can never hold secrets. See [Security](security.md).
 2. Frontends get a prod build first.
 3. The portal opens a PR or branch that adds `prod/<name>/` to the team's GitOps repo.
 4. The team merges it. That merge is the manual gate.
-5. Argo CD syncs `byo-<team>-prod`. Kyverno refuses any digest that Forge did not sign.
+5. Argo CD syncs `byo-<team>-prod`. Kyverno refuses any digest that Anchorlane did not sign.
 
 Until weeks 9 to 11, the prod ApplicationSet tracks the team's HEAD, so there is no per-run prod
 gate. BYO images are not verified in prod until then. See [Security](security.md#known-limits).

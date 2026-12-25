@@ -1,9 +1,9 @@
-# Forge production config (the in-cluster portal). Self-contained: the Deployment loads ONLY
+# Anchorlane production config (the in-cluster portal). Self-contained: the Deployment loads ONLY
 # this file, so nothing from app-config.yaml (guest sign-in, embedded DB) reaches production.
 # Values come from environment variables set by infra/platform/portal; secrets come from
 # Kubernetes Secrets, never from this file.
 app:
-  title: Forge
+  title: Anchorlane
   baseUrl: https://portal.${FORGE_DOMAIN}
   # The new frontend system discovers plugin packages from this key at runtime,
   # in the browser. Without it no plugin pages (home, catalog nav, notifications) load.
@@ -13,7 +13,7 @@ app:
     $include: app-extensions.yaml
 
 organization:
-  name: Forge
+  name: Anchorlane
 
 backend:
   baseUrl: https://portal.${FORGE_DOMAIN}
@@ -74,7 +74,7 @@ catalog:
     pullRequestBranchName: backstage-integration
   rules:
     - allow: [Component, System, API, Resource, Location]
-    # Templates only from the Forge repo's templates/ folder, never from discovered repos.
+    # Templates only from the Anchorlane repo's templates/ folder, never from discovered repos.
     - allow: [Template]
       locations:
         - type: url
@@ -84,7 +84,7 @@ catalog:
       target: ./catalog/org.yaml
       rules:
         - allow: [User, Group]
-    # The Forge system itself, read from GitHub at the revision Argo CD tracks.
+    # The Anchorlane system itself, read from GitHub at the revision Argo CD tracks.
     - type: url
       target: ${FORGE_REPO_BLOB_URL}/catalog-info.yaml
       rules:
@@ -93,7 +93,7 @@ catalog:
     - type: url
       target: ${FORGE_REPO_BLOB_URL}/templates/*/template.yaml
 
-# Forge scaffolder actions (plugins/scaffolder-forge-actions). Secrets come from Kubernetes
+# Anchorlane scaffolder actions (plugins/scaffolder-forge-actions). Secrets come from Kubernetes
 # Secrets through env vars set by infra/platform/portal.
 forge:
   keycloak:

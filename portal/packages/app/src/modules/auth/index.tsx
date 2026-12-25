@@ -20,7 +20,7 @@ import {
 } from '@backstage/plugin-app-react';
 
 /**
- * Keycloak sign-in for Forge. The backend side is the generic OIDC provider
+ * Keycloak sign-in for Anchorlane. The backend side is the generic OIDC provider
  * (`auth.providers.oidc`), pointed at the Keycloak realm "forge".
  */
 export const keycloakAuthApiRef = createApiRef<
@@ -52,7 +52,7 @@ const keycloakAuthApi = ApiBlueprint.make({
 const keycloakProvider = {
   id: 'keycloak',
   title: 'Keycloak',
-  message: 'Sign in with your Forge account',
+  message: 'Sign in with your Anchorlane account',
   apiRef: keycloakAuthApiRef,
 };
 

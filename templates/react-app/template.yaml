@@ -48,7 +48,7 @@ spec:
           title: Backend service (optional)
           type: string
           description: >-
-            A Forge service the app calls with the signed-in user's token. Its dev URL goes into
+            An Anchorlane service the app calls with the signed-in user's token. Its dev URL goes into
             the app's runtime config; the example page calls its /items endpoint.
           ui:field: EntityPicker
           ui:options:

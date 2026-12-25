@@ -7,17 +7,17 @@
   paths follow.
 
 Brought-in apps do not have to meet the full service contract. Each app gets a tier. A higher
-tier means Forge can do more for it. A tier is reached when every check in it and in the tiers
+tier means Anchorlane can do more for it. A tier is reached when every check in it and in the tiers
 below passes.
 
 ## Tiers
 
 | Tier | Name | Meaning |
 |---|---|---|
-| 0 | Catalogued | Forge knows the app: owner, source repo, lifecycle. It is not deployed. |
-| 1 | Deployable | Forge deploys the app from an image. Any port and any health path work. |
-| 2 | Observable | Forge's zero-change monitoring works for the app. App `/metrics` is optional. |
-| 3 | Secured | Prod-ready: signed by Forge, secrets by reference only, auth present. |
+| 0 | Catalogued | Anchorlane knows the app: owner, source repo, lifecycle. It is not deployed. |
+| 1 | Deployable | Anchorlane deploys the app from an image. Any port and any health path work. |
+| 2 | Observable | Anchorlane's zero-change monitoring works for the app. App `/metrics` is optional. |
+| 3 | Secured | Prod-ready: signed by Anchorlane, secrets by reference only, auth present. |
 
 ## Scorecard mapping
 
@@ -37,7 +37,7 @@ Golden-path services meet every check on day one, so they score Gold from the st
 
 | Tier | Check | How it is verified |
 |---|---|---|
-| 0 | Catalog entity has an owner group, a system, a source repo URL and a lifecycle | Catalog entry in the Forge-side file |
+| 0 | Catalog entity has an owner group, a system, a source repo URL and a lifecycle | Catalog entry in the Anchorlane-side file |
 | 0 | Source credential is read-only (token scope or deploy key without write) | Credential type and scope, checked when the credential is saved |
 | 1 | An image exists in the team registry, referenced by tag or digest | `values.yaml` `image` field; Argo CD can pull it |
 | 1 | A port is declared | `port` value |
@@ -48,25 +48,25 @@ Golden-path services meet every check on day one, so they score Gold from the st
 | 2 | The blackbox probe on the health path is up | `Probe` status |
 | 2 | The BYO dashboard renders for the app | `forge:grafana:create-dashboard` result |
 | 2 | Alerts exist for probe down and 5xx ratio | PrometheusRules for the team |
-| 3 | Prod runs only images signed by Forge (digest admitted by Kyverno) | Kyverno admission in `byo-<team>-prod` |
+| 3 | Prod runs only images signed by Anchorlane (digest admitted by Kyverno) | Kyverno admission in `byo-<team>-prod` |
 | 3 | The image has a Trivy result with no fixable CRITICAL, and a Syft SBOM | Attestations on the digest |
 | 3 | No plaintext secret values in `values.yaml`. Keys named like `*PASSWORD*` or `*TOKEN*` are refused. | Kyverno CLI check in CI, and the form |
 | 3 | Secrets are referenced by Secret name only | `envFromSecret` values |
-| 3 | Auth is present: the app's own auth is declared, or a Forge Keycloak client exists | Form fields and the client record |
+| 3 | Auth is present: the app's own auth is declared, or an Anchorlane Keycloak client exists | Form fields and the client record |
 | 3 | Token expiry is recorded and not past | Expiry date stored with the credential |
 
 Tier 2 and 3 checks that depend on a feature being built (for example signing in week 11) stay
 unscored until that feature exists.
 
-## What Forge requires, assumes and never touches
+## What Anchorlane requires, assumes and never touches
 
 | | Items |
 |---|---|
-| **Requires** | A git URL Forge can read with a read-only credential. Either an image, or a Dockerfile in the repo (or the Forge stack Dockerfile). A port and a health path that returns 200. Plain env values and Secret names in the form. |
+| **Requires** | A git URL Anchorlane can read with a read-only credential. Either an image, or a Dockerfile in the repo (or the Anchorlane stack Dockerfile). A port and a health path that returns 200. Plain env values and Secret names in the form. |
 | **Assumes** | The app listens on its declared port. It runs as non-root and writes only to `/tmp`, because the chart sets the same defaults as the full contract. Logs go to stdout. A migration command, if given, is safe to run before every sync. |
-| **Never touches** | The team's source repo: no commits, branches, tags or PRs. The `.env` and `.npmrc` files in the repo, which Forge never reads. The app's code and auth logic. The team's data, except through the migration command the team supplies. |
+| **Never touches** | The team's source repo: no commits, branches, tags or PRs. The `.env` and `.npmrc` files in the repo, which Anchorlane never reads. The app's code and auth logic. The team's data, except through the migration command the team supplies. |
 
-Forge writes to the team's GitOps repo and to the team's gateway config only through the
+Anchorlane writes to the team's GitOps repo and to the team's gateway config only through the
 ConfigMap that the chart mounts. Those are the only repos it writes to.
 
 ## Contrast with the full service contract
@@ -80,10 +80,10 @@ The BYO contract is smaller, because it is a floor, not a standard.
 | Liveness | `GET /healthz` | Any path returning 200; required |
 | Readiness | `GET /readyz` | Optional; defaults to the liveness path |
 | Metrics | `GET /metrics` required | Optional; RED comes from Traefik |
-| Auth | Keycloak JWT required | Own auth, or Forge's Keycloak client |
+| Auth | Keycloak JWT required | Own auth, or Anchorlane's Keycloak client |
 | OpenAPI `/docs` | Required | Not required |
-| Catalog | `catalog-info.yaml` in the repo | Forge-side catalog file; the repo is never written to |
-| Image build | Forge CI (GitHub Actions), keyless signature | Forge builds in-cluster (build from repo), or the team's image is signed by Forge's key |
+| Catalog | `catalog-info.yaml` in the repo | Anchorlane-side catalog file; the repo is never written to |
+| Image build | Anchorlane CI (GitHub Actions), keyless signature | Anchorlane builds in-cluster (build from repo), or the team's image is signed by Anchorlane's key |
 | Security defaults | Non-root UID 10001, read-only root filesystem | The same defaults, applied by the chart |
 
 ## Related

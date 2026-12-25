@@ -32,7 +32,7 @@ spec:
         key: scaffolder-client-secret
   realm:
     realm: forge
-    displayName: Forge
+    displayName: Anchorlane
     enabled: true
     sslRequired: external
     registrationAllowed: false

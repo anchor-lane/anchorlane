@@ -28,7 +28,7 @@ Done when the portal is deployed by Argo CD, login goes through Keycloak and Git
 - [x] Keycloak OIDC sign-in + resolver (portal, Argo CD, Grafana; group `platform` = admin)
 - [x] GitHub App integration and catalog discovery (App `backstage-forge` in org `dev-forge-tiger`, ADR 0005)
 - [x] Portal image built and deployed by Argo CD with PostgreSQL 16 (16.16, schema per plugin)
-- [x] TechDocs rendering (the Forge docs, from this repo)
+- [x] TechDocs rendering (the Anchorlane docs, from this repo)
 
 ## Week 3: First golden paths (NestJS, Express)
 Done when each template creates a repo with Dockerfile, Helm chart, CI and catalog-info, and the service runs in the cluster.
@@ -62,7 +62,7 @@ Done when Terraform brings up EKS, and the README, architecture docs, demo video
 
 ## Weeks 7 to 12: Bring your own apps (BYO)
 Teams register apps they already have (services, micro-frontends, libraries, and optionally
-their own auth, API gateway and database) from any git host and any OCI registry. Forge deploys
+their own auth, API gateway and database) from any git host and any OCI registry. Anchorlane deploys
 them and always adds the mandatory monitoring. Design: [BYO overview](byo/index.md).
 
 ## Week 7: BYO design + foundation
@@ -90,7 +90,7 @@ a health probe in Grafana, with no change to the app's code.
 Done when a push to a team repo is built, scanned, signed and deployed to dev without a manual
 step, and a Module Federation shell and one remote run in dev.
 - [ ] Argo Workflows + BuildKit `forge-build` workflow: clone, build, Trivy, Syft, Cosign, push ([ADR 0016](adr/0016-in-cluster-builds-argo-workflows-buildkit.md))
-- [ ] `forge:repo:analyze` stack detection and Forge stack Dockerfiles for repos without one
+- [ ] `forge:repo:analyze` stack detection and Anchorlane stack Dockerfiles for repos without one
 - [ ] Polling CronWorkflow and a "Build & deploy" button in the portal
 - [ ] Frontends built per environment with that environment's `VITE_*` values
 
@@ -104,7 +104,7 @@ team's own gateway in dev.
 ## Week 11: Prod + portal health
 Done when a BYO app is promoted to prod, an unsigned image is refused there, and its health
 shows on the entity page.
-- [ ] Brought images scanned and signed by Forge before prod; Kyverno key-based attestor for BYO namespaces
+- [ ] Brought images scanned and signed by Anchorlane before prod; Kyverno key-based attestor for BYO namespaces
 - [ ] "Promote" button opens the prod change in the team's GitOps repo
 - [ ] Entity page: Kubernetes tab, Argo CD card (dev and prod), Grafana alert and dashboard cards, logs link ([ADR 0019](adr/0019-portal-health-cards-and-grafana-viewer-token.md))
 
