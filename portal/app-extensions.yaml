@@ -58,9 +58,9 @@
         - url: /docs
           label: Docs
           icon: docs
-        - url: https://github.com/${FORGE_ORG:-dev-forge-tiger}
+        - url: https://github.com/${FORGE_ORG:-anchor-lane}
           label: Service repos
           icon: github
         - url: https://github.com/anchor-lane/anchorlane
-          label: Forge source
+          label: Anchorlane source
           icon: github

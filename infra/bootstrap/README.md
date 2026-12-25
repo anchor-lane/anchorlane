@@ -33,16 +33,21 @@ for `Application` resources that Argo CD leaves out by default.
 | `FORGE_REVISION` | `main` | Branch/tag Argo CD tracks. Test a branch: `FORGE_REVISION=my-branch make bootstrap` (push it first) |
 | `FORGE_WAIT` | `1200` | Seconds to wait for Synced/Healthy (0 = don't wait) |
 | `FORGE_GITHUB_APP_CREDENTIALS` | found automatically | GitHub App credentials file (see below) |
-| `FORGE_GITHUB_ORG` | `dev-forge-tiger` | Org that catalog discovery reads (ADR 0005) |
+| `FORGE_GITHUB_ORG` | `anchor-lane` | Org that catalog discovery reads (ADR 0005) |
 | `FORGE_GHCR_PULL_TOKEN_FILE` | `~/.local/share/forge/ghcr-pull-token` | GHCR pull token (see below, ADR 0011) |
 
 ## GitHub App (catalog discovery)
 Optional: without it the portal runs with discovery off. Once per org (ADR 0005):
 ```bash
-cd portal && yarn backstage-cli create-github-app <org>   # pick read+write, then install it on the org
+cd portal && yarn backstage-cli create-github-app <org>   # pick read+write, then install it (see below)
 mkdir -p ~/.local/share/forge && chmod 600 github-app-*-credentials.yaml && mv github-app-*-credentials.yaml ~/.local/share/forge/
 cd .. && make bootstrap
 ```
+Install the App on **Only select repositories**, and never on the platform repo (`anchorlane`). The App
+can write code and workflows, and production trusts images signed by that repo's workflows
+(ADR 0023). GitHub gives the App access to each repo it creates. The same goes for the CI App
+(`FORGE_APP_CLIENT_ID`): it needs the GitOps repo only.
+
 Bootstrap looks in `~/.local/share/forge/` and `portal/` (gitignored), stores the file in the
 `portal/github-app` Secret without printing it, and restarts the portal when it changes. The
 portal then loads `app-config.github.yaml` and discovers every repo in the org that has a
@@ -61,7 +66,7 @@ namespace and keeps the copies in sync; service charts use it as `imagePullSecre
 file bootstrap creates the Secret with no credentials, and service images must be public.
 
 ## Supply chain and canaries
-- `kyverno-policies`: Pods in `*-prod` namespaces with images from `ghcr.io/dev-forge-tiger/*`
+- `kyverno-policies`: Pods in `*-prod` namespaces with images from `ghcr.io/anchor-lane/*`
   must be Cosign-signed by `reusable-service-ci.yml@ci-v*` (keyless); `*-dev` only reports
   (`kubectl get policyreports -A`). Kyverno 1.20 runs only the `policies.kyverno.io` kinds, so the
   policies are `ImageValidatingPolicy` / `GeneratingPolicy`, not `ClusterPolicy`.

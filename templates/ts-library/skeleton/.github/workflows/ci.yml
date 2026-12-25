@@ -1,5 +1,5 @@
 # Calls the platform library pipeline (ADR 0010): lint, test and build on every run; on main,
-# semantic-release publishes @dev-forge-tiger/${{ values.name }} to GitHub Packages
+# semantic-release publishes @anchor-lane/${{ values.name }} to GitHub Packages
 # from the Conventional Commits since the last release. Keep this file a thin caller.
 name: ci
 

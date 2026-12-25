@@ -19,20 +19,30 @@ Kyverno admits prod images only when their signature names that workflow path
 
 1. The public name is **Anchorlane**. It is used in the README, the docs, the portal and the sign-in page.
 2. The project moves to a **new repo**, `anchor-lane/anchorlane`, with the full `main` history and tags.
-   `MohitSG96/forge` is not renamed or transferred. It stays readable, and is archived once the new
-   repo is verified, so existing service repos can keep calling its tags.
+   `MohitSG96/forge` keeps its name until every service repo calls the new one.
 3. New service repos call `anchor-lane/anchorlane` at `ci-v2.3`, the first tag whose signature check
    names the new repo. `lib-v1` signs nothing and works from both.
 4. Kyverno and the promote workflow accept signatures from **both** workflow paths, by exact
    version: the old repo at `ci-v2`, `ci-v2.1` and `ci-v2.2`, the new repo from `ci-v2.3` on. The
    older tags copied to the new repo, and any new tag in the old one, are not trusted. The CI
    workflow's own check accepts only the new path.
-5. The other technical identifiers keep the `forge` name, including the `dev-forge-tiger` org.
-6. Earlier ADRs keep the name Forge, because they record what was decided at the time.
+5. The service repos, `forge-utils` and the GitOps repos move from `dev-forge-tiger` to the
+   `anchor-lane` org. Images are published to `ghcr.io/anchor-lane` and libraries as
+   `@anchor-lane/<name>`. This replaces the separation in ADRs 0005 and 0007, where the GitHub App
+   had no access to the platform repo because it lived under another owner. Now the App
+   **installation** keeps them apart: both Apps are installed on selected repos, never on `anchorlane`.
+6. Kyverno checks images from both `ghcr.io/anchor-lane` and `ghcr.io/dev-forge-tiger` until nothing
+   deploys the old ones. An owner that is not listed is not checked at all.
+7. The personal repo `MohitSG96/forge` is renamed to `MohitSG96/anchorlane` last, once no service
+   repo calls it.
+8. The other technical identifiers keep the `forge` name.
+9. Earlier ADRs keep the name Forge, because they record what was decided at the time.
 
 ## Alternatives considered
 
-- **Rename or transfer the old repo.** Rejected: CI in every generated repo would fail at once.
+- **Rename or transfer the old repo first.** Rejected: CI in every generated repo would fail at once.
+- **Rename the `dev-forge-tiger` org.** It would carry images and packages along and keep the Apps in
+  a separate org. Not chosen: one org for the whole project is simpler to find and explain.
 - **Rename every identifier.** Rejected: it touches realms, Secrets, hosts and images in running
   clusters, and users see little of it.
 - **Keep Forge.** Rejected: the name is too common to search for.
@@ -47,4 +57,8 @@ Kyverno admits prod images only when their signature names that workflow path
   `promote.yml` together: older promote tags refuse images signed from the new path.
 - The signature proves which workflow signed an image, not which repo called it. Promotion checks the
   caller, Kyverno does not. That gap existed before the move.
+- Container images and npm packages do not move with the repos. Each service is rebuilt from its new
+  location, and `forge-utils` is published again under the new scope.
+- A wrong App installation ("All repositories") would let the portal's App change the workflows that
+  production trusts. Check this whenever the App is reinstalled.
 - A running Keycloak keeps the old display name, because the realm is imported once.

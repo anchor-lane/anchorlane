@@ -1,5 +1,5 @@
 /**
- * Public API of @dev-forge-tiger/${{ values.name }}. Everything exported here is
+ * Public API of @anchor-lane/${{ values.name }}. Everything exported here is
  * part of the package's semver contract: removing or changing it needs a `feat!:` commit.
  *
  * The example below shows the shape (documented, typed, tested); replace it with your own code.

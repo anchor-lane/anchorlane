@@ -19,7 +19,7 @@ Progress: [docs/roadmap.md](docs/roadmap.md). Decisions: [docs/adr/](docs/adr/).
 | `infra/bootstrap/` | Argo CD values + `platform-apps` app-of-apps (Traefik, cert-manager, CNPG, Keycloak, kube-prometheus-stack, Loki, Alloy) |
 | `infra/platform/` | In-repo manifests those apps deploy (ClusterIssuer, Keycloak chart) |
 | `infra/terraform/` | VPC, EKS, IAM for cloud mode |
-| `dev-forge-tiger/forge-gitops` (separate repo) | Per-service `<env>/<name>/{config,values}.yaml`, deployed by the `services` ApplicationSet (ADR 0007) |
+| `anchor-lane/forge-gitops` (separate repo) | Per-service `<env>/<name>/{config,values}.yaml`, deployed by the `services` ApplicationSet (ADR 0007) |
 | `observability/dashboards/` | Grafana dashboard JSON templates (RED metrics) |
 | `docs/` | Architecture, ADRs, service contract, demo script |
 | `scripts/` | Helper scripts called by the Makefile |

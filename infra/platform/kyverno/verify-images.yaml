@@ -11,6 +11,8 @@
 # mutateDigest is false, so Pods are not rewritten either. Image tags stay tags
 # (verifyDigest: false): CI deploys by git-SHA tag and signs that tag's digest.
 #
+# Image owners: anchor-lane, and dev-forge-tiger until nothing deploys its images any more. An
+# owner that is not listed is not checked at all, so do not remove the old one early.
 # Trusted signers (ADR 0023): MohitSG96/forge at ci-v2, ci-v2.1 and ci-v2.2 only, and
 # anchor-lane/anchorlane from ci-v2.3 on. A new tag in the old repo is not trusted.
 #
@@ -23,7 +25,7 @@ metadata:
   annotations:
     policies.kyverno.io/title: Signed service images (prod)
     policies.kyverno.io/description: >-
-      Rejects Pods in *-prod namespaces whose ghcr.io/dev-forge-tiger images are not signed
+      Rejects Pods in *-prod namespaces whose ghcr.io/anchor-lane images are not signed
       by the Forge reusable CI workflow (Cosign keyless, ADR 0011).
 spec:
   validationActions: [Deny]
@@ -52,6 +54,7 @@ spec:
     - name: prod-namespace
       expression: request.namespace.endsWith('-prod')
   matchImageReferences:
+    - glob: ghcr.io/anchor-lane/*
     - glob: ghcr.io/dev-forge-tiger/*
   credentials:
     secrets: [ghcr-pull]
@@ -73,10 +76,10 @@ spec:
     # CloudNativePG database image) are out of scope.
     - expression: >-
         (images.containers + images.initContainers + images.ephemeralContainers)
-        .filter(image, image.startsWith('ghcr.io/dev-forge-tiger/'))
+        .filter(image, image.startsWith('ghcr.io/anchor-lane/') || image.startsWith('ghcr.io/dev-forge-tiger/'))
         .all(image, verifyImageSignatures(image, [attestors.forge]) > 0)
       message: >-
-        image from ghcr.io/dev-forge-tiger is not signed by the Forge reusable CI workflow
+        image from ghcr.io/anchor-lane is not signed by the Forge reusable CI workflow
         (reusable-service-ci.yml@ci-v*); build it with the current ci.yml caller on main
 ---
 apiVersion: policies.kyverno.io/v1
@@ -86,7 +89,7 @@ metadata:
   annotations:
     policies.kyverno.io/title: Signed service images (dev, audit)
     policies.kyverno.io/description: >-
-      Reports Pods in *-dev namespaces whose ghcr.io/dev-forge-tiger images are not signed by
+      Reports Pods in *-dev namespaces whose ghcr.io/anchor-lane images are not signed by
       the Forge reusable CI workflow. Never blocks, so a service runs before its first signed build.
 spec:
   validationActions: [Audit]
@@ -111,6 +114,7 @@ spec:
     - name: dev-namespace
       expression: request.namespace.endsWith('-dev')
   matchImageReferences:
+    - glob: ghcr.io/anchor-lane/*
     - glob: ghcr.io/dev-forge-tiger/*
   credentials:
     secrets: [ghcr-pull]
@@ -130,8 +134,8 @@ spec:
   validations:
     - expression: >-
         (images.containers + images.initContainers + images.ephemeralContainers)
-        .filter(image, image.startsWith('ghcr.io/dev-forge-tiger/'))
+        .filter(image, image.startsWith('ghcr.io/anchor-lane/') || image.startsWith('ghcr.io/dev-forge-tiger/'))
         .all(image, verifyImageSignatures(image, [attestors.forge]) > 0)
       message: >-
-        image from ghcr.io/dev-forge-tiger is not signed by the Forge reusable CI workflow
+        image from ghcr.io/anchor-lane is not signed by the Forge reusable CI workflow
         (reusable-service-ci.yml@ci-v*); it would be rejected in prod

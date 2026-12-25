@@ -8,7 +8,7 @@ difference is FastAPI's error shape: `{"detail": ...}`, and 422 for an invalid b
 
 ## What it generates
 
-**Service repository** `dev-forge-tiger/<name>` (public, `main` protected, 0 required reviews):
+**Service repository** `anchor-lane/<name>` (public, `main` protected, 0 required reviews):
 
 | Path | What |
 |---|---|

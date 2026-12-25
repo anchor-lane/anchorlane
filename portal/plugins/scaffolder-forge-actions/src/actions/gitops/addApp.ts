@@ -129,7 +129,7 @@ export function createGitopsAddAppAction(options: {
       {
         description:
           'Add orders-api to dev. Outputs pullRequestUrl ' +
-          '"https://github.com/dev-forge-tiger/forge-gitops/pull/12", branch ' +
+          '"https://github.com/anchor-lane/forge-gitops/pull/12", branch ' +
           '"add-orders-api-dev", alreadyDeployed false.',
         example: [
           'steps:',
@@ -140,7 +140,7 @@ export function createGitopsAddAppAction(options: {
           '      name: orders-api',
           '      team: team-orders',
           '      env: dev',
-          '      repoUrl: github.com?owner=dev-forge-tiger&repo=orders-api',
+          '      repoUrl: github.com?owner=anchor-lane&repo=orders-api',
           '      values:',
           '        oidc:',
           '          issuerUrl: ${{ steps.keycloak.output.issuerUrl }}',

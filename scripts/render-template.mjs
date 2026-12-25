@@ -29,7 +29,7 @@ const values = {
   description: `Dry-run render of ${path.basename(path.resolve(templateDir))}`,
   owner: 'group:default/team-demo',
   system: 'system:default/forge',
-  repoUrl: `github.com?owner=dev-forge-tiger&repo=${name}`,
+  repoUrl: `github.com?owner=anchor-lane&repo=${name}`,
   ...JSON.parse(process.env.FORGE_TEMPLATE_VALUES ?? '{}'),
 };
 

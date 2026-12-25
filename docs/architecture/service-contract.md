@@ -100,7 +100,7 @@ lengthens the release in `prod/<name>/values.yaml`, e.g.
 the template's `rate-window` (2m) in prod so the first measurement sees canary traffic.
 
 ## GitOps entry ([ADR 0007](../adr/0007-service-delivery-gitops-repo.md))
-In `dev-forge-tiger/forge-gitops`, one folder per service and environment:
+In `anchor-lane/forge-gitops`, one folder per service and environment:
 ```
 <env>/<name>/config.yaml   # name, team, repoURL, chartPath, targetRevision
 <env>/<name>/values.yaml   # Helm values above; CI updates image.tag

@@ -16,6 +16,8 @@ catalog:
         # their other components through a Location in that file.
         catalogPath: /catalog-info.yaml
         filters:
+          # The platform repo is a fixed location in app-config.production.yaml, not discovered.
+          repository: '^(?!anchorlane$).*$'
           visibility: [public, private, internal]
         schedule:
           frequency: { minutes: 15 }

@@ -11,7 +11,7 @@
 
 Each template folder holds `template.yaml` (Backstage `scaffolder.backstage.io/v1beta3`),
 `skeleton/`, and a `README.md`. Service templates also hold `gitops/`, the entry they propose to
-`dev-forge-tiger/forge-gitops`. A template is done only when a repo generated from it, with no
+`anchor-lane/forge-gitops`. A template is done only when a repo generated from it, with no
 edits, builds, deploys, and appears in the catalog. Contract:
 [docs/architecture/service-contract.md](../docs/architecture/service-contract.md).
 

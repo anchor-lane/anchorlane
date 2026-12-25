@@ -6,16 +6,16 @@ Dockerfile, chart, Keycloak client, GitOps entry or dashboard.
 
 ## What it generates
 
-**Repository** `dev-forge-tiger/<name>` (public, `main` protected, 0 required reviews):
+**Repository** `anchor-lane/<name>` (public, `main` protected, 0 required reviews):
 
 | Path | What |
 |---|---|
 | `src/index.ts` | Public API (an example function to replace) |
 | `test/` | Vitest |
 | `tsup.config.ts` | ESM build, `.d.ts`, source maps, platform-neutral |
-| `package.json` | `@dev-forge-tiger/<name>`, version `0.0.0-semantically-released`, `exports`, `files: [dist]`, `publishConfig.registry` GitHub Packages, `repository`, scripts `lint` (eslint + `tsc --noEmit`), `test`, `build`; pnpm 12 pinned |
+| `package.json` | `@anchor-lane/<name>`, version `0.0.0-semantically-released`, `exports`, `files: [dist]`, `publishConfig.registry` GitHub Packages, `repository`, scripts `lint` (eslint + `tsc --noEmit`), `test`, `build`; pnpm 12 pinned |
 | `.releaserc.json` | semantic-release on `main`: Conventional Commits preset, npm publish, GitHub release (no PR/issue comments, nothing committed back) |
-| `.npmrc` | `@dev-forge-tiger:registry=https://npm.pkg.github.com` only (no token) |
+| `.npmrc` | `@anchor-lane:registry=https://npm.pkg.github.com` only (no token) |
 | `.github/workflows/ci.yml` | Only calls `anchor-lane/anchorlane/.github/workflows/reusable-library-ci.yml@lib-v1` |
 | `catalog-info.yaml` | Component, `spec.type: library` |
 | `docs/`, `mkdocs.yml` | TechDocs, including consumer setup (`.npmrc`, `read:packages` token) |
@@ -30,7 +30,7 @@ Dockerfile, chart, Keycloak client, GitOps entry or dashboard.
 | `description` | One sentence |
 | `owner` | Group |
 | `system` | System entity |
-| `repoUrl` | `github.com`, owner `dev-forge-tiger` |
+| `repoUrl` | `github.com`, owner `anchor-lane` |
 
 ## How to test it
 

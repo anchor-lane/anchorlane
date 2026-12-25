@@ -1,5 +1,5 @@
 # Calls the platform pipeline: lint, test, build, Trivy scan; on main also push to GHCR, Syft SBOM,
-# Cosign keyless signature and the image tag bump in dev-forge-tiger/forge-gitops (ADR 0011).
+# Cosign keyless signature and the image tag bump in anchor-lane/forge-gitops (ADR 0011).
 # On release/* branches: the same signed image without the dev deploy, for promote.yml (ADR 0013).
 # Keep this file a thin caller.
 name: ci
@@ -15,7 +15,7 @@ jobs:
     with:
       service-name: ${{ values.name }}
       language: node
-      gitops-repo: dev-forge-tiger/forge-gitops
+      gitops-repo: anchor-lane/forge-gitops
     secrets:
       FORGE_APP_CLIENT_ID: ${{ '${{' }} secrets.FORGE_APP_CLIENT_ID }}
       FORGE_APP_PRIVATE_KEY: ${{ '${{' }} secrets.FORGE_APP_PRIVATE_KEY }}

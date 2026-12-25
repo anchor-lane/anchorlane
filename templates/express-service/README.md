@@ -6,7 +6,7 @@ indistinguishable from `nestjs-service`.
 
 ## What it generates
 
-**Service repository** `dev-forge-tiger/<name>` (public, `main` protected, 0 required reviews):
+**Service repository** `anchor-lane/<name>` (public, `main` protected, 0 required reviews):
 
 | Path | What |
 |---|---|
@@ -28,7 +28,7 @@ validation; a hand-written OpenAPI 3.1 document built from the zod schemas; `swa
 **Keycloak client** `<name>` (`forge:keycloak:create-client`): public client with PKCE, client
 roles `<name>:read` and `<name>:write` mapped to the owning team's group.
 
-**GitOps pull request** (`forge:gitops:add-app`) to `dev-forge-tiger/forge-gitops` (branch
+**GitOps pull request** (`forge:gitops:add-app`) to `anchor-lane/forge-gitops` (branch
 `add-<name>-dev`) adding `dev/<name>/config.yaml` and `dev/<name>/values.yaml` (image tag
 `pending` until CI's first build on `main`), which the `services` ApplicationSet turns into
 Argo CD app `<name>-dev` in namespace `<team>-dev`.
@@ -46,7 +46,7 @@ Argo CD app `<name>-dev` in namespace `<team>-dev`.
 | `description` | One sentence |
 | `owner` | Group; its name is the team (`group:default/team-orders` -> namespace `team-orders-dev`) |
 | `system` | System entity; becomes `spec.system` and `app.kubernetes.io/part-of` |
-| `repoUrl` | `github.com`, owner `dev-forge-tiger`; use the service name as repo name |
+| `repoUrl` | `github.com`, owner `anchor-lane`; use the service name as repo name |
 
 ## How to test it
 

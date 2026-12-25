@@ -445,7 +445,7 @@ dep = next(d for d in yaml.safe_load_all(open(sys.argv[2])) if d and d["kind"] =
 env = {e["name"]: e.get("value") for e in dep["spec"]["template"]["spec"]["containers"][0]["env"]}
 assert env["FORGE_GITOPS_REPO_URL"] == "github.com?owner=acme&repo=acme-gitops", env["FORGE_GITOPS_REPO_URL"]
 assert env["FORGE_ORG"] == "acme", env["FORGE_ORG"]
-assert "owner=dev-forge-tiger" not in open(sys.argv[3]).read(), "production config must not hardcode the GitOps org"
+assert "owner=anchor-lane" not in open(sys.argv[3]).read(), "production config must not hardcode the GitOps org"
 print("  portal: GitOps repo and org come from install values (acme -> owner=acme&repo=acme-gitops)")
 PY
 if helm template bad "$ROOT/infra/platform/portal" --set gitopsRepoURL=git@github.com:acme/x.git >/dev/null 2>&1; then
