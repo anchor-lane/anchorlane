@@ -24,4 +24,4 @@ New ADR: `/new-adr` skill, or copy [0000-template.md](0000-template.md).
 | [0018](0018-team-tenancy-and-onboarding.md) | Team tenancy and onboarding | Accepted |
 | [0019](0019-portal-health-cards-and-grafana-viewer-token.md) | Portal health cards and the shared Grafana Viewer token | Accepted |
 | [0020](0020-byo-repo-credentials-via-secrets-endpoint.md) | BYO repo credentials through the secrets endpoint, stored as Argo CD Secrets | Accepted |
-| [0023](0023-rename-to-anchorlane.md) | Rename to Anchorlane in a new repo, internal identifiers stay `forge` | Proposed |
+| [0023](0023-rename-to-anchorlane.md) | Rename to Anchorlane in a new repo, internal identifiers stay `forge` | Accepted |
