@@ -1,5 +1,7 @@
 # Anchorlane
 
+![Anchorlane](assets/readme-header.svg)
+
 **A steady path to production.** Formerly Forge: the `forge:*` actions, URLs and cluster
 resources keep the `forge` name ([ADR 0023](adr/0023-rename-to-anchorlane.md)).
 
