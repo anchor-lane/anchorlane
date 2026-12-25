@@ -1,6 +1,6 @@
 # Anchorlane
 
-**A steady path to production.** Formerly Forge: the repo, the `forge:*` actions and the cluster
+**A steady path to production.** Formerly Forge: the `forge:*` actions, URLs and cluster
 resources keep the `forge` name ([ADR 0023](adr/0023-rename-to-anchorlane.md)).
 
 Anchorlane is a self-hosted internal developer portal on Backstage. A developer picks a golden-path

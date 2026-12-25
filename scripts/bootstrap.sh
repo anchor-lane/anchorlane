@@ -39,7 +39,7 @@ FORGE_GITHUB_ORG=${FORGE_GITHUB_ORG:-dev-forge-tiger}
 if [[ -z ${FORGE_REPO_URL:-} ]]; then
   FORGE_REPO_URL=$(git -C "$ROOT" remote get-url origin 2>/dev/null \
     | sed -E 's#^git@github\.com:#https://github.com/#')
-  FORGE_REPO_URL=${FORGE_REPO_URL:-https://github.com/MohitSG96/forge.git}
+  FORGE_REPO_URL=${FORGE_REPO_URL:-https://github.com/anchor-lane/anchorlane.git}
 fi
 FORGE_CLOUD=${FORGE_CLOUD:-}
 if [[ $FORGE_CLOUD == aws ]]; then

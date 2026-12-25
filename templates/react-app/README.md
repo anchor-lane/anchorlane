@@ -17,7 +17,7 @@ database or OpenAPI.
 | `nginx/` | nginx config: `/healthz`, `/readyz`, SPA fallback, `/config.json` from `/etc/app`, cache headers (assets immutable, `index.html` revalidated, config never cached), CSP and other security headers, JSON access logs with `trace_id` |
 | `Dockerfile` | node:22 slim build, `nginxinc/nginx-unprivileged` alpine-slim runtime as UID 10001, port 8080, read-only rootfs friendly; digests pinned |
 | `charts/<name>/` | Argo Rollouts `Rollout` (canary, no analysis by default), Service (`http`), Ingress (traefik, cert-manager `forge-local-ca`, TLS), HPA (targets the Rollout), ConfigMap `<name>-config` (`config.json`); `imagePullSecrets: [ghcr-pull]` |
-| `.github/workflows/ci.yml`, `promote.yml` | Only call `reusable-service-ci.yml@ci-v2` (language node) and `reusable-promote.yml@ci-v2` |
+| `.github/workflows/ci.yml`, `promote.yml` | Only call `reusable-service-ci.yml@ci-v2.3` (language node) and `reusable-promote.yml@ci-v2.3` |
 | `catalog-info.yaml` | Component, `spec.type: website`, `consumesApis` when a backend was picked |
 | `docs/`, `mkdocs.yml` | TechDocs |
 | `package.json`, `pnpm-lock.yaml` | pnpm 12 (pinned via `packageManager`), exact versions, committed lockfile |

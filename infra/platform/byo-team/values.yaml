@@ -10,7 +10,7 @@ registry: "" # the team's OCI registry (recorded as a namespace annotation)
 quota: small # small | medium | large
 
 forge:
-  repoURL: https://github.com/MohitSG96/forge.git # Forge repo with charts/forge-app
+  repoURL: https://github.com/anchor-lane/anchorlane.git # Anchorlane repo with charts/forge-app
   revision: main
   chartPath: charts/forge-app
 

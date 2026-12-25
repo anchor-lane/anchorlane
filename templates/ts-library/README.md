@@ -16,7 +16,7 @@ Dockerfile, chart, Keycloak client, GitOps entry or dashboard.
 | `package.json` | `@dev-forge-tiger/<name>`, version `0.0.0-semantically-released`, `exports`, `files: [dist]`, `publishConfig.registry` GitHub Packages, `repository`, scripts `lint` (eslint + `tsc --noEmit`), `test`, `build`; pnpm 12 pinned |
 | `.releaserc.json` | semantic-release on `main`: Conventional Commits preset, npm publish, GitHub release (no PR/issue comments, nothing committed back) |
 | `.npmrc` | `@dev-forge-tiger:registry=https://npm.pkg.github.com` only (no token) |
-| `.github/workflows/ci.yml` | Only calls `MohitSG96/forge/.github/workflows/reusable-library-ci.yml@lib-v1` |
+| `.github/workflows/ci.yml` | Only calls `anchor-lane/anchorlane/.github/workflows/reusable-library-ci.yml@lib-v1` |
 | `catalog-info.yaml` | Component, `spec.type: library` |
 | `docs/`, `mkdocs.yml` | TechDocs, including consumer setup (`.npmrc`, `read:packages` token) |
 

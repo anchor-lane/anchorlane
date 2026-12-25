@@ -3,7 +3,7 @@ domain: forge.localtest.me # overridden by platform-apps
 gitopsRepoURL: https://github.com/dev-forge-tiger/forge-gitops.git # overridden by platform-apps
 forgeOrg: dev-forge-tiger # overridden by platform-apps
 # The Forge repo at the revision Argo CD tracks: catalog-info.yaml and templates/ are read from here.
-repoBlobUrl: https://github.com/MohitSG96/forge/blob/main
+repoBlobUrl: https://github.com/anchor-lane/anchorlane/blob/main
 
 # Local development: built by `make portal-image` and loaded into kind (never pulled).
 # CI will publish to GHCR later; then this becomes ghcr.io/... with a commit-SHA tag.

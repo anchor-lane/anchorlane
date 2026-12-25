@@ -11,7 +11,7 @@ on:
 
 jobs:
   ci:
-    uses: MohitSG96/forge/.github/workflows/reusable-service-ci.yml@ci-v2.2
+    uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-v2.3
     with:
       service-name: ${{ values.name }}
       language: python

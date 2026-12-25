@@ -44,7 +44,7 @@ flowchart TB
 
   subgraph source["Source and CI: GitHub"]
     repo["Service repo<br/>(one per service)"]
-    ci["Reusable workflows<br/>ci-v2.2"]
+    ci["Reusable workflows<br/>ci-v2.3"]
     ghcr[("GHCR: signed images<br/>+ SBOM attestations")]
     gitops["forge-gitops<br/>#lt;env#gt;/#lt;name#gt;/{config,values}.yaml"]
   end

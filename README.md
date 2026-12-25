@@ -1,7 +1,7 @@
 # Anchorlane
 
-**A steady path to production.** Formerly Forge: the repo, commands and URLs keep the
-`forge` name ([why](docs/adr/0023-rename-to-anchorlane.md)).
+**A steady path to production.** Formerly Forge: commands, URLs and cluster
+resources keep the `forge` name ([why](docs/adr/0023-rename-to-anchorlane.md)).
 
 A self-hosted internal developer portal on Backstage with golden-path templates. One form
 creates a production-ready service: repo, CI pipeline, signed container image, Helm chart,
