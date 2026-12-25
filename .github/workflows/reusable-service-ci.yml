@@ -24,8 +24,8 @@
 # Cosign 3 stores signatures and attestations as Sigstore bundles in OCI referring artifacts.
 #
 # Org secrets FORGE_APP_CLIENT_ID and FORGE_APP_PRIVATE_KEY: the forge-ci GitHub App, which needs
-# Contents: write on the GitOps repo (ADR 0007). Callers pass them by name: `secrets: inherit`
-# only works when caller and this workflow share an owner, and service repos live in another org.
+# Contents: write on the GitOps repo (ADR 0007). Callers pass them by name,
+# not with `secrets: inherit`, so this workflow receives nothing it does not use.
 name: reusable-service-ci
 
 on:
