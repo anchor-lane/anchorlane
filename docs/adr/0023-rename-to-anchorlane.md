@@ -1,6 +1,6 @@
 # 0023. Rename to Anchorlane in a new repo, internal identifiers stay `forge`
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-25
 
 ## Context
@@ -22,19 +22,19 @@ Kyverno admits prod images only when their signature names that workflow path
    `MohitSG96/forge` keeps its name until every service repo calls the new one.
 3. New service repos call `anchor-lane/anchorlane` at `ci-v2.3`, the first tag whose signature check
    names the new repo. `lib-v1` signs nothing and works from both.
-4. Kyverno and the promote workflow accept signatures from **both** workflow paths, by exact
-   version: the old repo at `ci-v2`, `ci-v2.1` and `ci-v2.2`, the new repo from `ci-v2.3` on. The
-   older tags copied to the new repo, and any new tag in the old one, are not trusted. The CI
-   workflow's own check accepts only the new path.
+4. Kyverno and the promote workflow trust only the new workflow path, from `ci-v2.3` on. During the
+   move they also accepted the old repo at `ci-v2`, `ci-v2.1` and `ci-v2.2`; that ended once every
+   service was rebuilt and promoted. The older tags copied to the new repo are not trusted.
 5. The service repos, `forge-utils` and the GitOps repos move from `dev-forge-tiger` to the
    `anchor-lane` org. Images are published to `ghcr.io/anchor-lane` and libraries as
    `@anchor-lane/<name>`. This replaces the separation in ADRs 0005 and 0007, where the GitHub App
    had no access to the platform repo because it lived under another owner. Now the App
    **installation** keeps them apart: both Apps are installed on selected repos, never on `anchorlane`.
-6. Kyverno checks images from both `ghcr.io/anchor-lane` and `ghcr.io/dev-forge-tiger` until nothing
-   deploys the old ones. An owner that is not listed is not checked at all.
-7. The personal repo `MohitSG96/forge` is renamed to `MohitSG96/anchorlane` last, once no service
-   repo calls it.
+6. Kyverno keeps checking images from `ghcr.io/dev-forge-tiger` as well as `ghcr.io/anchor-lane`.
+   Nothing signs for the old org any more, so its images are refused in prod. Removing it from the
+   list would admit them unchecked.
+7. The personal repo `MohitSG96/forge` is renamed to `MohitSG96/anchorlane` and archived, now that no
+   service repo calls it.
 8. Repos in `anchor-lane` drop `forge` from their names: `forge-gitops` is now `gitops`, `forge-utils`
    is `utils` (package `@anchor-lane/utils`) and `forge-developer-portal` is `developer-portal`.
    Earlier ADRs and measurements keep the old names; GitHub redirects the links.
@@ -52,10 +52,10 @@ Kyverno admits prod images only when their signature names that workflow path
 
 ## Consequences
 
-- Two repos can produce trusted signatures, so the `ci-v*` tags in both need rulesets that block
-  moving and deleting them. Once every
-  service has rebuilt from the new path, remove `MohitSG96/forge` from the Kyverno policy and from
-  `SIGNER_IDENTITY`.
+- Whoever can move or create a `ci-v*` tag in `anchor-lane/anchorlane` can sign for prod, so rulesets
+  block moving and deleting them and limit creating them to org owners.
+- Prod cannot roll back to an image built before the move. Roll back to a version built from
+  `ci-v2.3` on, or rebuild the older commit.
 - Existing service repos move by changing `uses:` to the new path at `ci-v2.3`, in `ci.yml` and
   `promote.yml` together: older promote tags refuse images signed from the new path.
 - The signature proves which workflow signed an image, not which repo called it. Promotion checks the

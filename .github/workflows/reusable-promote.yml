@@ -82,9 +82,8 @@ permissions:
 env:
   COSIGN_VERSION: v3.1.6
   SIGNER_ISSUER: https://token.actions.githubusercontent.com
-  # Same identities as infra/platform/kyverno/verify-images.yaml. Images signed before the move to
-  # anchor-lane/anchorlane carry the old path (ADR 0023).
-  SIGNER_IDENTITY: ^https://github\.com/(MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v2(\.[12])?|anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v(2\.([3-9]|[1-9][0-9]+)|([3-9]|[1-9][0-9]+)(\.[0-9]+)?))$
+  # Same identity as infra/platform/kyverno/verify-images.yaml (ADR 0023).
+  SIGNER_IDENTITY: ^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v(2\.([3-9]|[1-9][0-9]+)|([3-9]|[1-9][0-9]+)(\.[0-9]+)?)$
   # Prod-only Helm values written on the first promotion. The chart's dev-sized canary defaults
   # (rollout.pause 30s, ADR 0012) become a longer observation window before the analysis.
   PROD_DEFAULTS: |
