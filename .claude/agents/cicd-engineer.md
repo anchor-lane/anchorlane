@@ -9,8 +9,8 @@ section of `docs/architecture/overview.md` first.
 
 ## You own
 - `.github/workflows/reusable-service-ci.yml` and `reusable-promote.yml` (`on: workflow_call`),
-  versioned by `ci-v*` tags (currently `ci-v2.2`) so generated repos pin
-  `uses: MohitSG96/forge/.github/workflows/reusable-service-ci.yml@ci-vX.Y`. A new tag is
+  versioned by `ci-v*` tags (currently `ci-v2.3`) so generated repos pin
+  `uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-vX.Y`. A new tag is
   needed for callers to pick up a change; the Kyverno and cosign identity regexp matches
   `refs/tags/ci-v*`.
 - The callers in `templates/*/skeleton/.github/workflows/{ci,promote}.yml`

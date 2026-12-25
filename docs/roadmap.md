@@ -10,7 +10,7 @@ evidence (`/milestone-check`).
 - [x] Install missing CLIs (kind, kubectl, helm, terraform, trivy, cosign, syft, kubeconform, actionlint, argocd): `make tools`
 - [x] Allow rootless Podman to bind ports 80/443 (sysctl, persisted in /etc/sysctl.d)
 - [x] Decide ADR 0002 (local domain: `forge.localtest.me`) and ADR 0003 (Traefik)
-- [x] Create the GitHub repo and push ([MohitSG96/forge](https://github.com/MohitSG96/forge), public)
+- [x] Create the GitHub repo and push ([MohitSG96/forge](https://github.com/MohitSG96/forge), public; now [anchor-lane/anchorlane](https://github.com/anchor-lane/anchorlane), ADR 0023)
 
 ## Week 1: Local platform bootstrap
 Done when `make up` creates a kind cluster with Argo CD, Traefik (ADR 0003), Keycloak and kube-prometheus-stack.

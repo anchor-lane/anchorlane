@@ -51,7 +51,7 @@ lines are a starting point; say them in your own words.
    kubectl -n keycloak get secret forge-realm-secrets -o jsonpath='{.data.demo-user-password}' | base64 -d; echo
    ```
 7. Open these tabs and sign in as `demo` (Keycloak) where asked:
-   https://github.com/MohitSG96/forge, https://portal.forge.localtest.me,
+   https://github.com/anchor-lane/anchorlane, https://portal.forge.localtest.me,
    https://argocd.forge.localtest.me, https://grafana.forge.localtest.me.
    In the portal tab, open DevTools once and type `allow pasting` in the console (scene 7).
 8. Do one full run-through before recording. Commands in scenes 4, 5 and 7 change real repos
@@ -290,7 +290,7 @@ Post text, to adapt:
 > platform comes up from one command, locally on kind or on AWS EKS with Terraform. The newest
 > part lets teams bring the apps they already have.
 >
-> Code, ADRs and measured results: https://github.com/MohitSG96/forge
+> Code, ADRs and measured results: https://github.com/anchor-lane/anchorlane
 >
 > #PlatformEngineering #Backstage #Kubernetes #ArgoCD #DevOps
 

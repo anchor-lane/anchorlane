@@ -18,7 +18,7 @@ difference is FastAPI's error shape: `{"detail": ...}`, and 422 for an invalid b
 | `pyproject.toml`, `uv.lock`, `.python-version` | uv project (no build backend), Python 3.12, ruff config |
 | `Dockerfile` | `python:3.12-slim-trixie` + uv, venv compiled to bytecode, pip removed from the runtime image, UID 10001, read-only rootfs friendly; digests pinned |
 | `charts/<name>/` | Same chart as the Node templates (Argo Rollouts canary, Service, Ingress, HPA, ServiceMonitor, CloudNativePG `Cluster`, `ghcr-pull`), except the `migrate` init container (`python -m alembic upgrade head`) and `SSL_CERT_FILE` instead of `NODE_EXTRA_CA_CERTS` |
-| `.github/workflows/ci.yml`, `promote.yml` | Thin callers of `reusable-service-ci.yml@ci-v2` (`language: python`) and `reusable-promote.yml@ci-v2` |
+| `.github/workflows/ci.yml`, `promote.yml` | Thin callers of `reusable-service-ci.yml@ci-v2.3` (`language: python`) and `reusable-promote.yml@ci-v2.3` |
 | `catalog-info.yaml` | Component + API `<name>-api` (definition from the committed `openapi.json`) |
 | `docs/`, `mkdocs.yml` | TechDocs |
 

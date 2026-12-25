@@ -1,6 +1,6 @@
 # The pipeline every generated TypeScript library calls (ADR 0010). Versioned separately from the
 # service pipeline. Callers pin a tag:
-#   uses: MohitSG96/forge/.github/workflows/reusable-library-ci.yml@lib-v1
+#   uses: anchor-lane/anchorlane/.github/workflows/reusable-library-ci.yml@lib-v1
 # and grant  permissions: { contents: write, packages: write }
 #
 # Every run:     check the library contract (below), pnpm install --frozen-lockfile, lint, test, build.

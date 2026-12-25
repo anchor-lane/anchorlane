@@ -62,7 +62,7 @@ spec:
         keyless:
           identities:
             - issuer: https://token.actions.githubusercontent.com
-              subjectRegExp: '^https://github\.com/MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$'
+              subjectRegExp: '^https://github\.com/(MohitSG96/forge|anchor-lane/anchorlane)/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$'
         ctlog:
           url: https://rekor.sigstore.dev
   validations:
@@ -74,7 +74,7 @@ spec:
         .all(image, verifyImageSignatures(image, [attestors.forge]) > 0)
       message: >-
         image from ghcr.io/dev-forge-tiger is not signed by the Forge reusable CI workflow
-        (reusable-service-ci.yml@ci-v*); build it with the ci-v2 caller on main
+        (reusable-service-ci.yml@ci-v*); build it with the current ci.yml caller on main
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ImageValidatingPolicy
@@ -121,7 +121,7 @@ spec:
         keyless:
           identities:
             - issuer: https://token.actions.githubusercontent.com
-              subjectRegExp: '^https://github\.com/MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$'
+              subjectRegExp: '^https://github\.com/(MohitSG96/forge|anchor-lane/anchorlane)/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$'
         ctlog:
           url: https://rekor.sigstore.dev
   validations:

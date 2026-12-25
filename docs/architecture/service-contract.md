@@ -111,7 +111,7 @@ creates the folder from the dev entry with host `<name>.prod.<domain>` and `roll
 later ones change `image.tag` only.
 
 ## CI callers ([ADR 0011](../adr/0011-supply-chain-signing-and-admission.md), [ADR 0012](../adr/0012-promotion-and-canary-rollouts.md), [ADR 0013](../adr/0013-release-models-tags-and-release-branches.md))
-Every service repo has two thin callers of this repo's reusable workflows at tag `ci-v2.2`:
+Every service repo has two thin callers of this repo's reusable workflows at tag `ci-v2.3`:
 - `.github/workflows/ci.yml` (`push` to `main` and `release/**`, `pull_request`) -> `reusable-service-ci.yml` with `service-name`, `language`
   (`node` | `python`), `gitops-repo`; grants `permissions: { contents: read, packages: write,
   id-token: write }` (`id-token` for the Cosign keyless signature). Images must pass the Trivy

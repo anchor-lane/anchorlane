@@ -6,7 +6,7 @@ metadata:
   title: Anchorlane
   description: Internal developer portal with golden-path templates, GitOps delivery and SSO.
   annotations:
-    github.com/project-slug: MohitSG96/forge
+    github.com/project-slug: anchor-lane/anchorlane
     backstage.io/techdocs-ref: dir:.
   links:
     - url: https://argocd.forge.localtest.me
@@ -25,7 +25,7 @@ metadata:
   title: Anchorlane portal
   description: Backstage app (new frontend and backend systems).
   annotations:
-    github.com/project-slug: MohitSG96/forge
+    github.com/project-slug: anchor-lane/anchorlane
     backstage.io/techdocs-ref: dir:.
     backstage.io/kubernetes-id: forge-portal
 spec:

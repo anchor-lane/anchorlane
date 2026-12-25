@@ -1,6 +1,6 @@
 # Set by the root Application that scripts/bootstrap.sh applies (FORGE_REPO_URL,
 # FORGE_REVISION, FORGE_DOMAIN). Defaults match local development.
-repoURL: https://github.com/MohitSG96/forge.git
+repoURL: https://github.com/anchor-lane/anchorlane.git
 targetRevision: main
 domain: forge.localtest.me # ADR 0002; install.domain overrides it when set
 # Argo CD Applications + Helm values for scaffolded services (ADR 0007)

@@ -1,6 +1,6 @@
 # The one pipeline every generated service calls (v2: v1 plus Trivy, Syft, Cosign; ADR 0011;
 # v2.2: release branches, ADR 0013).
-# Callers pin a tag:  uses: MohitSG96/forge/.github/workflows/reusable-service-ci.yml@ci-v2.2
+# Callers pin a tag:  uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-v2.3
 # and grant         permissions: { contents: read, packages: write, id-token: write }
 #
 # Every run:     lint, test, build, image build, Trivy scan of that image. The scan fails the run
@@ -20,7 +20,7 @@
 #
 # Signing identity (what cosign verify and the Kyverno policy match, ADR 0011):
 #   issuer  https://token.actions.githubusercontent.com
-#   subject ^https://github\.com/MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$
+#   subject ^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$
 # Cosign 3 stores signatures and attestations as Sigstore bundles in OCI referring artifacts.
 #
 # Org secrets FORGE_APP_CLIENT_ID and FORGE_APP_PRIVATE_KEY: the forge-ci GitHub App, which needs
@@ -387,7 +387,7 @@ jobs:
         run: cosign attest --yes --type spdxjson --predicate "$SBOM" "$IMAGE_REF"
       - name: Verify
         env:
-          IDENTITY: ^https://github\.com/MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/.+$
+          IDENTITY: ^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/.+$
           ISSUER: https://token.actions.githubusercontent.com
         run: |
           set -euo pipefail
@@ -404,7 +404,7 @@ jobs:
             echo '```sh'
             echo "cosign verify ${IMAGE_REF} \\"
             echo "  --certificate-oidc-issuer ${ISSUER} \\"
-            echo "  --certificate-identity-regexp '^https://github\\.com/MohitSG96/forge/\\.github/workflows/reusable-service-ci\\.yml@refs/tags/ci-v[0-9]+.*\$'"
+            echo "  --certificate-identity-regexp '^https://github\\.com/anchor-lane/anchorlane/\\.github/workflows/reusable-service-ci\\.yml@refs/tags/ci-v[0-9]+.*\$'"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
