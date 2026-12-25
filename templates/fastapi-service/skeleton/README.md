@@ -49,7 +49,7 @@ starts.
 
 Push to `main`. The CI workflow (`.github/workflows/ci.yml`, the platform's reusable pipeline)
 lints, tests, builds and scans the image, pushes it to `ghcr.io/${{ values.repoOwner }}/${{ values.name }}`,
-signs it and bumps `image.tag` in `anchor-lane/forge-gitops` (`dev/${{ values.name }}/values.yaml`).
+signs it and bumps `image.tag` in `anchor-lane/gitops` (`dev/${{ values.name }}/values.yaml`).
 Argo CD then rolls the Helm chart in `charts/${{ values.name }}/` out to namespace
 `${{ values.team }}-dev` as a canary: <https://${{ values.name }}.dev.${{ values.domain }}>.
 

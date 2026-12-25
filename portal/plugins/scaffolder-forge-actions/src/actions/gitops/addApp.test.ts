@@ -11,7 +11,7 @@ import {
 import { createGitopsAddAppAction } from './addApp';
 
 const API = 'https://api.github.com';
-const REPO = '/repos/anchor-lane/forge-gitops';
+const REPO = '/repos/anchor-lane/gitops';
 const GH_TOKEN = 'ghs_installation-token-value';
 
 const baseConfig = {
@@ -22,7 +22,7 @@ const baseConfig = {
       realm: 'forge',
     },
     gitops: {
-      repoUrl: 'github.com?owner=anchor-lane&repo=forge-gitops',
+      repoUrl: 'github.com?owner=anchor-lane&repo=gitops',
       defaultBranch: 'main',
     },
   },
@@ -176,7 +176,7 @@ function fakeGithub() {
         head: body.head,
         title: body.title,
         body: body.body,
-        html_url: `https://github.com/anchor-lane/forge-gitops/pull/${number}`,
+        html_url: `https://github.com/anchor-lane/gitops/pull/${number}`,
       };
       state.pulls.push(pull);
       return HttpResponse.json(pull, { status: 201 });
@@ -243,7 +243,7 @@ describe('forge:gitops:add-app', () => {
       'README.md',
     ]);
     expect(outputs()).toEqual({
-      pullRequestUrl: 'https://github.com/anchor-lane/forge-gitops/pull/7',
+      pullRequestUrl: 'https://github.com/anchor-lane/gitops/pull/7',
       branch: 'add-orders-api-dev',
       alreadyDeployed: false,
     });
@@ -288,7 +288,7 @@ describe('forge:gitops:add-app', () => {
     expect(updated.image.tag).toBe('3f2a9c1');
     expect(updated.resources.limits.memory).toBe('512Mi');
     expect(outputs().pullRequestUrl).toBe(
-      'https://github.com/anchor-lane/forge-gitops/pull/7',
+      'https://github.com/anchor-lane/gitops/pull/7',
     );
   });
 
@@ -301,7 +301,7 @@ describe('forge:gitops:add-app', () => {
     expect(writes(requests)).toHaveLength(0);
     expect(gh.state.pulls).toHaveLength(1);
     expect(outputs()).toEqual({
-      pullRequestUrl: 'https://github.com/anchor-lane/forge-gitops/pull/7',
+      pullRequestUrl: 'https://github.com/anchor-lane/gitops/pull/7',
       branch: 'add-orders-api-dev',
       alreadyDeployed: false,
     });
@@ -313,7 +313,7 @@ describe('forge:gitops:add-app', () => {
     expect(requests).toHaveLength(0);
     expect(outputs()).toEqual({
       pullRequestUrl:
-        'https://github.com/anchor-lane/forge-gitops/compare/main...add-orders-api-dev',
+        'https://github.com/anchor-lane/gitops/compare/main...add-orders-api-dev',
       branch: 'add-orders-api-dev',
       alreadyDeployed: false,
     });
@@ -369,7 +369,7 @@ describe('forge:gitops:add-app', () => {
       .handler(ctx)
       .catch(e => e)) as Error;
     expect(error.message).toBe(
-      'GitHub GET /repos/anchor-lane/forge-gitops/contents/dev%2Forders-api%2Fconfig.yaml failed with HTTP 401',
+      'GitHub GET /repos/anchor-lane/gitops/contents/dev%2Forders-api%2Fconfig.yaml failed with HTTP 401',
     );
     expect(error.message).not.toContain('ghs_wrong');
   });
@@ -382,7 +382,7 @@ describe('forge:gitops:add-app', () => {
     );
     const { ctx } = mockContext(input);
     await expect(action().handler(ctx)).rejects.toThrow(
-      'GitHub POST /repos/anchor-lane/forge-gitops/pulls failed with HTTP 500',
+      'GitHub POST /repos/anchor-lane/gitops/pulls failed with HTTP 500',
     );
   });
 });

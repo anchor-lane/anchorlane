@@ -129,7 +129,7 @@ export function createGitopsAddAppAction(options: {
       {
         description:
           'Add orders-api to dev. Outputs pullRequestUrl ' +
-          '"https://github.com/anchor-lane/forge-gitops/pull/12", branch ' +
+          '"https://github.com/anchor-lane/gitops/pull/12", branch ' +
           '"add-orders-api-dev", alreadyDeployed false.',
         example: [
           'steps:',

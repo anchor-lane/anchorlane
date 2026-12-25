@@ -5,12 +5,12 @@
 # lockfile). Read-only. A first step towards a scorecards plugin.
 #
 #   scripts/scorecard.sh [org]        default org: anchor-lane
-# Env: FORGE_GITOPS_REPO (default <org>/forge-gitops), FORGE_GHCR_PULL_TOKEN_FILE for private images.
+# Env: FORGE_GITOPS_REPO (default <org>/gitops), FORGE_GHCR_PULL_TOKEN_FILE for private images.
 # Needs: gh (logged in), yq, jq, trivy.
 set -euo pipefail
 
 ORG=${1:-anchor-lane}
-GITOPS=${FORGE_GITOPS_REPO:-$ORG/forge-gitops}
+GITOPS=${FORGE_GITOPS_REPO:-$ORG/gitops}
 TOKEN_FILE=${FORGE_GHCR_PULL_TOKEN_FILE:-${XDG_DATA_HOME:-$HOME/.local/share}/forge/ghcr-pull-token}
 work=$(mktemp -d) && chmod 700 "$work"
 trap 'rm -rf "$work"' EXIT
@@ -41,7 +41,7 @@ for repo in $(gh repo list "$ORG" --limit 200 --no-archived --json name --jq '.[
   ci_result=$(gh run list --repo "$ORG/$repo" --workflow ci --branch "$branch" --event push --limit 1 --json conclusion --jq '.[0].conclusion // "none"' 2>/dev/null || echo none)
   c=fail; [[ $ci_result == success ]] && c=pass
 
-  # CVEs: the image dev runs (forge-gitops dev/<name>/values.yaml), or the repo's lockfile.
+  # CVEs: the image dev runs (gitops dev/<name>/values.yaml), or the repo's lockfile.
   v=fail; cve=""
   values=$(file "$GITOPS" "dev/$name/values.yaml" || true)
   if [[ -n $values ]]; then

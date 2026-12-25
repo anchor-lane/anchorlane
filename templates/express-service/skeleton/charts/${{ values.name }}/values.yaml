@@ -1,4 +1,4 @@
-# Defaults for ${{ values.name }}. The GitOps repo (anchor-lane/forge-gitops,
+# Defaults for ${{ values.name }}. The GitOps repo (anchor-lane/gitops,
 # <env>/${{ values.name }}/values.yaml) overrides image.tag, ingress.host, oidc and database
 # per environment; see the service contract, "Helm chart values".
 

@@ -13,7 +13,7 @@ domain `<domain>`.
 ## 1. Onboard the team (once)
 
 1. Open the portal action "Onboard team".
-2. Fill in: **Name** (`acme`), **GitOps repo URL** (`https://git.example.com/acme/forge-gitops.git`),
+2. Fill in: **Name** (`acme`), **GitOps repo URL** (`https://git.example.com/acme/gitops.git`),
    **Source patterns** (`https://git.example.com/acme/*`), **Registry**
    (`registry.example.com/acme`), **Quota** (`small`, `medium` or `large`).
 3. The action opens a PR that adds `teams/acme.yaml` to the Anchorlane config repo.
@@ -36,7 +36,7 @@ domain `<domain>`.
    the browser suggests. Plain keys go to the values file. Secret keys go to the secrets endpoint.
 7. **Migrations:** "Need migrations on deploy?" `No`, or `Yes` with a command (see section 7 below).
 8. **Optional parts:** leave all empty to use the team's own auth and database.
-9. Click **Create**. The action opens a PR in `acme/forge-gitops` that adds `dev/users/`.
+9. Click **Create**. The action opens a PR in `acme/gitops` that adds `dev/users/`.
    The team merges it, and Argo CD creates the Application `acme--users-dev` in `byo-acme-dev`.
 
 ## 3. Register a service: "build from repo"
@@ -101,7 +101,7 @@ domain `<domain>`.
 1. Open the app's entity page. Click **Promote**.
 2. For "use my image", Anchorlane signs the digest with its key, if it is not signed yet. Frontends
    get a prod build first.
-3. The portal opens a PR that adds `prod/users/` to `acme/forge-gitops`.
+3. The portal opens a PR that adds `prod/users/` to `acme/gitops`.
 4. A team member reviews and merges the PR. That is the gate.
 5. Argo CD syncs `acme--users-prod` in `byo-acme-prod`. An unsigned digest is refused by Kyverno.
 

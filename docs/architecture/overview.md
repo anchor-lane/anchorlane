@@ -46,7 +46,7 @@ flowchart TB
     repo["Service repo<br/>(one per service)"]
     ci["Reusable workflows<br/>ci-v2.3"]
     ghcr[("GHCR: signed images<br/>+ SBOM attestations")]
-    gitops["forge-gitops<br/>#lt;env#gt;/#lt;name#gt;/{config,values}.yaml"]
+    gitops["gitops<br/>#lt;env#gt;/#lt;name#gt;/{config,values}.yaml"]
   end
 
   subgraph cluster["Kubernetes: kind locally, EKS in the cloud"]
@@ -117,7 +117,7 @@ Each action is idempotent and supports dry-run:
   `<name>:write`, grants them to the owning team's group, and returns the client ID and issuer.
 - `forge:grafana:create-dashboard`: renders the RED dashboard for the service and creates it in
   the `Services` folder.
-- `forge:gitops:add-app`: writes `dev/<name>/config.yaml` and `values.yaml` in forge-gitops and
+- `forge:gitops:add-app`: writes `dev/<name>/config.yaml` and `values.yaml` in gitops and
   opens the pull request; the ApplicationSet turns the folder into an Argo CD Application.
 
 ## Scaffolding flow
@@ -129,7 +129,7 @@ sequenceDiagram
   participant S as Backstage Scaffolder
   participant GH as GitHub
   participant KC as Keycloak
-  participant G as forge-gitops
+  participant G as gitops
   participant GF as Grafana
   participant CI as GitHub Actions
   participant A as Argo CD
@@ -201,7 +201,7 @@ flowchart LR
 | TLS | Local CA (trusted by the developer's machine) | Separate cloud CA, valid for `*.sslip.io` only |
 | Platform secrets | Kubernetes Secrets from the bootstrap script | Secrets Manager, synced by External Secrets |
 | Portal image | Built and loaded into kind | Built and pushed to ECR |
-| Services | Deployed from forge-gitops | Not deployed (their hosts use the local domain) |
+| Services | Deployed from gitops | Not deployed (their hosts use the local domain) |
 
 Both run the same app-of-apps from this repo; cloud mode adds three apps (AWS Load Balancer
 Controller, External Secrets, gp3 storage and the ExternalSecrets).
@@ -246,4 +246,4 @@ fallbacks. The design, the tiered BYO contract and the security model are in
 - PR preview environments per frontend app
 - Cost per service (OpenCost)
 - `nextjs-app` template (paused)
-- Scaffolded services in cloud mode (per-environment domains in forge-gitops)
+- Scaffolded services in cloud mode (per-environment domains in gitops)

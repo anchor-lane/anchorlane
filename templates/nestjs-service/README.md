@@ -28,7 +28,7 @@ for the OpenAPI document, `nestjs-pino` for logs, and Vitest with `unplugin-swc`
 **Keycloak client** `<name>` (`forge:keycloak:create-client`): public client with PKCE, client
 roles `<name>:read` and `<name>:write` mapped to the owning team's group.
 
-**GitOps pull request** (`forge:gitops:add-app`) to `anchor-lane/forge-gitops` (branch
+**GitOps pull request** (`forge:gitops:add-app`) to `anchor-lane/gitops` (branch
 `add-<name>-dev`) adding `dev/<name>/config.yaml` and `dev/<name>/values.yaml` (image tag
 `pending` until CI's first build on `main`), which the `services` ApplicationSet turns into
 Argo CD app `<name>-dev` in namespace `<team>-dev`.

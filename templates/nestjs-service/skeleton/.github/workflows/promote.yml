@@ -1,5 +1,5 @@
 # Opens (or updates) the pull request that promotes this service to prod in
-# anchor-lane/forge-gitops (ADR 0012). Merging that pull request is the release.
+# anchor-lane/gitops (ADR 0012). Merging that pull request is the release.
 # Run it from the Actions tab ("promote" > Run workflow) with a git tag (v1.4.0), a branch
 # (release/1.4) or a commit; empty promotes what runs in dev. Publishing a GitHub release runs it
 # for the release's tag (ADR 0013). Only images built and signed on main or release/* qualify.
@@ -22,7 +22,7 @@ jobs:
     with:
       service-name: ${{ values.name }}
       ref: ${{ '${{' }} inputs.ref || github.event.release.tag_name }}
-      gitops-repo: anchor-lane/forge-gitops
+      gitops-repo: anchor-lane/gitops
       domain: ${{ values.domain }}
     secrets:
       FORGE_APP_CLIENT_ID: ${{ '${{' }} secrets.FORGE_APP_CLIENT_ID }}

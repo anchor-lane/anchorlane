@@ -90,7 +90,7 @@ Differences from kind:
   cloud CA (`~/.local/share/forge/cloud-ca/ca.crt`) that is valid for `*.sslip.io` only.
 - Secrets live in Secrets Manager as `forge/<namespace>/<name>`; External Secrets creates the
   Kubernetes Secrets. The GitHub App credentials and GHCR token are read from the same files.
-- Scaffolded services (forge-gitops) are not deployed: their hosts use the local domain.
+- Scaffolded services (gitops) are not deployed: their hosts use the local domain.
 - The Kubernetes API endpoint and the ingress (NLB source ranges, so the admin consoles too) only
   accept this machine's address. `FORGE_API_CIDRS` sets other IPv4 CIDRs, comma-separated; `0.0.0.0/0`
   is refused. If your address changes, run `make cloud-up` again to update both.

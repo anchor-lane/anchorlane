@@ -35,8 +35,11 @@ Kyverno admits prod images only when their signature names that workflow path
    deploys the old ones. An owner that is not listed is not checked at all.
 7. The personal repo `MohitSG96/forge` is renamed to `MohitSG96/anchorlane` last, once no service
    repo calls it.
-8. The other technical identifiers keep the `forge` name.
-9. Earlier ADRs keep the name Forge, because they record what was decided at the time.
+8. Repos in `anchor-lane` drop `forge` from their names: `forge-gitops` is now `gitops`, `forge-utils`
+   is `utils` (package `@anchor-lane/utils`) and `forge-developer-portal` is `developer-portal`.
+   Earlier ADRs and measurements keep the old names; GitHub redirects the links.
+9. The other technical identifiers keep the `forge` name.
+10. Earlier ADRs keep the name Forge, because they record what was decided at the time.
 
 ## Alternatives considered
 

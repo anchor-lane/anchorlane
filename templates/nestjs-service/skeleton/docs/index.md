@@ -32,7 +32,7 @@ Keycloak default) and `realm_access.roles` (realm roles).
 | dev | <https://${{ values.name }}.dev.${{ values.domain }}> | `${{ values.team }}-dev` |
 | prod | <https://${{ values.name }}.prod.${{ values.domain }}> (after the first promotion) | `${{ values.team }}-prod` |
 
-Deployments are driven by Argo CD from `anchor-lane/forge-gitops` (`<env>/${{ values.name }}/`).
+Deployments are driven by Argo CD from `anchor-lane/gitops` (`<env>/${{ values.name }}/`).
 CI writes the image tag to dev after every build on `main`. The `promote` workflow (run it from
 the Actions tab) opens a pull request that puts the image dev runs into prod; merging it releases.
 
