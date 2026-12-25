@@ -13,6 +13,8 @@ spec:
   description: Services created from golden-path templates
   sourceRepos:
     - https://github.com/{{ .Values.install.forgeOrg }}/*
+    # Never the platform repo, which lives in the same org (ADR 0023)
+    - {{ printf "!%s" .Values.repoURL | quote }}
   destinations:
     - server: https://kubernetes.default.svc
       namespace: "*-dev"

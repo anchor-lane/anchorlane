@@ -179,6 +179,13 @@ jobs:
             exit 1
           fi
           repository=$(yq -e '.image.repository' "${dev}/values.yaml")
+          # Prod copies this address, and Kyverno only checks images from the platform's own orgs:
+          # accept nothing but this service's own image (ADR 0023).
+          expected="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/${SERVICE}"
+          if [[ $repository != "$expected" ]]; then
+            echo "::error::image.repository in ${dev#gitops/}/values.yaml is '${repository}', expected '${expected}'; refusing to promote"
+            exit 1
+          fi
           dev_tag=$(yq '.image.tag // ""' "${dev}/values.yaml")
           tag=${TAG:-$dev_tag}
           if [[ -z $tag || $tag == pending ]]; then
