@@ -11,6 +11,9 @@
 # mutateDigest is false, so Pods are not rewritten either. Image tags stay tags
 # (verifyDigest: false): CI deploys by git-SHA tag and signs that tag's digest.
 #
+# Trusted signers (ADR 0023): MohitSG96/forge at ci-v2, ci-v2.1 and ci-v2.2 only, and
+# anchor-lane/anchorlane from ci-v2.3 on. A new tag in the old repo is not trusted.
+#
 # Registry credentials: Secret kyverno/ghcr-pull (scripts/bootstrap.sh). Without a token it
 # holds no credentials and only public images can be checked.
 apiVersion: policies.kyverno.io/v1
@@ -62,7 +65,7 @@ spec:
         keyless:
           identities:
             - issuer: https://token.actions.githubusercontent.com
-              subjectRegExp: '^https://github\.com/(MohitSG96/forge|anchor-lane/anchorlane)/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$'
+              subjectRegExp: '^https://github\.com/(MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v2(\.[12])?|anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v(2\.([3-9]|[1-9][0-9]+)|([3-9]|[1-9][0-9]+)(\.[0-9]+)?))$'
         ctlog:
           url: https://rekor.sigstore.dev
   validations:
@@ -121,7 +124,7 @@ spec:
         keyless:
           identities:
             - issuer: https://token.actions.githubusercontent.com
-              subjectRegExp: '^https://github\.com/(MohitSG96/forge|anchor-lane/anchorlane)/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$'
+              subjectRegExp: '^https://github\.com/(MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v2(\.[12])?|anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v(2\.([3-9]|[1-9][0-9]+)|([3-9]|[1-9][0-9]+)(\.[0-9]+)?))$'
         ctlog:
           url: https://rekor.sigstore.dev
   validations:
