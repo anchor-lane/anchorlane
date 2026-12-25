@@ -5,7 +5,21 @@ integrations:
   github:
     - host: github.com
       apps:
-        - $include: /etc/forge/github/credentials.yaml
+        # The App is not installed on the platform repo (ADR 0023) or on repos the scaffolder is
+        # about to create. Without publicAccess the portal gets no token for those at all, so it
+        # cannot read the templates. With it the portal uses the installation token, which can only
+        # read public repos outside the installation.
+        - publicAccess: true
+          allowedInstallationOwners:
+            - ${GITHUB_ORG}
+          appId:
+            $include: /etc/forge/github/credentials.yaml#appId
+          clientId:
+            $include: /etc/forge/github/credentials.yaml#clientId
+          clientSecret:
+            $include: /etc/forge/github/credentials.yaml#clientSecret
+          privateKey:
+            $include: /etc/forge/github/credentials.yaml#privateKey
 
 catalog:
   providers:
