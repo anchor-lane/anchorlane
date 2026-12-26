@@ -379,17 +379,37 @@ want_sha=$(git ls-remote "$ANCHOR_REPO_URL" "$ANCHOR_REVISION" "refs/heads/$ANCH
 [[ $ANCHOR_REVISION =~ ^[0-9a-f]{40}$ ]] && want_sha=$ANCHOR_REVISION
 echo "  applied (${ANCHOR_REVISION} = ${want_sha:-unresolved})"
 
+# "name sync health" per application. Synced/Healthy alone can be the state from before a change:
+# it only counts once the root app is at the requested commit, Argo CD has compared the current
+# spec of the app, and no sync is still running. Otherwise a later step can talk to a pod that is
+# about to be replaced (the Grafana token below).
+app_states() {
+  python3 -I -c '
+import json, sys
+want = sys.argv[1]
+empty = (None, [], {}, {"repoURL": ""})
+for app in json.load(sys.stdin)["items"]:
+    name, spec, status = app["metadata"]["name"], app["spec"], app.get("status", {})
+    sync = status.get("sync", {})
+    compared = sync.get("comparedTo", {})
+    state, health = sync.get("status") or "Unknown", status.get("health", {}).get("status") or "Unknown"
+    if name == "platform" and want and sync.get("revision") != want:
+        state = "OldRevision"
+    elif any(spec.get(f) != compared.get(f) and not (spec.get(f) in empty and compared.get(f) in empty) for f in ("source", "sources")):
+        state = "NotComparedYet"
+    elif app.get("operation") or status.get("operationState", {}).get("phase") == "Running":
+        state = "Syncing"
+    print(name, state, health)
+' "$1"
+}
+
 if (( ANCHOR_WAIT > 0 )); then
   log "Waiting up to ${ANCHOR_WAIT}s for all applications to be Synced/Healthy"
   deadline=$(( SECONDS + ANCHOR_WAIT )); last=""
   while :; do
-    status=$(k -n argocd get applications.argoproj.io \
-      -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.sync.status}{" "}{.status.health.status}{"\n"}{end}' 2>/dev/null || true)
+    status=$(k -n argocd get applications.argoproj.io -o json 2>/dev/null | app_states "$want_sha" || true)
     pending=$(awk 'NF && !($2=="Synced" && $3=="Healthy")' <<<"$status")
     count=$(grep -c . <<<"$status" || true)
-    # Only trust the result once the root app has rendered the requested commit.
-    root_sha=$(k -n argocd get applications.argoproj.io platform -o jsonpath='{.status.sync.revision}' 2>/dev/null || true)
-    if [[ -n $want_sha && $root_sha != "$want_sha" ]]; then pending="platform rev:${root_sha:0:7} want:${want_sha:0:7}"; fi
     if [[ -z $pending && $count -gt 1 ]]; then echo "  all $count applications Synced/Healthy"; break; fi
     if [[ $pending != "$last" ]]; then
       echo "  [$(date +%T)] waiting on: $(awk '{printf "%s(%s/%s) ", $1, $2, $3}' <<<"$pending")"
