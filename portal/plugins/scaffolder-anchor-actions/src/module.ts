@@ -7,6 +7,8 @@ import { createByoRepoCredentialsAction } from './actions/byo/repoCredentials';
 import { createGitopsAddAppAction } from './actions/gitops/addApp';
 import { createGrafanaCreateDashboardAction } from './actions/grafana/createDashboard';
 import { createKeycloakCreateClientAction } from './actions/keycloak/createClient';
+import { createPreflightAction } from './actions/scaffolder/preflight';
+import { createRollbackAction } from './actions/scaffolder/rollback';
 
 /**
  * Registers the Anchorlane scaffolder actions. Their settings (anchor.keycloak, anchor.grafana,
@@ -27,6 +29,8 @@ export const scaffolderModuleAnchorActions = createBackendModule({
           createGrafanaCreateDashboardAction({ config }),
           createGitopsAddAppAction({ config }),
           createByoRepoCredentialsAction({ config }),
+          createPreflightAction({ config }),
+          createRollbackAction({ config }),
         );
       },
     });

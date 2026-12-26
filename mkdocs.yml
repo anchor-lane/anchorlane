@@ -40,6 +40,7 @@ nav:
       - 0023 Rename to Anchorlane: adr/0023-rename-to-anchorlane.md
       - 0024 Docker or Podman: adr/0024-docker-or-podman-local-engine.md
       - 0025 Anchor identifiers: adr/0025-rename-identifiers-to-anchor.md
+      - 0026 Roll back failed creation: adr/0026-roll-back-failed-service-creation.md
   - Demo script: demo-script.md
   - Metrics:
       - Measured: metrics.md

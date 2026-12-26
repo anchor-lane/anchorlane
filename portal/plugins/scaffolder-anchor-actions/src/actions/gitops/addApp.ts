@@ -1,5 +1,5 @@
 import { Config } from '@backstage/config';
-import { InputError } from '@backstage/errors';
+import { ConflictError, InputError } from '@backstage/errors';
 import {
   DefaultGithubCredentialsProvider,
   GithubCredentialsProvider,
@@ -18,6 +18,7 @@ import {
   readGitopsSettings,
 } from '../../config';
 import { UpstreamHttpError } from '../../lib/http';
+import { commitTasks, commitTaskTrailer } from '../../lib/ownership';
 import { parseInput, serviceName, teamName, ZodImpl } from '../../lib/input';
 import {
   GitopsEntry,
@@ -79,7 +80,7 @@ interface RepoFile {
   sha: string;
 }
 
-function wrapOctokitErrors(octokit: Octokit) {
+export function wrapOctokitErrors(octokit: Octokit) {
   octokit.hook.wrap('request', async (request, options) => {
     try {
       return await request(options);
@@ -312,6 +313,20 @@ export function createGitopsAddAppAction(options: {
       const openPull = openPulls[0];
 
       let branchSha = await getBranchSha(branch);
+      if (branchSha) {
+        const { data: ahead } = await octokit.repos.compareCommits({
+          owner,
+          repo,
+          base: gitops.defaultBranch,
+          head: branch,
+        });
+        if (commitTasks(ahead.commits).some(id => id !== ctx.task?.id)) {
+          throw new ConflictError(
+            `Branch ${branch} in ${owner}/${repo} belongs to another service creation`,
+          );
+        }
+      }
+      const isNewBranch = !branchSha;
       if (!branchSha) {
         const baseSha = await getBranchSha(gitops.defaultBranch);
         if (!baseSha) {
@@ -319,20 +334,13 @@ export function createGitopsAddAppAction(options: {
             `Default branch ${gitops.defaultBranch} not found in ${owner}/${repo}`,
           );
         }
-        await octokit.git.createRef({
-          owner,
-          repo,
-          ref: `refs/heads/${branch}`,
-          sha: baseSha,
-        });
         branchSha = baseSha;
-        ctx.logger.info(`Created branch ${branch} in ${owner}/${repo}`);
       }
 
       // 3. Write both files in one commit, only if they changed.
       const [currentConfig, currentValues] = await Promise.all([
-        getFile(configPath, branch),
-        getFile(valuesPath, branch),
+        isNewBranch ? undefined : getFile(configPath, branch),
+        isNewBranch ? undefined : getFile(valuesPath, branch),
       ]);
       entry.currentImageTag = readImageTag(currentValues?.content);
       const configYaml = renderConfigYaml(entry);
@@ -373,16 +381,29 @@ export function createGitopsAddAppAction(options: {
         const { data: commit } = await octokit.git.createCommit({
           owner,
           repo,
-          message: `feat(${env}): add ${name}`,
+          message: [
+            `feat(${env}): add ${name}`,
+            ...(ctx.task?.id ? ['', commitTaskTrailer(ctx.task.id)] : []),
+          ].join('\n'),
           tree: tree.sha,
           parents: [branchSha],
         });
-        await octokit.git.updateRef({
-          owner,
-          repo,
-          ref: `heads/${branch}`,
-          sha: commit.sha,
-        });
+        // Created only now, so that a branch never exists without the commit that names its task.
+        if (isNewBranch) {
+          await octokit.git.createRef({
+            owner,
+            repo,
+            ref: `refs/heads/${branch}`,
+            sha: commit.sha,
+          });
+        } else {
+          await octokit.git.updateRef({
+            owner,
+            repo,
+            ref: `heads/${branch}`,
+            sha: commit.sha,
+          });
+        }
         ctx.logger.info(
           `Committed ${configPath} and ${valuesPath} to ${branch}`,
         );

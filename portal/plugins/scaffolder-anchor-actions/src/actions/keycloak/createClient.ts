@@ -1,5 +1,5 @@
+import { ConflictError } from '@backstage/errors';
 import { Config } from '@backstage/config';
-import { NotFoundError } from '@backstage/errors';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import {
   issuerUrl,
@@ -7,7 +7,14 @@ import {
   readKeycloakSettings,
 } from '../../config';
 import { createHttpClient } from '../../lib/http';
+import {
+  ClientRepresentation,
+  findClient,
+  keycloakAdmin,
+  requireGroup,
+} from '../../lib/keycloak';
 import { parseInput, serviceName, teamName, ZodImpl } from '../../lib/input';
+import { KEYCLOAK_TASK_ATTRIBUTE } from '../../lib/ownership';
 
 export const KEYCLOAK_CREATE_CLIENT_ID = 'anchor:keycloak:create-client';
 
@@ -57,40 +64,13 @@ const inputShape = {
       ),
 };
 
-interface ClientRepresentation {
-  id?: string;
-  clientId?: string;
-  redirectUris?: string[];
-  webOrigins?: string[];
-  attributes?: Record<string, string>;
-  [key: string]: unknown;
-}
-
 interface RoleRepresentation {
   id?: string;
   name?: string;
   description?: string;
 }
 
-interface GroupRepresentation {
-  id?: string;
-  name?: string;
-  subGroups?: GroupRepresentation[];
-}
-
 export const roleNames = (name: string) => [`${name}:read`, `${name}:write`];
-
-function findGroup(
-  groups: GroupRepresentation[] | undefined,
-  name: string,
-): GroupRepresentation | undefined {
-  for (const group of groups ?? []) {
-    if (group.name === name) return group;
-    const nested = findGroup(group.subGroups, name);
-    if (nested) return nested;
-  }
-  return undefined;
-}
 
 export function createKeycloakCreateClientAction(options: { config: Config }) {
   const { config } = options;
@@ -180,38 +160,21 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
 
       const settings = readKeycloakSettings(config);
       const { signal } = ctx;
-      const realmPath = encodeURIComponent(settings.realm);
-      const admin = `${settings.baseUrl}/admin/realms/${realmPath}`;
-
-      const tokenResponse = await http<{ access_token?: string }>(
-        `${settings.baseUrl}/realms/${realmPath}/protocol/openid-connect/token`,
-        {
-          method: 'POST',
-          form: {
-            grant_type: 'client_credentials',
-            client_id: settings.clientId,
-            client_secret: settings.clientSecret,
-          },
-          signal,
-        },
-      );
-      const token = tokenResponse.body?.access_token;
-      if (!token) {
-        throw new Error('Keycloak token endpoint returned no access_token');
-      }
+      const { admin, token } = await keycloakAdmin(settings, signal);
+      // Checked first: a missing group must not leave a half-made client behind.
+      const group = await requireGroup({
+        settings,
+        admin,
+        token,
+        team: input.team,
+        signal,
+      });
 
       // 1. Client: look up by clientId, create if missing, otherwise add only what is missing.
-      const findClient = async () => {
-        const { body } = await http<ClientRepresentation[]>(
-          `${admin}/clients?clientId=${encodeURIComponent(
-            input.name,
-          )}&search=false`,
-          { token, signal },
-        );
-        return (body ?? []).find(c => c.clientId === input.name);
-      };
+      const lookup = () =>
+        findClient({ admin, token, name: input.name, signal });
 
-      let client = await findClient();
+      let client = await lookup();
       if (!client) {
         await http(`${admin}/clients`, {
           method: 'POST',
@@ -233,10 +196,11 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
             attributes: {
               [PKCE_ATTRIBUTE]: 'S256',
               [POST_LOGOUT_ATTRIBUTE]: '+',
+              ...(ctx.task?.id && { [KEYCLOAK_TASK_ATTRIBUTE]: ctx.task.id }),
             },
           },
         });
-        client = await findClient();
+        client = await lookup();
         if (!client?.id) {
           throw new Error(
             `Keycloak client ${input.name} was created but cannot be read back`,
@@ -252,6 +216,12 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
           { token, signal },
         );
         const current = full ?? client;
+        const madeBy = current.attributes?.[KEYCLOAK_TASK_ATTRIBUTE];
+        if (madeBy && madeBy !== ctx.task?.id) {
+          throw new ConflictError(
+            `Keycloak client ${input.name} belongs to another service creation`,
+          );
+        }
         const added: string[] = [];
         const currentRedirectUris = [...(current.redirectUris ?? [])];
         for (const redirectUri of redirectUris) {
@@ -334,17 +304,6 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
       }
 
       // 3. Map both roles to the owning team's group.
-      const { body: groups } = await http<GroupRepresentation[]>(
-        `${admin}/groups?search=${encodeURIComponent(input.team)}&exact=true`,
-        { token, signal },
-      );
-      const group = findGroup(groups, input.team);
-      if (!group?.id) {
-        throw new NotFoundError(
-          `Keycloak group "${input.team}" not found in realm ${settings.realm}; ` +
-            'create it (realm config) or pick an owner that has a Keycloak group',
-        );
-      }
       const mappingPath = `${admin}/groups/${group.id}/role-mappings/clients/${clientUuid}`;
       const { body: mapped } = await http<RoleRepresentation[]>(mappingPath, {
         token,

@@ -2,6 +2,7 @@ import { Config } from '@backstage/config';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import { grafanaPublicSettings, readGrafanaSettings } from '../../config';
 import { createHttpClient } from '../../lib/http';
+import { dashboardTaskTag } from '../../lib/ownership';
 import { parseInput, serviceName, ZodImpl } from '../../lib/input';
 import { renderRedDashboard } from './dashboardTemplate';
 
@@ -138,6 +139,11 @@ export function createGrafanaCreateDashboardAction(options: {
           );
         }
         ctx.logger.info(`Created Grafana folder ${settings.folder}`);
+      }
+
+      if (ctx.task?.id) {
+        const tags = Array.isArray(dashboard.tags) ? dashboard.tags : [];
+        dashboard.tags = [...tags, dashboardTaskTag(ctx.task.id)];
       }
 
       const { body: saved } = await http<{ uid?: string }>(

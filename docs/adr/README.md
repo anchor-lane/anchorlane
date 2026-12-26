@@ -27,3 +27,4 @@ New ADR: `/new-adr` skill, or copy [0000-template.md](0000-template.md).
 | [0023](0023-rename-to-anchorlane.md) | Rename to Anchorlane in a new repo | Accepted |
 | [0024](0024-docker-or-podman-local-engine.md) | Docker or Podman for the local cluster, named anchorlane | Accepted |
 | [0025](0025-rename-identifiers-to-anchor.md) | Use `anchor` for the technical identifiers | Accepted |
+| [0026](0026-roll-back-failed-service-creation.md) | Roll back a failed service creation | Accepted |
