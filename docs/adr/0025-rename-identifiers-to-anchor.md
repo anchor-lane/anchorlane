@@ -25,6 +25,10 @@ identifiers, so two names showed up in URLs, commands and configuration.
 ## Consequences
 
 - An existing cluster cannot take the change in place. Delete it before merging and create it again.
-- The local certificate authority is limited to the old domain, so a new one is created and has to be
-  trusted in the browser again.
+- Bootstrap reads `~/.local/share/anchor/`. Move the GitHub App file and `ghcr-pull-token` there from
+  `~/.local/share/forge/`. A new local certificate authority is created and has to be trusted in the
+  browser; remove the old one from the trust stores and delete its key.
+- `prod` entries pinned to an older commit use a chart that mounts `forge-ca`. Promote them again
+  after the service has a build with the new names.
+- Delete the organization secrets `FORGE_APP_*` when no repository uses `ci-v2.3`.
 - Cloud resources made under the old names are not renamed. Destroy them with the old code first.
