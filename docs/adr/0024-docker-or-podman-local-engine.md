@@ -15,6 +15,9 @@ network, because Podman rejects an option kind passes to Docker. The cluster was
    or is the Podman shim, and `docker` otherwise. `KIND_EXPERIMENTAL_PROVIDER` overrides it.
 2. The local kind cluster is named `anchorlane` (context `kind-anchorlane`). Hosts, the realm and
    other identifiers follow in [ADR 0025](0025-rename-identifiers-to-anchor.md).
+3. On Podman, `make cluster` raises the node's process limit to 8192 (`scripts/raise-pids-limit.sh`).
+   Podman allows 2048 per container, and the whole platform runs in one. With seven services it
+   reached the limit: programs could not start threads and pods kept restarting.
 
 ## Alternatives considered
 

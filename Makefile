@@ -35,6 +35,7 @@ cluster: ## Create the kind cluster (idempotent)
 	else \
 	  kind create cluster --name '$(CLUSTER_NAME)' --config '$(KIND_CONFIG)'; \
 	fi
+	@scripts/raise-pids-limit.sh '$(CLUSTER_NAME)'
 	@kubectl --context '$(KUBE_CONTEXT)' get nodes
 
 .PHONY: portal-image
