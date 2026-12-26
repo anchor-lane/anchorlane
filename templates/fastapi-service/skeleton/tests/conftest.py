@@ -77,11 +77,24 @@ def db() -> MemoryDatabase:
     return MemoryDatabase()
 
 
+def _client(issuer: LocalIssuer, db: MemoryDatabase, *, docs_sign_in: bool) -> TestClient:
+    settings = Settings(
+        oidc_issuer_url=ISSUER_URL, oidc_audience=AUDIENCE, docs_sign_in=docs_sign_in
+    )
+    verifier = TokenVerifier(ISSUER_URL, AUDIENCE, keys=issuer)
+    return TestClient(create_app(settings, db=db, token_verifier=verifier))
+
+
 @pytest.fixture
 def client(issuer: LocalIssuer, db: MemoryDatabase) -> Iterator[TestClient]:
-    settings = Settings(oidc_issuer_url=ISSUER_URL, oidc_audience=AUDIENCE)
-    verifier = TokenVerifier(ISSUER_URL, AUDIENCE, keys=issuer)
-    with TestClient(create_app(settings, db=db, token_verifier=verifier)) as client:
+    with _client(issuer, db, docs_sign_in=False) as client:
+        yield client
+
+
+@pytest.fixture
+def sign_in_client(issuer: LocalIssuer, db: MemoryDatabase) -> Iterator[TestClient]:
+    """The app as the chart runs it in dev, with "Sign in with Keycloak" on /docs."""
+    with _client(issuer, db, docs_sign_in=True) as client:
         yield client
 
 

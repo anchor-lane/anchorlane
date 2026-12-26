@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     log_level: LogLevel = "info"
     oidc_issuer_url: str
     oidc_audience: str = Field(min_length=1)
+    # "Sign in with Keycloak" on /docs. The chart turns it on in dev only (ADR 0022).
+    docs_sign_in: bool = False
     # Absent when the chart runs with database.enabled=false.
     database_url: str | None = None
 

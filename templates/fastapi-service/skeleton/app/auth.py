@@ -78,7 +78,9 @@ def _roles_of(claims: dict[str, Any], client_id: str) -> frozenset[str]:
     return frozenset(found)
 
 
-_bearer = HTTPBearer(auto_error=False, description="Keycloak access token (realm anchor)")
+_bearer = HTTPBearer(
+    auto_error=False, scheme_name="bearer", description="Keycloak access token (realm anchor)"
+)
 
 
 def require_role(role: str):

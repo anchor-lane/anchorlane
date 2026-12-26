@@ -11,6 +11,9 @@ const db = connectDatabase(config.DATABASE_URL);
 const app = createApp({
   db,
   logger,
+  docsSignIn: config.DOCS_SIGN_IN
+    ? { issuerUrl: config.OIDC_ISSUER_URL, clientId: config.OIDC_AUDIENCE }
+    : undefined,
   verifyToken: createTokenVerifier({
     issuerUrl: config.OIDC_ISSUER_URL,
     audience: config.OIDC_AUDIENCE,

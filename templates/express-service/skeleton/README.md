@@ -22,6 +22,8 @@ pnpm dev                     # tsx watch on :8080
 
 Then open <http://localhost:8080/docs>. `/items` needs a Keycloak access token whose client
 roles include `${{ values.name }}:read` (GET) or `${{ values.name }}:write` (POST, PUT, DELETE).
+Locally, paste it under **Authorize** → `bearer`. Signing in with Keycloak (`oauth2`) works on the
+deployed dev `/docs` page, the only address the Keycloak client allows.
 
 ## Test and lint
 
@@ -57,7 +59,7 @@ merge the pull request it opens in the GitOps repo.
 |---|---|
 | `src/main.ts` | Process wiring and graceful shutdown |
 | `src/app.ts` | `createApp()`: middleware, probes, metrics, docs, error handling |
-| `src/auth/` | Keycloak JWT verification and `requireRole()` middleware |
+| `src/auth/` | Keycloak JWT verification, `requireRole()` middleware, Swagger UI sign-in (`oauth.ts`) |
 | `src/items/` | Example resource (router, zod schemas, Prisma store). Replace it with your own |
 | `src/db.ts`, `src/openapi.ts` | Prisma client and readiness ping; the OpenAPI document |
 | `src/config.ts`, `src/logger.ts`, `src/metrics.ts` | Env config (zod), JSON logs (pino), RED metrics |

@@ -6,6 +6,11 @@ const Env = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
   OIDC_ISSUER_URL: z.url().transform((url) => url.replace(/\/+$/, '')),
   OIDC_AUDIENCE: z.string().min(1),
+  // "Sign in with Keycloak" on /docs. The chart turns it on in dev only (ADR 0022).
+  DOCS_SIGN_IN: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((value) => value === 'true'),
   // Absent when the chart runs with database.enabled=false.
   DATABASE_URL: z.string().min(1).optional(),
 });

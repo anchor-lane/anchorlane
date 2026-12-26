@@ -37,6 +37,7 @@ nav:
       - 0018 Team tenancy and onboarding: adr/0018-team-tenancy-and-onboarding.md
       - 0019 Portal health cards: adr/0019-portal-health-cards-and-grafana-viewer-token.md
       - 0020 BYO repo credentials: adr/0020-byo-repo-credentials-via-secrets-endpoint.md
+      - 0022 Keycloak sign-in on /docs: adr/0022-swagger-ui-keycloak-sign-in.md
       - 0023 Rename to Anchorlane: adr/0023-rename-to-anchorlane.md
       - 0024 Docker or Podman: adr/0024-docker-or-podman-local-engine.md
       - 0025 Anchor identifiers: adr/0025-rename-identifiers-to-anchor.md

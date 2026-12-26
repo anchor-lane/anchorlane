@@ -157,7 +157,7 @@ PY
   echo '{"admin-user":"admin"}' > "$tmp/grafana.json"
   sm_merge_file monitoring grafana-admin "$tmp/grafana.json"
   sm_ensure_keys monitoring grafana-admin admin-password
-  sm_ensure_keys keycloak anchor-realm-secrets demo-user-password \
+  sm_ensure_keys keycloak anchor-realm-secrets demo-user-password orders-dev-password \
     portal-client-secret argocd-client-secret grafana-client-secret scaffolder-client-secret
   sm_ensure_keys portal portal-secrets auth-session-secret
   rm -rf "$tmp"
@@ -168,8 +168,8 @@ k -n cert-manager create secret tls anchor-local-ca \
 echo "  secret cert-manager/anchor-local-ca applied"
 ensure_secret monitoring grafana-admin generic grafana-admin \
   --from-literal=admin-user=admin --from-literal=admin-password="$(rand)"
-# Keycloak realm secrets: demo user + one client secret per OIDC client (realm import placeholders)
-ensure_keys keycloak anchor-realm-secrets demo-user-password \
+# Keycloak realm secrets: the two example users + one client secret per OIDC client (realm import placeholders)
+ensure_keys keycloak anchor-realm-secrets demo-user-password orders-dev-password \
   portal-client-secret argocd-client-secret grafana-client-secret scaffolder-client-secret
 # ...copied into each consuming app's namespace
 ensure_keys portal portal-secrets auth-session-secret
@@ -521,6 +521,7 @@ Anchorlane platform is up.
   Keycloak  https://keycloak.$ANCHOR_DOMAIN  (admin console)
             user/password: kubectl --context $CONTEXT -n keycloak get secret keycloak-initial-admin -o jsonpath='{.data.username}' | base64 -d  (and .data.password)
             realm "anchor", user demo: kubectl --context $CONTEXT -n keycloak get secret anchor-realm-secrets -o jsonpath='{.data.demo-user-password}' | base64 -d
+            team-orders developer, user orders-dev: the same command with .data.orders-dev-password
 
   Trust the local CA once so browsers accept the certificates: $CA_DIR/ca.crt
   (Fedora: sudo trust anchor --store $CA_DIR/ca.crt ; Firefox: Settings > Certificates > Import)

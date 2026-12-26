@@ -21,6 +21,8 @@ uv run uvicorn app.main:create_app --factory --reload --port 8080
 
 Then open <http://localhost:8080/docs>. `/items` needs a Keycloak access token whose client
 roles include `${{ values.name }}:read` (GET) or `${{ values.name }}:write` (POST, PUT, DELETE).
+Locally, paste it under **Authorize** → `bearer`. Signing in with Keycloak (`oauth2`) works on the
+deployed dev `/docs` page, the only address the Keycloak client allows.
 `uv run python -m app` starts it the way the container does (JSON logs, no reload).
 
 ## Test and lint
@@ -63,6 +65,8 @@ merge the pull request it opens in the GitOps repo.
 | `app/main.py` | App factory: probes, `/metrics`, OpenAPI, request logs, routers |
 | `app/__main__.py` | `python -m app`: uvicorn with JSON logs (the container command) |
 | `app/auth.py` | Keycloak JWT verification and the `require_role()` dependency |
+| `app/openapi.py` | The `/docs` page, with "Sign in with Keycloak" in dev (OAuth2 code flow with PKCE) |
+| `app/swagger_ui/` | Swagger UI files, pinned (see its README to update them) |
 | `app/items/` | Example resource (router, pydantic schemas, SQLAlchemy model). Replace it with your own |
 | `app/config.py`, `app/log.py`, `app/metrics.py` | Env config (pydantic-settings), JSON logs, RED metrics |
 | `app/db.py`, `app/tls.py` | SQLAlchemy engine and sessions; CA trust for outbound HTTPS |

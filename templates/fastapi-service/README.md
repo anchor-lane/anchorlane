@@ -12,7 +12,7 @@ difference is FastAPI's error shape: `{"detail": ...}`, and 422 for an invalid b
 
 | Path | What |
 |---|---|
-| `app/` | App factory (`create_app`): `/healthz`, `/readyz` (`SELECT 1`, 503 when down), `/metrics` (prometheus_client, `http_requests_total`, `http_request_duration_seconds` by route template, no `_created` series), `/openapi.json`, `/docs`, Keycloak JWT validation (PyJWT `PyJWKClient`, realm JWKS; `iss`, `exp`, `aud`/`azp`; asymmetric algorithms only), JSON logs (stdlib `logging`, `trace_id` from `traceparent`), example `/items` CRUD (SQLAlchemy 2, psycopg 3) needing `<name>:read` / `<name>:write` |
+| `app/` | App factory (`create_app`): `/healthz`, `/readyz` (`SELECT 1`, 503 when down), `/metrics` (prometheus_client, `http_requests_total`, `http_request_duration_seconds` by route template, no `_created` series), `/openapi.json`, `/docs` with "Sign in with Keycloak" (authorization code + PKCE, dev host only; [ADR 0022](../../docs/adr/0022-swagger-ui-keycloak-sign-in.md)), Keycloak JWT validation (PyJWT `PyJWKClient`, realm JWKS; `iss`, `exp`, `aud`/`azp`; asymmetric algorithms only), JSON logs (stdlib `logging`, `trace_id` from `traceparent`), example `/items` CRUD (SQLAlchemy 2, psycopg 3) needing `<name>:read` / `<name>:write` |
 | `migrations/` | Alembic environment (PostgreSQL advisory lock, so concurrent replicas migrate one at a time) and the initial migration |
 | `tests/` | pytest + TestClient: probes, metrics, docs, 401/403 cases, CRUD on SQLite in memory with a locally signed token, log format, `openapi.json` freshness, migrations match the models |
 | `pyproject.toml`, `uv.lock`, `.python-version` | uv project (no build backend), Python 3.12, ruff config |
@@ -61,7 +61,7 @@ helm template my-svc charts/my-svc \
 - `uv.lock` and `openapi.json` are generated from a render: render, run `uv lock` (or
   `uv lock --upgrade`) and `UPDATE_OPENAPI=1 uv run pytest tests/test_openapi.py`, copy them back;
   in `openapi.json` put `${{ values.name }}` and `${{ values.description | dump }}` back into
-  `info`. The project name in `pyproject.toml` is the fixed `app` because the lockfile (copied
+  `info`, and `keycloak.${{ values.domain }}` into the `oauth2` URLs. The project name in `pyproject.toml` is the fixed `app` because the lockfile (copied
   without Nunjucks) records it.
 - Starlette's TestClient wants `httpx2` (it warns about `httpx`, and the tests turn warnings
   into errors).

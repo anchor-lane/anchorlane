@@ -14,6 +14,10 @@ spec:
       secret:
         name: anchor-realm-secrets
         key: demo-user-password
+    ORDERS_DEV_PASSWORD:
+      secret:
+        name: anchor-realm-secrets
+        key: orders-dev-password
     PORTAL_CLIENT_SECRET:
       secret:
         name: anchor-realm-secrets
@@ -41,6 +45,7 @@ spec:
     groups:
       - name: platform
       - name: team-orders
+      - name: acme
     users:
       - username: demo
         # Fixed, not demo@<domain>: the portal signs in by matching this email to the User
@@ -55,6 +60,21 @@ spec:
         credentials:
           - type: password
             value: ${DEMO_USER_PASSWORD}
+            temporary: false
+      # A developer of team-orders, not a platform admin: holds the <service>:read/:write roles of
+      # the team's services (the scaffolder maps them to the owning group), to call them from
+      # their dev /docs page (ADR 0022).
+      - username: orders-dev
+        email: orders-dev@anchor.localtest.me
+        firstName: Orders
+        lastName: Developer
+        enabled: true
+        emailVerified: true
+        groups:
+          - /team-orders
+        credentials:
+          - type: password
+            value: ${ORDERS_DEV_PASSWORD}
             temporary: false
       # Service account of anchor-scaffolder: may manage clients and read groups, nothing else
       # (no realm or user administration). Used by anchor:keycloak:create-client (ADR 0008).

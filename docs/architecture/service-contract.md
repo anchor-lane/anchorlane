@@ -22,7 +22,7 @@ follows the port and probes, Kubernetes, chart and catalog parts. Both use catal
 | Readiness | `GET /readyz` -> 200 only when dependencies (DB) are reachable, else 503 |
 | Metrics | `GET /metrics` on the same port, Prometheus text format |
 | OpenAPI | spec at `/openapi.json`, UI at `/docs` |
-| Logs | JSON lines to stdout: `level`, `msg`, `time`, `trace_id` when present |
+| Logs | JSON lines to stdout: `level`, `msg`, `time`, `trace_id` when present; request URLs without their query string |
 | User | non-root UID 10001, read-only root filesystem, `/tmp` as emptyDir |
 
 ## Metrics (shared names so one RED dashboard works for every stack)
@@ -35,11 +35,29 @@ follows the port and probes, Kubernetes, chart and catalog parts. Both use catal
 - Bearer JWT from Keycloak realm `anchor`, validated against the realm JWKS
   (`${OIDC_ISSUER_URL}/protocol/openid-connect/certs`), checking `iss`, `aud`/`azp` = client ID, `exp`
 - Env: `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`
-- `/healthz`, `/readyz`, `/metrics`, `/openapi.json`, `/docs` are unauthenticated
+- `/healthz`, `/readyz`, `/metrics`, `/openapi.json`, `/docs` (with the pages under it) are
+  unauthenticated
+- "Sign in with Keycloak" on `/docs`, in dev only ([ADR 0022](../adr/0022-swagger-ui-keycloak-sign-in.md)):
+  Swagger UI's Authorize runs the OAuth2 authorization code flow with PKCE (S256) against the
+  service's public client; there is no client secret anywhere
+  - Env `DOCS_SIGN_IN` (default `false`) turns it on. The chart sets it to `true` when the namespace
+    ends in `-dev` and to `false` otherwise
+  - Every protected operation accepts the security scheme `bearer` (paste a token, as `curl` users send
+    it). With sign-in on, the served document adds `oauth2`
+    (`${OIDC_ISSUER_URL}/protocol/openid-connect/auth` and `.../token`, no scopes) as an alternative
+    and Swagger UI's client ID is `OIDC_AUDIENCE`. The committed `openapi.json` has `bearer` only
+  - The OAuth2 redirect page is served under `/docs/` (`/docs/oauth2-redirect.html`; FastAPI:
+    `/docs/oauth2-redirect`), which the client's `<origin>/docs/*` redirect URI allows. The browser
+    builds the redirect URL from its own address: the service sees plain HTTP behind Traefik and
+    must not build it
+- `/docs` loads its scripts and styles from the service itself, never from a CDN, and other sites
+  cannot frame it (`Content-Security-Policy: frame-ancestors 'none'`, `X-Frame-Options: DENY`)
+- Tokens of a service's client carry only that client's roles (Keycloak `fullScopeAllowed: false`), so
+  another service refuses them. A web app that calls services has full scope (`fullScope: true`)
 - Default roles created by the scaffolder: `<name>:read`, `<name>:write`
 
 ## Configuration (env vars)
-`PORT`, `LOG_LEVEL`, `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`, `DATABASE_URL` (secret, from a
+`PORT`, `LOG_LEVEL`, `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`, `DOCS_SIGN_IN`, `DATABASE_URL` (secret, from a
 Kubernetes Secret), plus service-specific vars documented in the service README.
 
 ## Kubernetes

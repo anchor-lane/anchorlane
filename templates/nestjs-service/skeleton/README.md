@@ -22,6 +22,8 @@ pnpm dev                     # nest start --watch on :8080
 
 Then open <http://localhost:8080/docs>. `/items` needs a Keycloak access token whose client
 roles include `${{ values.name }}:read` (GET) or `${{ values.name }}:write` (POST, PUT, DELETE).
+Locally, paste it under **Authorize** → `bearer`. Signing in with Keycloak (`oauth2`) works on the
+deployed dev `/docs` page, the only address the Keycloak client allows.
 
 ## Test and lint
 
@@ -57,7 +59,7 @@ merge the pull request it opens in the GitOps repo.
 |---|---|
 | `src/main.ts`, `src/app.module.ts` | Bootstrap and module wiring |
 | `src/app.setup.ts` | Metrics middleware, validation pipe, OpenAPI (shared by `main.ts` and tests) |
-| `src/auth/` | Keycloak JWT verification, global `AuthGuard`, `@Public()` and `@RequireRole()` |
+| `src/auth/` | Keycloak JWT verification, global `AuthGuard`, `@Public()` and `@RequireRole()`, Swagger UI sign-in (`oauth.ts`) |
 | `src/health/` | `/healthz`, `/readyz`, `/metrics` |
 | `src/items/` | Example resource (controller, service, zod schemas). Replace it with your own |
 | `src/prisma/` | `PrismaService` (PostgreSQL via `@prisma/adapter-pg`) |
