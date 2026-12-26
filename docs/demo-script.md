@@ -276,7 +276,7 @@ is on GitHub; link below."
 | 0:42 | Scene 5: 500s, then the canary aborting | A bad release rolls back on its own in about a minute |
 | 0:55 | Scene 7: `teams/globex.yaml` merged, namespaces appear | Bring your own apps: onboarding is one file in git |
 | 1:07 | Scene 7: the guardrail refusal | Secrets and credentials stay where they belong |
-| 1:15 | Scene 8 metrics table, repo URL | Backstage, Argo CD, Kubernetes, Terraform. Open source. |
+| 1:15 | Scene 8 metrics table, repo URL | Backstage, Argo CD, Kubernetes, Terraform. |
 
 Post text, to adapt:
 

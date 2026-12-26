@@ -42,6 +42,7 @@ nav:
       - 0025 Anchor identifiers: adr/0025-rename-identifiers-to-anchor.md
       - 0026 Roll back failed creation: adr/0026-roll-back-failed-service-creation.md
       - 0027 Dashboards in Git: adr/0027-dashboards-in-git.md
+      - 0028 Permission-required license: adr/0028-permission-required-license.md
   - Demo script: demo-script.md
   - Metrics:
       - Measured: metrics.md
