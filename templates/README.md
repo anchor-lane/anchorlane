@@ -7,7 +7,7 @@
 | `fastapi-service/` | Week 5: verified end to end (`inventory-api`) |
 | `react-app/` | Week 5 (ADR 0009): verified end to end (`web`) |
 | `nextjs-app/` | Paused (ADR 0009); in the roadmap's stretch list |
-| `ts-library/` | Week 5 (ADR 0010): verified end to end (`anchor-utils` 1.0.0 on GitHub Packages) |
+| `ts-library/` | Week 5 (ADR 0010): verified end to end (`utils` on GitHub Packages) |
 
 Each template folder holds `template.yaml` (Backstage `scaffolder.backstage.io/v1beta3`),
 `skeleton/`, and a `README.md`. Service templates also hold `gitops/`, the entry they propose to

@@ -23,7 +23,7 @@
 #   subject ^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$
 # Cosign 3 stores signatures and attestations as Sigstore bundles in OCI referring artifacts.
 #
-# Org secrets ANCHOR_APP_CLIENT_ID and ANCHOR_APP_PRIVATE_KEY: the anchor-ci GitHub App, which needs
+# Org secrets ANCHOR_APP_CLIENT_ID and ANCHOR_APP_PRIVATE_KEY: the anchor-lane-ci GitHub App, which needs
 # Contents: write on the GitOps repo (ADR 0007). Callers pass them by name,
 # not with `secrets: inherit`, so this workflow receives nothing it does not use.
 name: reusable-service-ci
