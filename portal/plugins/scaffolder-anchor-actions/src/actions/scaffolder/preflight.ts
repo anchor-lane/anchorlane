@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { Config } from '@backstage/config';
 import { ConflictError, InputError } from '@backstage/errors';
 import {
@@ -19,7 +18,7 @@ import {
 import { githubClient, orNotFound } from '../../lib/github';
 import { parseInput, serviceName, teamName, ZodImpl } from '../../lib/input';
 import { findClient, keycloakAdmin, requireGroup } from '../../lib/keycloak';
-import { requireNoTaskRecovery } from '../../lib/ownership';
+import { passOnce, requireNoTaskRecovery } from '../../lib/ownership';
 
 export const PREFLIGHT_ID = 'anchor:scaffolder:preflight';
 
@@ -180,19 +179,7 @@ export function createPreflightAction(options: {
         }
       }
 
-      // "Retry" on a finished task keeps its ID and what its steps remember. Passing twice would let
-      // a retry skip creating the repository, or let a rollback remove what an earlier, successful
-      // attempt created. So a task passes once.
-      const attempt = randomUUID();
-      const passedBy = await ctx.checkpoint({
-        key: 'preflight.passed',
-        fn: async () => attempt,
-      });
-      if (passedBy !== attempt) {
-        throw new ConflictError(
-          'This run has already been carried out and cannot be retried. Use "Start over" instead.',
-        );
-      }
+      await passOnce(ctx);
       ctx.output('passed', true);
       ctx.logger.info(`${input.name} can be created`);
     },

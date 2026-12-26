@@ -1,0 +1,329 @@
+/** @jest-environment node */
+import { InputError } from '@backstage/errors';
+import { JsonObject } from '@backstage/types';
+import { dockerConfig, pullSecretName } from '@internal/plugin-anchor-byo-node';
+import { http, HttpResponse, passthrough } from 'msw';
+import { setupServer } from 'msw/node';
+import Ajv from 'ajv';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import YAML from 'yaml';
+import { z } from 'zod/v3';
+// eslint-disable-next-line @backstage/no-relative-monorepo-imports
+import { startGitServer } from '../../../../anchor-byo-node/src/gitServer.testutil';
+import { config, mockContext } from '../../__testUtils__';
+import { createByoAddAppAction } from './addApp';
+import { appShape, buildByoValues } from './app';
+import { createByoCheckAppAction } from './checkApp';
+
+const TOKEN = 'canary-git-token';
+const login = { username: 'bot', password: TOKEN };
+const REGISTRY = 'ghcr.io/acme';
+
+const app = (over: object = {}) => ({
+  team: 'acme',
+  name: 'users',
+  description: 'Users of acme',
+  system: 'shop',
+  sourceUrl: 'https://git.acme.test/acme/users',
+  image: { repository: 'ghcr.io/acme/users', tag: '1.0.0' },
+  port: 3000,
+  healthPath: '/health',
+  dev: { plain: { LOG_LEVEL: 'info' }, secretKeys: ['DATABASE_URL'] },
+  ...over,
+});
+
+const member = (group: string) => ({
+  ref: 'user:default/ann',
+  entity: {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'User',
+    metadata: { name: 'ann' },
+    spec: { memberOf: [group] },
+  },
+});
+
+const server = setupServer();
+beforeAll(() => server.listen({ onUnhandledRequest: 'error' }));
+afterAll(() => server.close());
+
+describe('a team’s own app', () => {
+  let git: Awaited<ReturnType<typeof startGitServer>>;
+  let secrets: Record<string, Record<string, string>>;
+  let registries: string[];
+
+  beforeEach(async () => {
+    git = await startGitServer(login);
+    git.commit({ 'README.md': 'hi', 'dev/billing/values.yaml': 'a: 1\n' });
+    registries = [REGISTRY];
+    secrets = {
+      'byo-acme-build/gitops-write': { username: 'bot', token: TOKEN },
+      'byo-acme-dev/users-env': { DATABASE_URL: 'canary-secret-value' },
+    };
+    server.resetHandlers(
+      http.all(/^http:\/\/127\.0\.0\.1:/, () => passthrough()),
+      // The real Git server behind the https addresses of two hosts.
+      ...['git.acme.test', 'gitlab.com'].map(host =>
+        http.all(`https://${host}/team/gitops.git/*`, async ({ request }) => {
+          const url = new URL(request.url);
+          const answer = await fetch(
+            `${new URL(git.url).origin}${url.pathname}${url.search}`,
+            {
+              method: request.method,
+              headers: Object.fromEntries(request.headers),
+              body:
+                request.method === 'POST'
+                  ? await request.arrayBuffer()
+                  : undefined,
+            },
+          );
+          return new HttpResponse(await answer.arrayBuffer(), {
+            status: answer.status,
+            headers: answer.headers,
+          });
+        }),
+      ),
+      http.head('https://ghcr.io/v2/acme/users/manifests/1.0.0', () =>
+        HttpResponse.text(''),
+      ),
+    );
+  });
+  afterEach(() => git.close());
+
+  function run(
+    which: 'check' | 'add',
+    input: object,
+    o: { host?: string; user?: unknown; dry?: boolean; team?: boolean } = {},
+  ) {
+    const options = {
+      config: config({ anchor: { domain: 'example.test' } }),
+      githubCredentialsProvider: {
+        getCredentials: async () => ({ type: 'app' as const }),
+      },
+      cluster: {
+        getTeam: async (name: string) =>
+          name === 'acme'
+            ? {
+                name,
+                gitopsRepoUrl: `https://${
+                  o.host ?? 'git.acme.test'
+                }/team/gitops.git`,
+                registries,
+              }
+            : undefined,
+        listTeams: async () => [],
+        readSecret: async (ns: string, name: string) =>
+          secrets[`${ns}/${name}`],
+      },
+    };
+    const action =
+      which === 'check'
+        ? createByoCheckAppAction(options)
+        : createByoAddAppAction(options);
+    const c = mockContext({ app: input } as JsonObject, { isDryRun: o.dry });
+    const ctx = {
+      ...c.ctx,
+      user: 'user' in o ? o.user : member('acme'),
+      task: { id: 'task-1' },
+    } as typeof c.ctx;
+    const done = (async () => action.handler(ctx))().finally(() => {
+      expect(c.logged()).not.toContain('canary');
+      expect(JSON.stringify(c.outputs())).not.toContain('canary');
+    });
+    return { ...c, done };
+  }
+  const show = (ref: string) => git.git('show', ref);
+
+  it('is checked, then proposed on a branch', async () => {
+    const check = run('check', app());
+    await check.done;
+    expect(check.outputs()).toMatchObject({
+      passed: true,
+      namespace: 'byo-acme-dev',
+    });
+
+    const add = run('add', check.outputs().app as object);
+    await add.done;
+    expect(add.outputs()).toEqual({
+      branch: 'add-users',
+      pullRequestUrl: '',
+      appUrl: 'https://users.dev.acme.example.test',
+      nextStep:
+        'Merge the branch add-users in https://git.acme.test/team/gitops.git to deploy the app to dev.',
+    });
+    expect(
+      git.git('diff', '--name-status', 'trunk', 'add-users').split('\n'),
+    ).toEqual([
+      'A\tdev/users/catalog-info.yaml',
+      'A\tdev/users/config.yaml',
+      'A\tdev/users/values.yaml',
+    ]);
+    expect(YAML.parse(show('add-users:dev/users/config.yaml'))).toEqual({
+      name: 'users',
+    });
+    const values = show('add-users:dev/users/values.yaml');
+    expect(values).toContain('holds: DATABASE_URL.');
+    expect(YAML.parse(values)).toEqual({
+      kind: 'service',
+      system: 'shop',
+      image: { repository: 'ghcr.io/acme/users', tag: '1.0.0' },
+      port: 3000,
+      probes: { livenessPath: '/health' },
+      env: { LOG_LEVEL: 'info' },
+      envFromSecret: ['users-env'],
+      ingress: { host: 'users.dev.acme.example.test' },
+    });
+    expect(git.git('log', '-1', '--format=%B', 'add-users')).toBe(
+      'feat(dev): add users\n\nAnchor-Task: task-1',
+    );
+    // A second time the name is taken.
+    await expect(run('check', app()).done).rejects.toThrow(
+      'already waiting to be merged',
+    );
+    await expect(run('add', app()).done).rejects.toThrow(
+      'already waiting to be merged',
+    );
+  });
+
+  it('writes the prod settings without deploying them', async () => {
+    secrets[`byo-acme-dev/${pullSecretName(REGISTRY)}`] = {
+      '.dockerconfigjson': dockerConfig(REGISTRY, login),
+    };
+    await run(
+      'add',
+      app({
+        image: { ...app().image, registry: REGISTRY },
+        prod: { plain: { LOG_LEVEL: 'warn' } },
+      }),
+    ).done;
+    const files = git.git('ls-tree', '-r', '--name-only', 'add-users');
+    expect(files).toContain('prod/users/values.yaml');
+    expect(files).not.toContain('prod/users/config.yaml');
+    expect(YAML.parse(show('add-users:prod/users/values.yaml'))).toMatchObject({
+      env: { LOG_LEVEL: 'warn' },
+      imagePullSecrets: [{ name: pullSecretName(REGISTRY) }],
+      ingress: { host: 'users.acme.example.test' },
+    });
+  });
+
+  it('opens a merge request, and removes the branch when that fails', async () => {
+    const url =
+      'https://gitlab.com/api/v4/projects/team%2Fgitops/merge_requests';
+    server.use(http.post(url, () => new HttpResponse(null, { status: 403 })));
+    await expect(
+      run('add', app(), { host: 'gitlab.com' }).done,
+    ).rejects.toThrow('GitLab did not open the pull request (HTTP 403)');
+    expect(git.git('branch', '--list', 'add-users')).toBe('');
+
+    server.use(
+      http.post(url, () =>
+        HttpResponse.json({
+          web_url: 'https://gitlab.com/team/gitops/-/merge_requests/1',
+        }),
+      ),
+    );
+    const add = run('add', app(), { host: 'gitlab.com' });
+    await add.done;
+    expect(add.outputs().pullRequestUrl).toContain('/merge_requests/1');
+  });
+
+  it('refuses what cannot work, before anything is created', async () => {
+    const image = app().image;
+    const cases: [object, string][] = [
+      [{ name: 'billing' }, 'already has an app named billing'],
+      [{ team: 'other' }, 'You are not a member of team other'],
+      [
+        { image: { ...image, repository: 'evil.test/acme/users' } },
+        'is not in a registry of this team',
+      ],
+      [
+        { image: { ...image, registry: 'evil.test' } },
+        'evil.test is not a registry of acme',
+      ],
+      [{ image: { ...image, registry: REGISTRY } }, 'No login is stored'],
+      [{ prod: { secretKeys: ['API_KEY'] } }, 'not stored in prod: API_KEY'],
+    ];
+    for (const [over, message] of cases) {
+      await expect(run('check', app(over)).done).rejects.toThrow(message);
+    }
+    delete secrets['byo-acme-build/gitops-write'];
+    await expect(run('check', app()).done).rejects.toThrow(
+      'no login for the GitOps repository of team acme',
+    );
+    expect(git.git('branch', '--format=%(refname:short)')).toBe('trunk');
+  });
+
+  it('refuses invalid input in both actions', async () => {
+    const image = app().image;
+    for (const over of [
+      { name: 'a--b' },
+      { name: '../x' },
+      { team: 'byo-acme' },
+      { port: 80 },
+      { healthPath: 'health' },
+      { image: { ...image, tag: 'latest' } },
+      { image: { ...image, repository: 'ghcr.io/acme/users:1.0.0' } },
+      { image: { ...image, repository: 'users' } },
+      { sourceUrl: 'https://me:pw@git.acme.test/x' },
+      { sourceUrl: 'http://git.acme.test/x' },
+      { dev: { plain: { DB_PASSWORD: 'canary' } } },
+      { dev: { plain: { DB: 'postgres://u:canary@db/x' } } },
+      { dev: { plain: { PORT: '3000' } } },
+      { dev: { plain: { A: '1' }, secretKeys: ['A'] } },
+      { dev: { storedFor: 'acme/other' } },
+      { extra: 1 },
+    ]) {
+      for (const which of ['check', 'add'] as const) {
+        const failed = run(which, app(over)).done;
+        await expect(failed).rejects.toThrow(InputError);
+        await expect(failed).rejects.not.toThrow('canary');
+      }
+    }
+  });
+
+  it('is for members of the team and the platform group only', async () => {
+    for (const user of [undefined, member('other')]) {
+      for (const which of ['check', 'add'] as const) {
+        await expect(run(which, app(), { user }).done).rejects.toThrow(
+          'You are not a member of team acme',
+        );
+      }
+    }
+    await run('check', app(), { user: member('platform') }).done;
+  });
+
+  it('writes values that the chart accepts', () => {
+    const chart = path.resolve(
+      __dirname,
+      '../../../../../../charts/anchor-app/values.schema.json',
+    );
+    const validate = new Ajv({ strict: false }).compile(
+      JSON.parse(readFileSync(chart, 'utf8')),
+    );
+    const settings = { plain: { A: '1' }, secretKeys: ['B'] };
+    const full = {
+      image: { ...app().image, registry: REGISTRY },
+      readinessPath: '/ready',
+      metricsPath: '/metrics',
+      dev: settings,
+      prod: settings,
+    };
+    for (const over of [{}, full]) {
+      const parsed = appShape(z).parse(app(over));
+      for (const env of ['dev', 'prod'] as const) {
+        validate(buildByoValues(parsed, env, 'example.test'));
+        expect(validate.errors).toBeNull();
+      }
+    }
+  });
+
+  it('has a dry run that calls nothing', async () => {
+    server.resetHandlers();
+    const o = { dry: true, user: undefined };
+    const check = run('check', app(), o);
+    await check.done;
+    const add = run('add', check.outputs().app as object, o);
+    await add.done;
+    expect(add.logged()).toContain('dev/users/values.yaml');
+  });
+});

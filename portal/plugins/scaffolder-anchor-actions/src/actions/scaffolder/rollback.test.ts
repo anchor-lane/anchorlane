@@ -182,6 +182,28 @@ describe('anchor:scaffolder:rollback', () => {
     },
   );
 
+  it('removes only a dashboard with its own uid when there is no repository', async () => {
+    upstream('task-1');
+    const url = `${GF}/api/dashboards/uid/byo-users-1`;
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({ dashboard: { tags: ['task:task-1'] } }),
+      ),
+      http.delete(url, () => HttpResponse.json({})),
+    );
+    const mock = mockContext({
+      name: 'users',
+      passed: true,
+      dashboard: true,
+      dashboardUid: 'byo-users-1',
+    });
+    await createRollbackAction(options).handler({
+      ...mock.ctx,
+      task: { id: 'task-1' },
+    });
+    expect(removed()).toEqual(['DELETE /api/dashboards/uid/byo-users-1']);
+  });
+
   it('never deletes the GitOps repository', async () => {
     upstream('task-1');
     await expect(
@@ -247,9 +269,21 @@ describe('anchor:scaffolder:preflight', () => {
   });
 
   it.each([
-    ['another owner', 'github.com?owner=someone-else&repo=orders-api', 'only be created in acme'],
-    ['a name GitHub rewrites', 'github.com?owner=acme&repo=orders%20api', 'not a valid repository name'],
-    ['a .git suffix', 'github.com?owner=acme&repo=orders-api.git', 'not a valid repository name'],
+    [
+      'another owner',
+      'github.com?owner=someone-else&repo=orders-api',
+      'only be created in acme',
+    ],
+    [
+      'a name GitHub rewrites',
+      'github.com?owner=acme&repo=orders%20api',
+      'not a valid repository name',
+    ],
+    [
+      'a .git suffix',
+      'github.com?owner=acme&repo=orders-api.git',
+      'not a valid repository name',
+    ],
   ])('refuses %s before calling GitHub', async (_what, badUrl, message) => {
     await expect(check({ repoUrl: badUrl })).rejects.toThrow(message);
     expect(requests).toEqual([]);

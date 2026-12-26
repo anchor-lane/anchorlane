@@ -101,6 +101,7 @@ catalog:
 # Anchorlane scaffolder actions (plugins/scaffolder-anchor-actions). Secrets come from Kubernetes
 # Secrets through env vars set by infra/platform/portal.
 anchor:
+  domain: ${ANCHOR_DOMAIN}
   keycloak:
     baseUrl: https://keycloak.${ANCHOR_DOMAIN}
     realm: anchor
