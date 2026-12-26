@@ -22,6 +22,13 @@ flowchart LR
   ghcr -.-> live
 ```
 
+## See it in 47 seconds
+
+https://github.com/user-attachments/assets/72347d52-38e6-462d-861d-f3d04cb88e55
+
+Setting up one service by hand took me 59 minutes. With Anchorlane it is one form and about
+5 minutes of automated work. [Visit the website](https://anchor-lane.github.io)
+
 ## What you get
 
 - **Golden paths:** NestJS, Express and FastAPI services, a React app and a TypeScript library.
