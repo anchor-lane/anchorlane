@@ -1,0 +1,159 @@
+import { InputError } from '@backstage/errors';
+import {
+  matchRegistry,
+  parseImageName,
+} from '@internal/plugin-anchor-byo-common';
+import { createHash } from 'crypto';
+
+export interface RegistryLogin {
+  username: string;
+  password: string;
+}
+
+const DOCKER_HUB = 'docker.io';
+/** The key Docker and Kubernetes use for a registry's login. */
+const dockerConfigKey = (host: string) =>
+  host === DOCKER_HUB ? 'https://index.docker.io/v1/' : host;
+const hostOf = (registry: string) => registry.split('/')[0];
+
+/** Pull secret of one entry in the team's registry list. */
+export const pullSecretName = (registry: string) =>
+  `registry-${createHash('sha256')
+    .update(registry)
+    .digest('hex')
+    .slice(0, 10)}`;
+
+/** Content of a kubernetes.io/dockerconfigjson Secret. */
+export function dockerConfig(registry: string, login: RegistryLogin): string {
+  const auth = Buffer.from(`${login.username}:${login.password}`);
+  return JSON.stringify({
+    auths: {
+      [dockerConfigKey(hostOf(registry))]: {
+        ...login,
+        auth: auth.toString('base64'),
+      },
+    },
+  });
+}
+
+export function loginFromDockerConfig(
+  registry: string,
+  content: string | undefined,
+): RegistryLogin | undefined {
+  if (!content) return undefined;
+  try {
+    const entry = JSON.parse(content).auths[dockerConfigKey(hostOf(registry))];
+    return typeof entry.username === 'string' &&
+      typeof entry.password === 'string'
+      ? { username: entry.username, password: entry.password }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+const MANIFEST_TYPES = [
+  'application/vnd.oci.image.index.v1+json',
+  'application/vnd.docker.distribution.manifest.list.v2+json',
+  'application/vnd.oci.image.manifest.v1+json',
+  'application/vnd.docker.distribution.manifest.v2+json',
+].join(', ');
+
+const call = (url: string, init: RequestInit = {}) =>
+  fetch(url, {
+    ...init,
+    redirect: 'error',
+    signal: AbortSignal.timeout(15_000),
+  });
+
+/** Answers a registry's `WWW-Authenticate` header with an `Authorization` header. */
+async function authorize(
+  challenge: string,
+  path: string,
+  login?: RegistryLogin,
+): Promise<string | undefined> {
+  const basic =
+    login &&
+    `Basic ${Buffer.from(`${login.username}:${login.password}`).toString(
+      'base64',
+    )}`;
+  if (/^basic/i.test(challenge)) return basic;
+  if (!/^bearer/i.test(challenge)) return undefined;
+  const fields = Object.fromEntries(
+    [...challenge.matchAll(/([a-z]+)="([^"]*)"/gi)].map(m => [
+      m[1].toLowerCase(),
+      m[2],
+    ]),
+  );
+  if (!fields.realm?.startsWith('https://')) return undefined;
+  const url = new URL(fields.realm);
+  if (fields.service) url.searchParams.set('service', fields.service);
+  url.searchParams.set('scope', `repository:${path}:pull`);
+  const response = await call(url.href, {
+    headers: basic ? { authorization: basic } : {},
+  });
+  if (!response.ok) return undefined;
+  const answer = (await response.json()) as {
+    token?: string;
+    access_token?: string;
+  };
+  const token = answer.token ?? answer.access_token;
+  return token ? `Bearer ${token}` : undefined;
+}
+
+/**
+ * Checks that an image exists and can be pulled with this login. The registry must be on the
+ * team's list, so the portal never calls an address that a user typed.
+ */
+export async function checkImage(options: {
+  repository: string;
+  tag: string;
+  registries: string[];
+  login?: RegistryLogin;
+}): Promise<void> {
+  const { repository, tag, registries, login } = options;
+  const image = parseImageName(repository);
+  if (!image || !matchRegistry(repository, registries)) {
+    throw new InputError(
+      `${repository} is not in a registry of this team. Allowed: ${
+        registries.join(', ') || 'none'
+      }`,
+    );
+  }
+  const api = image.host === DOCKER_HUB ? 'registry-1.docker.io' : image.host;
+  const url = `https://${api}/v2/${image.path}/manifests/${encodeURIComponent(
+    tag,
+  )}`;
+  const headers: Record<string, string> = { accept: MANIFEST_TYPES };
+  let response: Response;
+  try {
+    response = await call(url, { method: 'HEAD', headers });
+    if (response.status === 401) {
+      const authorization = await authorize(
+        response.headers.get('www-authenticate') ?? '',
+        image.path,
+        login,
+      );
+      if (authorization) {
+        response = await call(url, {
+          method: 'HEAD',
+          headers: { ...headers, authorization },
+        });
+      }
+    }
+  } catch {
+    throw new Error(`The registry ${image.host} cannot be reached`);
+  }
+  if (response.ok) return;
+  if ([401, 403].includes(response.status)) {
+    throw new InputError(
+      login
+        ? `The registry login was refused for ${repository}, or the image does not exist`
+        : `${repository} is private or does not exist. If it is private, enter the registry login.`,
+    );
+  }
+  if (response.status === 404) {
+    throw new InputError(`${repository}:${tag} does not exist`);
+  }
+  throw new Error(`${image.host} answered with HTTP ${response.status}`);
+}

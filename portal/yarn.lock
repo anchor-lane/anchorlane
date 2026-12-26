@@ -1756,7 +1756,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/catalog-model@npm:^1.10.4":
+"@backstage/catalog-model@npm:^1.10.4, @backstage/catalog-model@npm:^1.7.3":
   version: 1.10.4
   resolution: "@backstage/catalog-model@npm:1.10.4"
   dependencies:
@@ -2289,7 +2289,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@backstage/config@npm:^1.3.12":
+"@backstage/config@npm:^1.3.0, @backstage/config@npm:^1.3.12":
   version: 1.3.12
   resolution: "@backstage/config@npm:1.3.12"
   dependencies:
@@ -5703,6 +5703,29 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@internal/plugin-anchor-byo-common@workspace:^, @internal/plugin-anchor-byo-common@workspace:plugins/anchor-byo-common":
+  version: 0.0.0-use.local
+  resolution: "@internal/plugin-anchor-byo-common@workspace:plugins/anchor-byo-common"
+  dependencies:
+    "@backstage/cli": "npm:^0.37.0"
+  languageName: unknown
+  linkType: soft
+
+"@internal/plugin-anchor-byo-node@workspace:^, @internal/plugin-anchor-byo-node@workspace:plugins/anchor-byo-node":
+  version: 0.0.0-use.local
+  resolution: "@internal/plugin-anchor-byo-node@workspace:plugins/anchor-byo-node"
+  dependencies:
+    "@backstage/cli": "npm:^0.37.0"
+    "@backstage/config": "npm:^1.3.12"
+    "@backstage/errors": "npm:^1.4.1"
+    "@backstage/integration": "npm:^2.4.0"
+    "@internal/plugin-anchor-byo-common": "workspace:^"
+    "@kubernetes/client-node": "npm:1.4.0"
+    isomorphic-git: "npm:^1.23.0"
+    msw: "npm:^2.14.6"
+  languageName: unknown
+  linkType: soft
+
 "@internal/plugin-anchor-secrets-backend@workspace:^, @internal/plugin-anchor-secrets-backend@workspace:plugins/anchor-secrets-backend":
   version: 0.0.0-use.local
   resolution: "@internal/plugin-anchor-secrets-backend@workspace:plugins/anchor-secrets-backend"
@@ -5713,11 +5736,31 @@ __metadata:
     "@backstage/cli": "npm:^0.37.0"
     "@backstage/config": "npm:^1.3.12"
     "@backstage/errors": "npm:^1.4.1"
+    "@backstage/integration": "npm:^2.4.0"
+    "@internal/plugin-anchor-byo-common": "workspace:^"
+    "@internal/plugin-anchor-byo-node": "workspace:^"
     "@kubernetes/client-node": "npm:1.4.0"
     "@types/express": "npm:^4.17.6"
     express: "npm:^4.22.0"
     express-promise-router: "npm:^4.1.1"
     zod: "npm:^3.25.76 || ^4.0.0"
+  languageName: unknown
+  linkType: soft
+
+"@internal/plugin-catalog-backend-module-anchor-byo@workspace:^, @internal/plugin-catalog-backend-module-anchor-byo@workspace:plugins/catalog-backend-module-anchor-byo":
+  version: 0.0.0-use.local
+  resolution: "@internal/plugin-catalog-backend-module-anchor-byo@workspace:plugins/catalog-backend-module-anchor-byo"
+  dependencies:
+    "@backstage/backend-plugin-api": "npm:^1.12.1"
+    "@backstage/backend-test-utils": "npm:^1.13.0"
+    "@backstage/catalog-model": "npm:^1.7.3"
+    "@backstage/cli": "npm:^0.37.0"
+    "@backstage/config": "npm:^1.3.0"
+    "@backstage/integration": "npm:^2.4.0"
+    "@backstage/plugin-catalog-node": "npm:^4.0.0"
+    "@internal/plugin-anchor-byo-common": "workspace:^"
+    "@internal/plugin-anchor-byo-node": "workspace:^"
+    yaml: "npm:^2.0.0"
   languageName: unknown
   linkType: soft
 
@@ -5734,8 +5777,11 @@ __metadata:
     "@backstage/plugin-scaffolder-node": "npm:^2.0.0"
     "@backstage/plugin-scaffolder-node-test-utils": "npm:^0.3.18"
     "@backstage/types": "npm:^1.2.3"
+    "@internal/plugin-anchor-byo-common": "workspace:^"
+    "@internal/plugin-anchor-byo-node": "workspace:^"
     "@kubernetes/client-node": "npm:1.4.0"
     "@octokit/rest": "npm:^20.1.2"
+    ajv: "npm:^8.0.0"
     msw: "npm:^2.14.6"
     yaml: "npm:^2.0.0"
     zod: "npm:^3.25.76 || ^4.0.0"
@@ -13764,12 +13810,14 @@ __metadata:
     "@backstage/plugin-notifications": "npm:^0.6.3"
     "@backstage/plugin-org": "npm:^0.8.2"
     "@backstage/plugin-scaffolder": "npm:^1.41.1"
+    "@backstage/plugin-scaffolder-react": "npm:^3.1.0"
     "@backstage/plugin-search": "npm:^1.8.1"
     "@backstage/plugin-signals": "npm:^0.0.38"
     "@backstage/plugin-techdocs": "npm:^1.20.1"
     "@backstage/plugin-techdocs-module-addons-contrib": "npm:^1.2.1"
     "@backstage/plugin-user-settings": "npm:^0.9.10"
     "@backstage/ui": "npm:^0.20.1"
+    "@internal/plugin-anchor-byo-common": "workspace:^"
     "@material-ui/core": "npm:^4.12.2"
     "@material-ui/icons": "npm:^4.9.1"
     "@playwright/test": "npm:^1.32.3"
@@ -14404,6 +14452,7 @@ __metadata:
     "@backstage/plugin-techdocs-backend": "npm:^2.5.0"
     "@backstage/plugin-user-settings-backend": "npm:^0.4.10"
     "@internal/plugin-anchor-secrets-backend": "workspace:^"
+    "@internal/plugin-catalog-backend-module-anchor-byo": "workspace:^"
     "@internal/plugin-scaffolder-backend-module-anchor-actions": "workspace:^"
     app: "link:../app"
     better-sqlite3: "npm:^12.0.0"
