@@ -84,7 +84,7 @@ Done when a prebuilt image from a team registry runs in `byo-<team>-dev` with RE
 a health probe in Grafana, with no change to the app's code.
 - [ ] `byo-app` template (service kind): git URL, image, port, health paths, `.env` intake per environment
 - [ ] `anchor:gitops:add-app` works with any git host (PR on GitHub, GitLab and Bitbucket; branch push elsewhere)
-- [ ] Monitoring baseline: Traefik RED per app, Loki logs, blackbox probe on the health path, alerts, BYO dashboard
+- [x] Monitoring baseline: Traefik RED per app, Loki logs, blackbox probe on the health path, alerts, BYO dashboard
 
 ## Week 9: Build from repo
 Done when a push to a team repo is built, scanned, signed and deployed to dev without a manual
