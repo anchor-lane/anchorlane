@@ -1,4 +1,4 @@
-"""RED metrics with the names and labels all Anchorlane services share (service contract, "Metrics")."""
+"""RED metrics with the names and labels all Anchorlane services share (service contract)."""
 
 import re
 import time
