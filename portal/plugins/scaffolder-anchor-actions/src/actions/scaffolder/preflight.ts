@@ -11,7 +11,11 @@ import {
   createTemplateAction,
   parseRepoUrl,
 } from '@backstage/plugin-scaffolder-node';
-import { readGitopsSettings, readKeycloakSettings } from '../../config';
+import {
+  readAllowedOwners,
+  readGitopsSettings,
+  readKeycloakSettings,
+} from '../../config';
 import { githubClient, orNotFound } from '../../lib/github';
 import { parseInput, serviceName, teamName, ZodImpl } from '../../lib/input';
 import { findClient, keycloakAdmin, requireGroup } from '../../lib/keycloak';
@@ -39,6 +43,9 @@ const inputShape = {
       ),
 };
 
+/** Names GitHub keeps as they are; it rewrites others, and then nothing finds the repository. */
+const REPO_NAME_PATTERN = /^(?!\.{1,2}$)(?!.*\.git$)[A-Za-z0-9._-]{1,100}$/;
+
 /** Fails before anything is created when a later step is bound to fail. */
 export function createPreflightAction(options: {
   config: Config;
@@ -55,7 +62,8 @@ export function createPreflightAction(options: {
   return createTemplateAction({
     id: PREFLIGHT_ID,
     description:
-      'Checks, before anything is created, that the repository name is free, that the owning ' +
+      'Checks, before anything is created, that the repository is in an allowed organization ' +
+      '(anchor.repositories.allowedOwners) and its name is free, that the owning ' +
       'team has a Keycloak group (when team is set) and that the service is not already ' +
       'deployed (when env is set). Read-only. Supports dry-run (no calls).',
     supportsDryRun: true,
@@ -84,6 +92,25 @@ export function createPreflightAction(options: {
       const target = parseRepoUrl(input.repoUrl, integrations);
       if (!target.owner) {
         throw new InputError(`repoUrl ${input.repoUrl} has no owner`);
+      }
+      const gitops = readGitopsSettings(config, { allowDefaults: false });
+      const g = parseRepoUrl(gitops.repoUrl, integrations);
+      const allowedOwners = readAllowedOwners(config, g.owner);
+      if (
+        !allowedOwners.some(
+          allowed => allowed.toLowerCase() === target.owner!.toLowerCase(),
+        )
+      ) {
+        throw new InputError(
+          `Repositories can only be created in ${allowedOwners.join(
+            ', ',
+          )}, not in ${target.owner}`,
+        );
+      }
+      if (!REPO_NAME_PATTERN.test(target.repo)) {
+        throw new InputError(
+          `${target.repo} is not a valid repository name: use letters, digits, ".", "_" and "-"`,
+        );
       }
 
       if (input.team) {
@@ -123,8 +150,6 @@ export function createPreflightAction(options: {
       }
 
       if (input.env) {
-        const gitops = readGitopsSettings(config, { allowDefaults: false });
-        const g = parseRepoUrl(gitops.repoUrl, integrations);
         const gitopsClient = await client(g.owner!, g.repo, g.host);
         const path = `${input.env}/${input.name}/config.yaml`;
         const entry = await orNotFound(

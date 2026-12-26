@@ -31,6 +31,14 @@ export interface Config {
       /** Folder dashboards are created in, created if missing. Default: Services */
       folder?: string;
     };
+    /** Used by anchor:scaffolder:preflight. */
+    repositories?: {
+      /**
+       * GitHub organizations or accounts that templates may create repositories in.
+       * Default: the owner of gitops.repoUrl.
+       */
+      allowedOwners?: string[];
+    };
     /** Used by anchor:gitops:add-app. */
     gitops?: {
       /** GitOps repository in scaffolder repoUrl form: github.com?owner=<org>&repo=<repo> */
