@@ -158,20 +158,32 @@ export class GitopsRepo {
     }
   }
 
-  private async tree(filepath?: string): Promise<TreeEntry[]> {
-    try {
-      const { tree } = await git.readTree({
-        fs,
-        dir: this.dir,
-        oid: this.head,
-        filepath,
-      });
-      return tree;
-    } catch (e) {
-      const code = (e as { code?: string })?.code;
-      if (code === 'NotFoundError' || code === 'ObjectTypeError') return [];
-      throw e;
+  /** What isomorphic-git has read, so that it opens the download once. */
+  private readonly cache = {};
+  private readonly trees = new Map<string, Promise<TreeEntry[]>>();
+
+  /** Entries of a folder; none when it does not exist. Each folder is read once. */
+  private tree(folder = ''): Promise<TreeEntry[]> {
+    let entries = this.trees.get(folder);
+    if (!entries) {
+      entries = this.readTree(folder);
+      this.trees.set(folder, entries);
     }
+    return entries;
+  }
+
+  private async readTree(folder: string): Promise<TreeEntry[]> {
+    let oid = this.head;
+    if (folder) {
+      const slash = folder.lastIndexOf('/');
+      const parent = await this.tree(folder.slice(0, Math.max(slash, 0)));
+      const name = folder.slice(slash + 1);
+      const entry = parent.find(e => e.path === name);
+      if (entry?.type !== 'tree') return [];
+      oid = entry.oid;
+    }
+    const { dir, cache } = this;
+    return (await git.readTree({ fs, dir, cache, oid })).tree;
   }
 
   /** Names of the folders in a folder; none when it does not exist. */
@@ -194,6 +206,7 @@ export class GitopsRepo {
     const { blob } = await git.readBlob({
       fs,
       dir: this.dir,
+      cache: this.cache,
       oid: entry.oid,
     });
     return blob.byteLength > maxBytes
