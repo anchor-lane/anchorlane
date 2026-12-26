@@ -74,8 +74,11 @@ tests:
   - name: an image that cannot be pulled, and a crash loop
     interval: 30s
     input_series:
+      # Kubernetes switches between these two reasons at each new attempt: that must stay one alert.
+      - series: 'kube_pod_container_status_waiting_reason{namespace="byo-acme-dev", pod="users-6c9f8d7b5-x2x4z", container="app", reason="ErrImagePull"}'
+        values: "1 1 stale _x3 1 1 stale _x3 1 1 stale _x3 1 1 stale _x3"
       - series: 'kube_pod_container_status_waiting_reason{namespace="byo-acme-dev", pod="users-6c9f8d7b5-x2x4z", container="app", reason="ImagePullBackOff"}'
-        values: "1x40"
+        values: "_ _ 1 1 1 1 stale _ 1 1 1 1 stale _ 1 1 1 1 stale _ 1 1 1 1"
       - series: 'kube_pod_container_status_restarts_total{namespace="byo-acme-dev", pod="config-6c9f8d7b5-abcde", container="app"}'
         values: "0 1 1 2 2 2 3 3 3 3 4x30"
       - series: 'kube_pod_container_status_restarts_total{namespace="team-orders-dev", pod="orders-6c9f8d7b5-abcde", container="app"}'
@@ -84,10 +87,10 @@ tests:
       - eval_time: 10m
         alertname: ByoAppNotStarting
         exp_alerts:
-          - exp_labels: { severity: critical, namespace: byo-acme-dev, app: users, reason: ImagePullBackOff }
+          - exp_labels: { severity: critical, namespace: byo-acme-dev, app: users }
             exp_annotations:
-              summary: "users cannot start in byo-acme-dev: ImagePullBackOff"
-              description: Check the image name, its version and the registry login, or a missing Secret.
+              summary: users cannot start in byo-acme-dev
+              description: Its image cannot be pulled (check the name, version and registry login), or a Secret is missing.
       - eval_time: 10m
         alertname: ByoAppRestarting
         exp_alerts:

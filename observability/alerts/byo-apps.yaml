@@ -42,19 +42,21 @@ spec:
           annotations:
             summary: "{{ $labels.app }} fails its health check in {{ $labels.namespace }}"
             description: The health path has not answered with a 2xx status for 2 minutes.
+        # Without the reason in the labels: Kubernetes switches between ErrImagePull and ImagePullBackOff,
+        # and each switch would start the 3 minutes again.
         - alert: ByoAppNotStarting
           expr: |
-            max by (namespace, app, reason) (
+            max by (namespace, app) (
               label_replace(
-                kube_pod_container_status_waiting_reason{namespace=~"byo-.+-(dev|prod)", reason=~"ErrImagePull|ImagePullBackOff|InvalidImageName|CreateContainerConfigError|CreateContainerError"},
+                max_over_time(kube_pod_container_status_waiting_reason{namespace=~"byo-.+-(dev|prod)", reason=~"ErrImagePull|ImagePullBackOff|InvalidImageName|CreateContainerConfigError|CreateContainerError"}[2m]),
                 "app", "$1", "pod", "(.+)-[a-z0-9]+-[a-z0-9]{5}"
               )
             ) == 1
           for: 3m
           labels: { severity: critical }
           annotations:
-            summary: "{{ $labels.app }} cannot start in {{ $labels.namespace }}: {{ $labels.reason }}"
-            description: Check the image name, its version and the registry login, or a missing Secret.
+            summary: "{{ $labels.app }} cannot start in {{ $labels.namespace }}"
+            description: Its image cannot be pulled (check the name, version and registry login), or a Secret is missing.
         - alert: ByoAppRestarting
           expr: |
             sum by (namespace, app) (
