@@ -1,3 +1,4 @@
+{{- if .Values.logs.enabled }}
 # Wave 3: Alloy ships pod logs to Loki through the Kubernetes API (no hostPath mounts).
 # One replica is correct on a single node; switch to a clustered DaemonSet for EKS.
 apiVersion: argoproj.io/v1alpha1
@@ -58,3 +59,4 @@ spec:
                 }
               }
   {{- include "anchor.syncPolicy" . | nindent 2 }}
+{{- end }}

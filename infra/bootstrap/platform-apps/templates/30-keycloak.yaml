@@ -14,4 +14,8 @@ spec:
     helm:
       valuesObject:
         domain: {{ include "anchor.domain" . }}
+        {{- with .Values.keycloak }}
+        keycloak:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
   {{- include "anchor.syncPolicy" . | nindent 2 }}

@@ -24,6 +24,25 @@ byoTeams:
 # use the local domain (ADR 0014).
 services:
   enabled: true
+  exclude: [] # service names in the GitOps repo to skip in every environment
+
+# Footprint settings, changed by infra/bootstrap/profiles/lite.yaml (ADR 0021). The defaults here
+# are the full platform.
+logs:
+  enabled: true # Loki, Alloy and the Grafana Loki datasource
+
+keycloak: {} # merged over infra/platform/keycloak/values.yaml "keycloak:"
+
+prometheus:
+  retention: 2d
+  scrapeApiServer: true
+  resources:
+    requests: { cpu: 100m, memory: 400Mi }
+    limits: { memory: 1536Mi }
+
+grafana:
+  preinstallPlugins: true
+  env: {}
 
 # Portal image; empty = the chart default (localhost/anchor-portal:dev, loaded into kind).
 portal:

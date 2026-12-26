@@ -36,3 +36,7 @@ spec:
       value: "true"
   resources:
     {{- toYaml .Values.keycloak.resources | nindent 4 }}
+  {{- with .Values.keycloak.env }}
+  env:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}

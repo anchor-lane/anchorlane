@@ -1,0 +1,44 @@
+# Lite profile (ADR 0021): `make up PROFILE=lite` / `make bootstrap PROFILE=lite`, for a local
+# kind cluster on a small machine. scripts/bootstrap.sh merges this over the defaults in
+# ../platform-apps/values.yaml; ANCHOR_PLATFORM_VALUES wins over it. Sizes were chosen from
+# `kubectl top` readings of the full platform; the resulting saving has not been measured.
+
+# No Loki, Alloy or Grafana Loki datasource: read logs with `kubectl logs`.
+logs:
+  enabled: false
+
+# The "services" ApplicationSet stays, so golden paths still deploy. These entries, already in
+# anchor-lane/gitops, are skipped in every environment. Another install lists its own.
+services:
+  exclude:
+    - inventory-api
+    - orders-api
+    - product
+    - web
+
+# Measured: server 660Mi. The default starts the heap at half the limit (768Mi); start small and
+# let it grow to 640Mi, which leaves 640Mi of the limit for metaspace, threads and buffers.
+keycloak:
+  resources:
+    requests: { memory: 640Mi } # 768Mi in full
+    limits: { memory: 1280Mi } # 1536Mi in full
+  env:
+    - name: JAVA_OPTS_KC_HEAP
+      value: -Xms128m -Xmx640m
+
+# Measured: 480Mi (428Mi server). Dropping the API server scrape removes its series, rules and
+# dashboards; nothing of Anchorlane's queries them (canary analysis and the RED dashboard use
+# http_* and traefik_*). Scrape interval stays 30s: the canary analysis needs it.
+prometheus:
+  retention: 12h # 2d in full
+  scrapeApiServer: false
+  resources:
+    requests: { memory: 300Mi } # 400Mi in full
+    limits: { memory: 1Gi } # 1536Mi in full
+
+# Measured: 440Mi with sidecars (287Mi Grafana). Limit unchanged (dashboard rendering spikes);
+# GOMEMLIMIT makes the Go runtime collect harder before that, and no plugins are preinstalled.
+grafana:
+  preinstallPlugins: false
+  env:
+    GOMEMLIMIT: 350MiB

@@ -1,0 +1,52 @@
+# 0021. A lite platform profile for small machines
+
+- **Status:** Accepted
+- **Date:** 2026-12-25
+
+## Context
+
+The full platform uses about 7.1 GB in the kind cluster, and a 15 GB laptop swaps and stutters
+with it. A smaller platform is also attractive for a small production install. It must not get
+there by weakening sign-in, admission policy, GitOps delivery or monitoring.
+
+## Decision
+
+`make up PROFILE=lite` and `make bootstrap PROFILE=lite` select a profile. No `PROFILE` (or
+`full`) is the platform as before.
+
+- The profile is a values file, `infra/bootstrap/profiles/lite.yaml`, merged by
+  `scripts/lib/merge-values.py` over the `platform-apps` defaults, plus
+  `lite-argocd.yaml` for the Argo CD install. `ANCHOR_PLATFORM_VALUES` wins over the profile.
+- **Dropped:** Loki, Alloy and the Grafana Loki datasource; the Prometheus scrape of the API
+  server with its recording rules and dashboard; the services already in the GitOps repo
+  (`services.exclude`); plugins that Grafana preinstalls.
+- **Smaller:** Keycloak heap and memory limit, Prometheus retention and memory, the Argo CD
+  application controller, a soft Go memory limit for Grafana. The values and the readings they
+  come from are in the two profile files.
+- **Kept:** Keycloak sign-in, Kyverno policies, Argo CD GitOps, Prometheus and Grafana, Argo
+  Rollouts, the portal, golden paths and Bring Your Own teams. No security control changes. A
+  production install on this profile keeps sign-in, policy, GitOps and monitoring.
+- The `services` ApplicationSet stays and only skips the listed names, so a service created
+  from a template deploys as usual. The GitOps repo is not edited.
+
+The profile is not stored in the cluster: each bootstrap applies the profile it is given.
+
+## Alternatives considered
+
+- `services.enabled: false`: removes the ApplicationSet and its AppProject, so new services
+  would never deploy.
+- Deleting the sample entries from the GitOps repo: removes them for every install and profile.
+- Replacing the Keycloak operator: a larger change, to be decided on its own.
+- A longer Prometheus scrape interval: the canary analysis uses a 2 minute rate window.
+
+## Consequences
+
+- No log search; use `kubectl logs`. Logs of replaced pods are gone, and the logs panel of the
+  "Services and apps" dashboard has no data source.
+- Switching a running cluster to lite deletes the listed services with their databases, and
+  Loki with its stored logs. Switching back creates them again, empty.
+- A new service must not reuse a name in `services.exclude`: it would not be deployed. The
+  list names this install's services; another install sets its own.
+- The catalog still shows the skipped services, with no deployment.
+- The memory saving has not been measured.
+- Local use only so far: `make cloud-up` has no `PROFILE`, and lite is untested on EKS.

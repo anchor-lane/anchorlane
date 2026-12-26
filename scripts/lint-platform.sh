@@ -5,6 +5,7 @@
 #   - the anchor-app values schema must reject invalid values
 #   - render platform-apps for kind and for cloud mode (ADR 0014), then render every upstream chart
 #     they reference with the exact values Argo CD will pass (catches unknown Traefik keys)
+#   - render the lite profile (ADR 0021) the same way and assert what it drops and keeps
 #   - kubeconform on everything (CRD-backed kinds without a schema are skipped)
 #   - kubeconform on in-repo CRD-backed manifests against schemas made from the pinned charts' CRDs
 set -euo pipefail
@@ -196,13 +197,54 @@ helm template platform "$ROOT/infra/bootstrap/platform-apps" \
   --set 'cloud.ingress.sourceRanges={192.0.2.10/32}' \
   --set services.enabled=false,portal.image.repository=123456789012.dkr.ecr.us-east-1.amazonaws.com/anchor-portal \
   --set-string portal.image.tag=0123456789ab > "$OUT/platform-apps-aws.yaml"
-"${KUBECONFORM[@]}" "$OUT/platform-apps.yaml" "$OUT/platform-apps-aws.yaml"
+# Lite profile (ADR 0021), merged the way bootstrap.sh merges it.
+LITE="$ROOT/infra/bootstrap/profiles/lite.yaml"
+python3 -I "$ROOT/scripts/lib/merge-values.py" --profile "$LITE" "" domain=anchor.localtest.me > "$OUT/lite-values.yaml"
+helm template platform "$ROOT/infra/bootstrap/platform-apps" -f "$OUT/lite-values.yaml" > "$OUT/platform-apps-lite.yaml"
+"${KUBECONFORM[@]}" "$OUT/platform-apps.yaml" "$OUT/platform-apps-aws.yaml" "$OUT/platform-apps-lite.yaml"
+
+echo "==> lite profile"
+printf 'logs:\n  enabled: true\n' > "$OUT/user-values.yaml"
+python3 -I "$ROOT/scripts/lib/merge-values.py" --profile "$LITE" "$OUT/user-values.yaml" domain=d > "$OUT/lite-user.yaml"
+python3 -I - "$OUT" <<'PY'
+import sys, yaml
+out = sys.argv[1]
+def load(n):
+    return {(d["kind"], d["metadata"]["name"]): d for d in yaml.safe_load_all(open(f"{out}/{n}")) if d}
+full, lite = load("platform-apps.yaml"), load("platform-apps-lite.yaml")
+gone = {("Application", "loki"), ("Application", "alloy")}
+assert gone <= set(full) and set(full) - set(lite) == gone and not set(lite) - set(full), set(full) ^ set(lite)
+for kept in ["kyverno", "kyverno-policies", "keycloak", "keycloak-operator", "kube-prometheus-stack", "portal"]:
+    assert ("Application", kept) in lite, kept
+for kept in ["services", "byo-teams"]:
+    assert ("ApplicationSet", kept) in lite, kept
+assert lite[("AppProject", "services")] == full[("AppProject", "services")]
+files = lambda r: r[("ApplicationSet", "services")]["spec"]["generators"][0]["git"]["files"]
+assert files(full) == [{"path": "*/*/config.yaml"}], files(full)
+assert files(lite)[0] == {"path": "*/*/config.yaml"} and all(f["exclude"] for f in files(lite)[1:]) and len(files(lite)) > 1
+grafana = lambda r: r[("Application", "kube-prometheus-stack")]["spec"]["source"]["helm"]["valuesObject"]["grafana"]
+assert [s["name"] for s in grafana(full)["additionalDataSources"]] == ["Loki"]
+assert "additionalDataSources" not in grafana(lite)
+assert yaml.safe_load(open(f"{out}/lite-user.yaml"))["logs"]["enabled"] is True, "ANCHOR_PLATFORM_VALUES must win over the profile"
+print("  lite: no loki/alloy; kyverno, keycloak, portal, golden paths and BYO kept; user values win")
+PY
+if ANCHOR_PROFILE=nope "$ROOT/scripts/bootstrap.sh" >/dev/null 2>&1 || make -s -C "$ROOT" help PROFILE=nope >/dev/null 2>&1; then
+  echo "an unknown profile was accepted" >&2; exit 1
+fi
+echo "  rejected: unknown profile"
 
 echo "==> render in-repo sources"
 helm template keycloak "$ROOT/infra/platform/keycloak" > "$OUT/keycloak.yaml"
 helm template portal "$ROOT/infra/platform/portal" -n portal > "$OUT/portal.yaml"
 helm template aws "$ROOT/infra/platform/aws" > "$OUT/aws-platform.yaml"
-"${KUBECONFORM[@]}" "$OUT/keycloak.yaml" "$OUT/portal.yaml" "$ROOT/infra/platform/cert-manager"
+python3 -I - "$OUT/platform-apps-lite.yaml" <<'PY' > "$OUT/keycloak-lite.values.yaml"
+import sys, yaml
+app = next(d for d in yaml.safe_load_all(open(sys.argv[1])) if d and d["kind"] == "Application" and d["metadata"]["name"] == "keycloak")
+yaml.safe_dump(app["spec"]["source"]["helm"]["valuesObject"], sys.stdout)
+PY
+helm template keycloak "$ROOT/infra/platform/keycloak" -f "$OUT/keycloak-lite.values.yaml" > "$OUT/keycloak-lite.yaml"
+grep -q 'JAVA_OPTS_KC_HEAP' "$OUT/keycloak-lite.yaml" || { echo "lite must set the Keycloak heap" >&2; exit 1; }
+"${KUBECONFORM[@]}" "$OUT/keycloak.yaml" "$OUT/keycloak-lite.yaml" "$OUT/portal.yaml" "$ROOT/infra/platform/cert-manager"
 
 echo "==> Grafana dashboards (observability/)"
 kubectl kustomize "$ROOT/observability" > "$OUT/dashboards.yaml"
@@ -221,7 +263,7 @@ print("  dashboards: label, uids and Grafana home page agree")
 PY
 
 echo "==> render upstream charts with their Application values"
-python3 -I - "$OUT" "$OUT/platform-apps.yaml" "$OUT/platform-apps-aws.yaml" <<'EOF' > "$OUT/charts.tsv"
+python3 -I - "$OUT" "$OUT/platform-apps.yaml" "$OUT/platform-apps-aws.yaml" "$OUT/platform-apps-lite.yaml" <<'EOF' > "$OUT/charts.tsv"
 import sys, yaml, json, os
 seen = {}
 for path in sys.argv[2:]:
@@ -236,7 +278,8 @@ for path in sys.argv[2:]:
     seen[key] = True
     name = d["metadata"]["name"]
     if os.path.exists(os.path.join(sys.argv[1], f"{name}.values.yaml")):
-        name += "-aws"  # same app, cloud-mode values (traefik)
+        # same app, other values: cloud mode (traefik) or the lite profile
+      name += "-lite" if path.endswith("-lite.yaml") else "-aws"
     values = os.path.join(sys.argv[1], f"{name}.values.yaml")
     with open(values, "w") as f:
         yaml.safe_dump(src.get("helm", {}).get("valuesObject", {}), f)

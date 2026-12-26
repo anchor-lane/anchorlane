@@ -61,6 +61,10 @@ spec:
         revision: main
         files:
           - path: "*/*/config.yaml"
+          {{- range .Values.services.exclude }}
+          - path: "*/{{ . }}/config.yaml"
+            exclude: true
+          {{- end }}
   template:
     metadata:
       name: {{`'{{ .name }}-{{ index .path.segments 0 }}'`}}
