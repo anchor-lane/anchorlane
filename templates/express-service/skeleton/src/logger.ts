@@ -28,7 +28,8 @@ const withoutQuery = (url: unknown) => (typeof url === 'string' ? url.split('?',
 
 /**
  * Request logging: one line per request, trace_id on every line logged for it. Query strings are
- * left out: they can carry secrets, such as the sign-in code on /docs/oauth2-redirect.html.
+ * left out: they can carry secrets, such as the sign-in code on /docs/oauth2-redirect.html, and a
+ * redirect repeats them in its Location header.
  */
 export function httpLoggerOptions(logger: Logger): Options {
   return {
@@ -43,6 +44,14 @@ export function httpLoggerOptions(logger: Logger): Options {
         url: withoutQuery(req.url),
         query: undefined,
         headers: { ...req.headers, referer: withoutQuery(req.headers?.referer) },
+      }),
+      res: (res: { headers?: Record<string, unknown> }) => ({
+        ...res,
+        headers: {
+          ...res.headers,
+          location: withoutQuery(res.headers?.location),
+          'set-cookie': undefined,
+        },
       }),
     },
     autoLogging: { ignore: (req) => quietPaths.has(req.url ?? '') },

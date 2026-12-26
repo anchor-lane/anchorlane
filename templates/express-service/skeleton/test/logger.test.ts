@@ -27,3 +27,23 @@ it('logs the path of a request without its query string or token', async () => {
   expect(req.headers.referer).toBe('https://svc.test/docs/');
   expect(lines[0]).not.toMatch(/one-time-code|a-token/);
 });
+
+it('logs a redirect without the query string or cookies it sends back', async () => {
+  const lines: string[] = [];
+  const logRequest = pinoHttp(
+    httpLoggerOptions(createLogger('info', { write: (line) => void lines.push(line) })),
+  );
+  const server = createServer((req, res) => {
+    logRequest(req, res);
+    res.statusCode = 301;
+    res.setHeader('location', '/docs/?code=one-time-code');
+    res.setHeader('set-cookie', 'id=a-cookie');
+    res.end();
+  });
+  await request(server).get('/docs?code=one-time-code').expect(301);
+
+  expect(JSON.parse(lines[0] ?? '')).toMatchObject({
+    res: { statusCode: 301, headers: { location: '/docs/' } },
+  });
+  expect(lines[0]).not.toMatch(/one-time-code|a-cookie/);
+});
