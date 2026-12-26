@@ -138,6 +138,8 @@ mcpActions:
 # run of an action fails with an error naming the missing key. Calling the local cluster
 # from `yarn start` needs NODE_EXTRA_CA_CERTS pointing at the local CA.
 anchor:
+  byo:
+    catalog: false # reads the teams from the cluster, which a local portal does not have
   keycloak:
     baseUrl: https://keycloak.anchor.localtest.me
     realm: anchor
