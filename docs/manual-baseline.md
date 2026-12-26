@@ -14,7 +14,7 @@ there, not here. This page is the specification the run sheet follows.
   and roles, Grafana dashboard, catalog entry with TechDocs.
 - **Copying is allowed, generating is not.** Copy from an existing service repo
   (`anchor-lane/products-api`), as a team without a portal would. Do not use the portal,
-  the `templates/` folder or the `forge:*` actions.
+  the `templates/` folder or the `anchor:*` actions.
 - **Count the work, not the waiting you cannot avoid.** CI runs and Argo CD syncs are part of the
   time, as they are for Anchorlane.
 - **Stop the clock for breaks and for platform outages.** A break is a pause you choose. A
@@ -41,10 +41,10 @@ step is the **Done at** time of the step before it. "Removed by Anchorlane" name
 | 8 | `catalog-info.yaml`: owner, system, lifecycle, API, Argo CD, Grafana, Kubernetes and TechDocs annotations | `fetch:template` | |
 | 9 | `docs/index.md`, `mkdocs.yml`, `README.md` | `fetch:template` | |
 | 10 | Commit (`feat: initial commit`), push to `main`, CI green (image built, scanned, signed); then protect `main` (pull request required, linear history, no force-push, no deletion) | `publish:github` + CI | |
-| 11 | Keycloak (realm `forge`): client `baseline-api` with redirect `https://baseline-api.dev.forge.localtest.me/*`, client roles `baseline-api:read` and `:write`, roles granted to group `team-orders` | `forge:keycloak:create-client` | |
-| 12 | forge-gitops: `dev/baseline-api/config.yaml` and `values.yaml` (team, repo, chart path, image tag from step 10, host, OIDC issuer and audience), pull request, merge | `forge:gitops:add-app` | |
-| 13 | Argo CD syncs `baseline-api-dev`; database up; `https://baseline-api.dev.forge.localtest.me/healthz` returns 200 | CI + Argo CD | |
-| 14 | Grafana: RED dashboard for `baseline-api` in namespace `team-orders-dev`, folder `Services` | `forge:grafana:create-dashboard` | |
+| 11 | Keycloak (realm `anchor`): client `baseline-api` with redirect `https://baseline-api.dev.anchor.localtest.me/*`, client roles `baseline-api:read` and `:write`, roles granted to group `team-orders` | `anchor:keycloak:create-client` | |
+| 12 | gitops: `dev/baseline-api/config.yaml` and `values.yaml` (team, repo, chart path, image tag from step 10, host, OIDC issuer and audience), pull request, merge | `anchor:gitops:add-app` | |
+| 13 | Argo CD syncs `baseline-api-dev`; database up; `https://baseline-api.dev.anchor.localtest.me/healthz` returns 200 | CI + Argo CD | |
+| 14 | Grafana: RED dashboard for `baseline-api` in namespace `team-orders-dev`, folder `Services` | `anchor:grafana:create-dashboard` | |
 | 15 | Backstage: register `catalog-info.yaml`; the TechDocs page builds | `catalog:register` | |
 | 16 | Run the end-state checks in the run sheet, then stop the clock | | |
 
@@ -68,5 +68,5 @@ Result of the run on 2026-12-21 (the same row is in [metrics](metrics.md)):
 
 ## Clean-up afterwards
 Delete the repo, the Keycloak client, the Grafana dashboard and the catalog entity, and remove
-`dev/baseline-api/` from forge-gitops with a pull request (Argo CD then deletes the namespace
+`dev/baseline-api/` from gitops with a pull request (Argo CD then deletes the namespace
 resources).

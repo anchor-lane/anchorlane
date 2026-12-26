@@ -11,8 +11,8 @@ or through a self-hosted runner.
 
 ## Decision
 Libraries publish to GitHub Packages, `https://npm.pkg.github.com`, under the org scope
-`@dev-forge-tiger`.
-- Package name `@dev-forge-tiger/<name>`, `publishConfig.registry` set to GitHub Packages, and the
+`@anchor-lane`.
+- Package name `@anchor-lane/<name>`, `publishConfig.registry` set to GitHub Packages, and the
   repo's `.npmrc` maps the scope to it.
 - Releases come from semantic-release on `main` (Conventional Commits), which writes the version,
   the changelog, a git tag and a GitHub release.
@@ -20,7 +20,7 @@ Libraries publish to GitHub Packages, `https://npm.pkg.github.com`, under the or
   this repo (inputs `node-version`; pull requests: install, lint, test, build; push to `main`:
   semantic-release). It publishes with the workflow's own `GITHUB_TOKEN` (`packages: write`,
   `contents: write`), so no org secret is needed.
-- Consumers add `@dev-forge-tiger:registry=https://npm.pkg.github.com` and a token with
+- Consumers add `@anchor-lane:registry=https://npm.pkg.github.com` and a token with
   `read:packages`. In GitHub Actions the package grants the consuming repo access, and the job's
   `GITHUB_TOKEN` (`packages: read`) is enough.
 

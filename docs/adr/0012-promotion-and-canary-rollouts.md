@@ -5,7 +5,7 @@
 
 ## Context
 Roadmap week 5: "Promotion PR to prod + automatic rollback". Services deploy from
-`dev-forge-tiger/forge-gitops` (`<env>/<name>/{config,values}.yaml`, ADR 0007), and the
+`anchor-lane/gitops` (`<env>/<name>/{config,values}.yaml`, ADR 0007), and the
 `services` project already allows `*-prod` namespaces. A plain Deployment replaces pods as soon
 as they are ready, so a release that serves errors stays until someone reverts it.
 
@@ -18,15 +18,15 @@ from a `promote.yml` (`workflow_dispatch`) in each service repo:
    promotion, with host `<name>.prod.<domain>`; afterwards only `image.tag` changes). Prod's
    `targetRevision` is pinned to the same commit SHA as `image.tag` (amended 2026-12-20: with
    `main`, a chart change in the service repo reached prod without a promotion PR);
-4. opens or updates the pull request `promote-<name>-prod` with the `FORGE_APP_*` GitHub App.
+4. opens or updates the pull request `promote-<name>-prod` with the `ANCHOR_APP_*` GitHub App.
 A person merges it: the pull request is the production gate. The CI GitHub App needs
-`Pull requests: write` on forge-gitops in addition to `Contents: write`.
+`Pull requests: write` on gitops in addition to `Contents: write`.
 
 **Canary releases.** Argo Rollouts is a platform app. Service charts render an Argo Rollouts
 `Rollout` instead of a `Deployment` (same pod template; the HPA targets the Rollout):
 - steps: 50 % of replicas on the new version, an analysis, then 100 %. There is no traffic
   router; the split is by replica count through the existing Service;
-- the analysis is a platform-owned `ClusterAnalysisTemplate` `forge-http-health`, which reads
+- the analysis is a platform-owned `ClusterAnalysisTemplate` `anchor-http-health`, which reads
   the service contract metrics from Prometheus: 5xx ratio below 5 % and p95 latency below 1 s.
   No traffic counts as a pass, so an idle service can still release;
 - per environment the steps come from values: dev runs a short analysis, prod a longer one.

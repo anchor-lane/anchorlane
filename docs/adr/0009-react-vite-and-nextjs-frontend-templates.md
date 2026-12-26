@@ -17,7 +17,7 @@ Replace `react-mfe` with two standalone frontend templates. `react-app` is built
 `nextjs-app` is designed here but paused (2026-12-20) and sits in the roadmap's stretch list:
 - **`react-app`:** React 19, Vite and TypeScript, built to static files and served by a small
   non-root web server on port 8080 with `/healthz` and `/readyz`. Users log in through Keycloak
-  in the browser (authorization code flow with PKCE) and call Forge services with their token.
+  in the browser (authorization code flow with PKCE) and call Anchorlane services with their token.
 - **`nextjs-app`:** Next.js (App Router) and TypeScript on Node.js 22, run as a server
   (`output: 'standalone'`). Because it is a server process, it honours the runtime parts of the
   service contract: probes, the shared metrics, JSON logs and Keycloak login.
@@ -39,7 +39,7 @@ catalog-info, docs, GitOps entry) and use catalog `spec.type: website`.
   chart and catalog pieces.
 - The host-shell registration item is dropped. The stretch goal "per-MFE preview environments"
   becomes per-frontend preview environments.
-- `forge:keycloak:create-client` registers the redirect URI `<origin>/docs/*` only. The frontend
+- `anchor:keycloak:create-client` registers the redirect URI `<origin>/docs/*` only. The frontend
   templates need their own callback path, so the action needs a redirect-path input (week 5, for `react-app`).
 - `react-app` has no server-side metrics, so the RED dashboard does not apply as is. Decide
   while building it: skip the dashboard step, or build a dashboard from Traefik's per-service
@@ -49,13 +49,13 @@ catalog-info, docs, GitOps entry) and use catalog `spec.type: website`.
   docs pass.
 
 ## Outcome (week 5, react-app built)
-- `forge:keycloak:create-client` takes `redirectPaths` (default `["/docs/*"]`); `react-app`
+- `anchor:keycloak:create-client` takes `redirectPaths` (default `["/docs/*"]`); `react-app`
   registers `/auth/callback` and `/`. New clients also get post-logout redirect URIs `+`, which
   Keycloak 26 needs for the browser logout.
 - `react-app` has no Grafana step: the RED dashboard reads app metrics a static site does not
   emit. The canary runs without analysis for the same reason (`rollout.analysis.enabled: false`).
 - Runtime settings (issuer, client ID, API base URL) come from a ConfigMap served as
   `/config.json`, so one image runs in every environment.
-- Open: Forge services send no CORS headers yet, so a browser app on another origin cannot call
+- Open: Anchorlane services send no CORS headers yet, so a browser app on another origin cannot call
   them; prod promotion copies the dev API URL and the Keycloak client has only dev redirect URIs.
 

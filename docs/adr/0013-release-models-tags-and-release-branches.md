@@ -30,7 +30,7 @@ never overwrites an existing `<sha>` tag (a commit on both `main` and a release 
 re-run); it signs the existing digest again.
 
 ## Alternatives considered
-- **Per-environment branches in forge-gitops** (prod follows a `prod` branch): conflicts with
+- **Per-environment branches in gitops** (prod follows a `prod` branch): conflicts with
   the folder per environment layout (ADR 0007) and branches drift between merges.
 - **Build again on tag pushes:** a second image for a commit that already has a tested one;
   the tag only names a commit, so resolving it is enough.

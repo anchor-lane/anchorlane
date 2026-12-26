@@ -5,7 +5,7 @@
 
 ## Context
 Brought-in apps need credentials: git tokens, SSH keys, registry and npm tokens, `DATABASE_URL`,
-and secret keys from a `.env` file. [ADR 0008](0008-scaffolder-actions-credentials.md) keeps Forge's
+and secret keys from a `.env` file. [ADR 0008](0008-scaffolder-actions-credentials.md) keeps Anchorlane's
 own credentials in config. Team credentials are entered by users, so they need an intake path.
 Scaffolder task secrets are stored in the Backstage task database with the task. The advisory
 [CVE-2026-106499](https://access.redhat.com/security/cve/CVE-2026-106499) covers secret-derived values
@@ -13,19 +13,19 @@ exposed in task logs, and earlier advisories covered dry-run responses and log r
 ([security](../byo/security.md)).
 
 ## Decision
-1. **A portal backend plugin** (`portal/plugins/forge-secrets-backend`) takes the values on
-   `POST /api/forge-secrets/:team/:name?env=dev|prod`. The caller must be in the team's catalog group
+1. **A portal backend plugin** (`portal/plugins/anchor-secrets-backend`) takes the values on
+   `POST /api/anchor-secrets/:team/:name?env=dev|prod`. The caller must be in the team's catalog group
    (`group:default/<team>`) or in the platform group. The values go straight to a K8s Secret
    (local, namespace `byo-<team>-<env>`) or to one AWS Secrets Manager entry with the id
    `<prefix>/byo-<team>-<env>/<name>` (cloud, synced by an ExternalSecret). The AWS store only writes
-   to secrets that carry the tag `app.kubernetes.io/managed-by=forge-secrets`. Nothing is logged. No values are returned. The response is the reference, the
+   to secrets that carry the tag `app.kubernetes.io/managed-by=anchor-secrets`. Nothing is logged. No values are returned. The response is the reference, the
    key names and the namespace. The body is parsed by hand, and a canary test checks that values
    never reach logs, errors or responses.
 2. **The scaffolder task carries reference names only.** The template receives a reference name
    such as `users`, never a value.
 3. **Values are never read back.** `GET .../status` returns only whether a value exists and when it
    was set. Rotation means entering the value again. Local mode refuses to overwrite a Secret that
-   another tool owns (no `app.kubernetes.io/managed-by: forge-secrets` label). The portal has a
+   another tool owns (no `app.kubernetes.io/managed-by: anchor-secrets` label). The portal has a
    namespaced Role for Secrets in each team namespace, and no ClusterRole.
 4. **`.env` files are parsed in the browser.** The browser suggests which keys are secret, and the
    user confirms. Plain keys go to `values.yaml`. Secret keys go to the endpoint. The file is not stored.
@@ -55,4 +55,4 @@ exposed in task logs, and earlier advisories covered dry-run responses and log r
   is accepted and listed in [security](../byo/security.md#known-limits).
 - The CEL policies (the Secret VAP and the host policy) were tested on a kind cluster on 2026-12-22, and the IAM policy with the AWS IAM policy simulator. `TagResource` checks the resource's existing `managed-by` tag with `StringEqualsIfExists`; an untagged secret that someone else created under `byo-*` can still be claimed (accepted, see [security](../byo/security.md#known-limits)).
 - Cloud mode depends on the External Secrets Operator and Secrets Manager permissions.
-- A user who loses a value must enter it again. Forge cannot show it.
+- A user who loses a value must enter it again. Anchorlane cannot show it.

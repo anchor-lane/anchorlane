@@ -15,17 +15,17 @@ Fill in from real runs; record date, environment (kind/EKS) and how it was measu
 
 ### 2026-12-19, `product` (express-service), kind on Podman
 
-Timestamps from the GitHub API (repo `created_at`, workflow run times), the forge-gitops merge
+Timestamps from the GitHub API (repo `created_at`, workflow run times), the gitops merge
 and the pod's `Ready` condition.
 
 | Step | Time (UTC) | Duration |
 |---|---|---|
-| Template submitted, repo `dev-forge-tiger/products-api` created | 15:34:03 | |
+| Template submitted, repo `anchor-lane/products-api` created | 15:34:03 | |
 | Scaffolder done (repo, Keycloak client, GitOps PR, dashboard, catalog) | ~15:34:20 | ~15 s |
 | First CI run on `main` done (lint, test, build, push, tag bump on the PR branch) | 15:37:17 | 3 min 14 s |
 | *Waiting on people: GHCR package made public, GitOps PR reviewed* | | *20 min 13 s* |
-| forge-gitops PR merged | 15:57:30 | |
-| Argo CD synced, database up, pod `Ready`, `https://product.dev.forge.localtest.me/healthz` 200 | 15:59:22 | 1 min 52 s |
+| gitops PR merged | 15:57:30 | |
+| Argo CD synced, database up, pod `Ready`, `https://product.dev.anchor.localtest.me/healthz` 200 | 15:59:22 | 1 min 52 s |
 
 Automated time is 5 min 6 s; the rest was people. The review of the GitOps PR is a gate on
 purpose. Making the GHCR package public by hand is not: GitHub creates org packages private and
@@ -40,7 +40,7 @@ application Degraded.
 
 | Step | Time (UTC) | Duration |
 |---|---|---|
-| Template submitted, repo `dev-forge-tiger/inventory-api` created | 10:52:44 | |
+| Template submitted, repo `anchor-lane/inventory-api` created | 10:52:44 | |
 | First CI run on `main` done (lint, test, Trivy gate, push, SBOM, Cosign signature, tag bump) | 10:55:32 | 2 min 48 s |
 | *Waiting on a person: GitOps PR merged* | 10:56:43 | *1 min 11 s* |
 | Argo CD synced, database up, Alembic migration, pod `Ready`, HTTPS `/healthz` 200 | 10:59:07 | 2 min 24 s |
@@ -50,10 +50,10 @@ the `ghcr-pull` secret (ADR 0011) lets the cluster pull private images.
 
 ### 2026-12-20, `product` promotion to prod and automatic rollback (ADR 0012)
 
-**Promotion.** `promote` in `products-api` opened forge-gitops PR #5 for `64bda68` (signature
+**Promotion.** `promote` in `products-api` opened gitops PR #5 for `64bda68` (signature
 verified). After it was merged by hand, Argo CD deployed `product-prod` in `platform-prod`:
-chart and image pinned to the same commit, Kyverno `forge-verify-images-prod` (Deny) admitted
-the signed image, `https://product.prod.forge.localtest.me/healthz` 200.
+chart and image pinned to the same commit, Kyverno `anchor-verify-images-prod` (Deny) admitted
+the signed image, `https://product.prod.anchor.localtest.me/healthz` 200.
 
 **Rollback.** products-api PR #3 failed every request that came through the ingress
 (`X-Forwarded-For` set). Tests and kubelet probes call the pod directly, so CI passed and the
@@ -95,7 +95,7 @@ of PR #10 and the hardening of items 2–4 (brute-force protection, Argo CD loca
 Wall clock from first `cloud-up` to all apps healthy: 43 min 23 s, including the failed attempt.
 The first attempt's Terraform apply finished before the failure, so the second run's bootstrap
 (21 min 10 s) is the rerun cost. Checked live before teardown: brute-force protection on in the
-`forge` realm; the Argo CD local `admin` login returns 401; the ingress only accepts the
+`anchor` realm; the Argo CD local `admin` login returns 401; the ingress only accepts the
 operator's address; portal, Argo CD, Keycloak and Grafana answer over HTTPS. After teardown no
 Anchorlane resource was left in us-east-1, apart from the Terraform state bucket.
 
@@ -121,5 +121,5 @@ Keycloak. After `cloud-down` no cluster, load balancer, volume, Elastic IP, NAT 
 ECR repository or secret was left; only the Terraform state bucket remains.
 
 The run found one bug, fixed on the way: the demo user's email was `demo@<domain>` while the
-portal's catalog has `demo@forge.localtest.me`, so portal sign-in failed on any other domain.
+portal's catalog has `demo@anchor.localtest.me`, so portal sign-in failed on any other domain.
 Building the portal image while EKS is being created would save about 8 minutes.

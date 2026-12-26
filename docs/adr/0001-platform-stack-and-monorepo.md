@@ -4,7 +4,7 @@
 - **Date:** 2026-12-16
 
 ## Context
-Forge needs a portal, templates, CI, delivery, identity and observability that one person can
+Anchorlane needs a portal, templates, CI, delivery, identity and observability that one person can
 build in about six weeks, run on a laptop, and show to reviewers in one place.
 
 ## Decision
@@ -21,6 +21,6 @@ public monorepo; generated services live in their own repos.
 
 ## Consequences
 - The in-repo `gitops/` folder doubles as the GitOps repo; Argo CD watches a path in this repo.
-  (Amended by [ADR 0007](0007-service-delivery-gitops-repo.md): service GitOps moved to `dev-forge-tiger/forge-gitops`.)
+  (Amended by [ADR 0007](0007-service-delivery-gitops-repo.md): service GitOps moved to `anchor-lane/gitops`.)
   Splitting it out later is a follow-up ADR.
 - Single portal replica; no HA.

@@ -15,16 +15,16 @@ login. Several choices had real alternatives.
    enable guest sign-in in the cluster.
 3. **One database, a schema per plugin** (`pluginDivisionMode: schema`): the CloudNativePG owner
    role cannot create databases, and granting CREATEDB is broader than needed.
-4. **Local image** `localhost/forge-portal:dev`, built by `make portal-image` and loaded into kind
+4. **Local image** `localhost/anchor-portal:dev`, built by `make portal-image` and loaded into kind
    (`pullPolicy: Never`). Publishing to GHCR with SHA tags comes with the CI work.
 5. **Trust via the local CA ConfigMap**: Node (`NODE_EXTRA_CA_CERTS`), Grafana
    (`tls_client_ca`), Argo CD (`oidc.config.rootCA`). Pods reach Keycloak at its public hostname
    through the CoreDNS rewrite (ADR 0002).
 6. **Group `platform` = admin** in Argo CD and Grafana through a `groups` claim; others read-only.
 7. **GitHub App owned by a GitHub organization.** Installation tokens cannot create repositories
-   in a personal account, and templates must create repos from week 3. The Forge repo itself
+   in a personal account, and templates must create repos from week 3. The Anchorlane repo itself
    stays in a personal account; the App, discovery and generated service repos use the org
-   (`dev-forge-tiger`). Credentials stay out of git and the image: bootstrap puts the file the
+   (`anchor-lane`). Credentials stay out of git and the image: bootstrap puts the file the
    CLI writes into a Secret, and the portal loads `app-config.github.yaml` only when it is mounted.
 
 ## Alternatives considered

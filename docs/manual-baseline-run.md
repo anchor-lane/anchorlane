@@ -21,7 +21,7 @@ Each step's **Started** time is the **Done at** time of the step before it. Step
 | #   | Step                                                                  | Started (UTC) | Done at (UTC) | Notes                                    |
 | --- | --------------------------------------------------------------------- | ------------- | ------------- | ---------------------------------------- |
 | 0   | Start the clock                                                       |               | 03:30:11      |                                          |
-| 1   | Create `dev-forge-tiger/baseline-api` (public), protect `main`        | 03:30:11      | 03:31:10      |                                          |
+| 1   | Create `anchor-lane/baseline-api` (public), protect `main`        | 03:30:11      | 03:31:10      |                                          |
 | 2   | Copy the code from `products-api`; rename the service everywhere      | 03:31:48      | 03:34:03      |                                          |
 | 3   | Check the `Dockerfile` and `.dockerignore`                            | 03:36:08      | 03:36:21      |                                          |
 | 4   | Database schema and first migration                                   | 03:36:21      | 03:43:13      |                                          |
@@ -32,7 +32,7 @@ Each step's **Started** time is the **Done at** time of the step before it. Step
 | 9   | `docs/index.md`, `mkdocs.yml`, `README.md`                            | 03:53:59      | 03:55:38      |                                          |
 | 10  | Commit, push, CI green on `main`                                      | 03:54:38      | 04:34:02      | 4204ecffe0ee42c973c8653cf1f830978e887805 |
 | 11  | Keycloak client `baseline-api` and roles, granted to `team-orders`    | 05:19:48      | 05:24:29      |                                          |
-| 12  | forge-gitops: `dev/baseline-api/` files, pull request, merge          | 05:24:29      | 05:34:34      |                                          |
+| 12  | gitops: `dev/baseline-api/` files, pull request, merge          | 05:24:29      | 05:34:34      |                                          |
 | 13  | Argo CD synced and healthy; `/healthz` returns 200                    | 05:34:34      | 05:40:50      |                                          |
 | 14  | Grafana RED dashboard in folder `Services`                            | 05:40:50      | 05:43:43      |                                          |
 | 15  | Catalog registration; TechDocs page builds                            | 05:46:49      | 05:48:03      |                                          |
@@ -46,7 +46,7 @@ Set up once:
 
 ```bash
 mkdir -p ~/baseline-work && cd ~/baseline-work
-export ORG=dev-forge-tiger SVC=baseline-api
+export ORG=anchor-lane SVC=baseline-api
 gh config set git_protocol ssh   # clones and pushes use your SSH key, not a password
 ```
 
@@ -128,7 +128,7 @@ helm lint charts/baseline-api
 helm template baseline-api charts/baseline-api | kubeconform -strict -summary
 ```
 
-Check that `values.yaml` has the host `baseline-api.dev.forge.localtest.me` and the image `ghcr.io/dev-forge-tiger/baseline-api`.
+Check that `values.yaml` has the host `baseline-api.dev.anchor.localtest.me` and the image `ghcr.io/anchor-lane/baseline-api`.
 
 ### Step 7: CI and promote workflows
 
@@ -201,27 +201,27 @@ gh api -X POST "repos/$ORG/$SVC/rulesets" --input ruleset.json --jq .id
 
 ### Step 11: Keycloak client and roles (by hand in the admin console)
 
-Open `https://keycloak.forge.localtest.me` and sign in as the admin. Find the admin secret in the `keycloak` namespace with `kubectl -n keycloak get secrets` and copy the value into the browser. Do not write it to a file or paste it into the terminal.
+Open `https://keycloak.anchor.localtest.me` and sign in as the admin. Find the admin secret in the `keycloak` namespace with `kubectl -n keycloak get secrets` and copy the value into the browser. Do not write it to a file or paste it into the terminal.
 
-1. Realm `forge` &gt; Clients &gt; Create client. Client ID `baseline-api`.
+1. Realm `anchor` &gt; Clients &gt; Create client. Client ID `baseline-api`.
 2. Compare the client's settings with the `product` client, and match them (client authentication, PKCE, audience mapper).
-3. Valid redirect URIs: `https://baseline-api.dev.forge.localtest.me/*`.
+3. Valid redirect URIs: `https://baseline-api.dev.anchor.localtest.me/*`.
 4. Client &gt; Roles: create `baseline-api:read` and `baseline-api:write`.
 5. Groups &gt; `team-orders` &gt; Role mapping: assign both roles.
 
-### Step 12: forge-gitops entry and pull request
+### Step 12: gitops entry and pull request
 
 ```bash
 cd ~/baseline-work
-git clone git@github.com:$ORG/forge-gitops.git
-cd forge-gitops
+git clone git@github.com:$ORG/gitops.git
+cd gitops
 git switch -c add-baseline-api
 mkdir -p dev/baseline-api
 
 cat > dev/baseline-api/config.yaml <<'EOF'
 name: baseline-api
 team: team-orders
-repoURL: https://github.com/dev-forge-tiger/baseline-api.git
+repoURL: https://github.com/anchor-lane/baseline-api.git
 chartPath: charts/baseline-api
 targetRevision: main
 EOF
@@ -229,12 +229,12 @@ EOF
 TAG=$(git -C ~/baseline-work/baseline-api rev-parse HEAD)
 cat > dev/baseline-api/values.yaml <<EOF
 image:
-  repository: ghcr.io/dev-forge-tiger/baseline-api
+  repository: ghcr.io/anchor-lane/baseline-api
   tag: $TAG
 ingress:
-  host: baseline-api.dev.forge.localtest.me
+  host: baseline-api.dev.anchor.localtest.me
 oidc:
-  issuerUrl: https://keycloak.forge.localtest.me/realms/forge
+  issuerUrl: https://keycloak.anchor.localtest.me/realms/anchor
   audience: baseline-api
 database:
   enabled: true
@@ -261,7 +261,7 @@ kubectl -n argocd get application baseline-api-dev -w
 Wait for `Synced Healthy`, then stop with Ctrl-C. Check the health endpoint:
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' --max-time 10 --cacert ~/.local/share/forge/ca/ca.crt https://baseline-api.dev.forge.localtest.me/healthz
+curl -s -o /dev/null -w '%{http_code}\n' --max-time 10 --cacert ~/.local/share/anchor/ca/ca.crt https://baseline-api.dev.anchor.localtest.me/healthz
 ```
 
 Expect `200`.
@@ -271,19 +271,19 @@ Expect `200`.
 Build the dashboard JSON from the platform's template:
 
 ```bash
-cd "$HOME/Development/Forge Developer Portal"
-sed -e 's/__FORGE_NAMESPACE__/team-orders-dev/g' \
-    -e 's/__FORGE_SERVICE__/baseline-api/g' \
-    -e 's/__FORGE_TITLE__/baseline-api (RED)/g' \
+cd "$HOME/Development/Anchorlane Developer Portal"
+sed -e 's/__ANCHOR_NAMESPACE__/team-orders-dev/g' \
+    -e 's/__ANCHOR_SERVICE__/baseline-api/g' \
+    -e 's/__ANCHOR_TITLE__/baseline-api (RED)/g' \
     observability/dashboards/red-service.json > ~/baseline-work/baseline-api-red.json
-grep -c "__FORGE_" ~/baseline-work/baseline-api-red.json || true
+grep -c "__ANCHOR_" ~/baseline-work/baseline-api-red.json || true
 ```
 
 The `grep -c` should print `0`. In Grafana, go to Dashboards &gt; New &gt; Import, upload `~/baseline-work/baseline-api-red.json`, and select the folder `Services`. Send a few requests to the service (`curl` the healthz URL five times) and check that the panels show data.
 
 ### Step 15: catalog registration and TechDocs
 
-In the portal (`https://portal.forge.localtest.me`): Create &gt; Register existing component, enter `https://github.com/dev-forge-tiger/baseline-api/blob/main/catalog-info.yaml`, Analyze, then Import. Open the entity and check that the Docs tab shows the TechDocs page.
+In the portal (`https://portal.anchor.localtest.me`): Create &gt; Register existing component, enter `https://github.com/anchor-lane/baseline-api/blob/main/catalog-info.yaml`, Analyze, then Import. Open the entity and check that the Docs tab shows the TechDocs page.
 
 ### Step 16: stop the clock
 
@@ -316,22 +316,22 @@ Run these before step 16. Each one should print the expected value.
 
 ```bash
 # 1. Repo is public (expect: PUBLIC)
-gh repo view dev-forge-tiger/baseline-api --json visibility --jq .visibility
+gh repo view anchor-lane/baseline-api --json visibility --jq .visibility
 
 # 2. main requires a pull request (expect: true)
-gh api repos/dev-forge-tiger/baseline-api/rules/branches/main --jq 'any(.[]; .type == "pull_request")'
+gh api repos/anchor-lane/baseline-api/rules/branches/main --jq 'any(.[]; .type == "pull_request")'
 
 # 3. Latest CI run on main passed (expect: completed success)
-gh run list -R dev-forge-tiger/baseline-api --branch main --workflow ci.yml --limit 1 --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"'
+gh run list -R anchor-lane/baseline-api --branch main --workflow ci.yml --limit 1 --json status,conclusion --jq '.[0] | "\(.status) \(.conclusion)"'
 
-# 4. Values file is on forge-gitops main (expect: no error; the pull request is merged)
-gh api repos/dev-forge-tiger/forge-gitops/contents/dev/baseline-api/values.yaml >/dev/null && echo found
+# 4. Values file is on gitops main (expect: no error; the pull request is merged)
+gh api repos/anchor-lane/gitops/contents/dev/baseline-api/values.yaml >/dev/null && echo found
 
 # 5. Argo CD app is Synced and Healthy (expect: Synced Healthy)
 kubectl -n argocd get application baseline-api-dev -o jsonpath='{.status.sync.status} {.status.health.status}'; echo
 
 # 6. Health endpoint (expect: 200)
-curl -s -o /dev/null -w '%{http_code}\n' --max-time 10 --cacert ~/.local/share/forge/ca/ca.crt https://baseline-api.dev.forge.localtest.me/healthz
+curl -s -o /dev/null -w '%{http_code}\n' --max-time 10 --cacert ~/.local/share/anchor/ca/ca.crt https://baseline-api.dev.anchor.localtest.me/healthz
 ```
 
 Confirm these in the browser. The commands above do not check them:

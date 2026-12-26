@@ -86,6 +86,6 @@ Routing (the main session follows this):
 
 - `/local-platform`: bring up, debug and tear down the kind-based platform
 - `/new-golden-path-template`: add or change a template with the full "every template includes" checklist
-- `/new-scaffolder-action`: add a `anchor:*` scaffolder action with tests and dry-run
+- `/new-scaffolder-action`: add an `anchor:*` scaffolder action with tests and dry-run
 - `/new-adr`: record an architecture decision
 - `/milestone-check`: verify the current roadmap milestone's "done when" criteria
