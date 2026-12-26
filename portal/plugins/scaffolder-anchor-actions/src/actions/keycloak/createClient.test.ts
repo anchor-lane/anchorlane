@@ -271,6 +271,22 @@ describe('anchor:keycloak:create-client', () => {
     expect(kc.state.mappings.get('g-orders/existing-uuid')).toHaveLength(2);
   });
 
+  it('warns about an existing client with full scope, and leaves it on', async () => {
+    kc.state.clients.push({
+      id: 'existing-uuid',
+      clientId: 'orders-api',
+      fullScopeAllowed: true,
+    });
+
+    const { ctx, logger } = mockContext(input);
+    await action().handler(ctx);
+
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('"Full scope allowed" on'),
+    );
+    expect(kc.state.clients[0].fullScopeAllowed).toBe(true);
+  });
+
   describe('redirectPaths', () => {
     const spa = {
       ...input,
