@@ -120,7 +120,8 @@ Each action supports dry-run, and those that create something are idempotent:
 - `anchor:keycloak:create-client`: creates the OIDC client and the roles `<name>:read` and
   `<name>:write`, grants them to the owning team's group, and returns the client ID and issuer.
 - `anchor:grafana:create-dashboard`: renders the RED dashboard for the service and creates it in
-  the `Services` folder.
+  the `Services` folder. Grafana's home page, **Services and apps**, lists everything without this
+  step ([ADR 0027](../adr/0027-dashboards-in-git.md)).
 - `anchor:gitops:add-app`: writes `dev/<name>/config.yaml` and `values.yaml` in gitops and
   opens the pull request; the ApplicationSet turns the folder into an Argo CD Application.
 

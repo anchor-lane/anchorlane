@@ -191,6 +191,22 @@ helm template portal "$ROOT/infra/platform/portal" -n portal > "$OUT/portal.yaml
 helm template aws "$ROOT/infra/platform/aws" > "$OUT/aws-platform.yaml"
 "${KUBECONFORM[@]}" "$OUT/keycloak.yaml" "$OUT/portal.yaml" "$ROOT/infra/platform/cert-manager"
 
+echo "==> Grafana dashboards (observability/)"
+kubectl kustomize "$ROOT/observability" > "$OUT/dashboards.yaml"
+"${KUBECONFORM[@]}" "$OUT/dashboards.yaml"
+# The sidecar finds dashboards by label, and Grafana's home page is one of the files.
+python3 -I - "$OUT/dashboards.yaml" "$OUT/platform-apps.yaml" <<'PY'
+import json, sys, yaml
+cm = yaml.safe_load(open(sys.argv[1]))
+assert cm["metadata"]["labels"]["grafana_dashboard"] == "1" and cm["metadata"]["namespace"] == "monitoring", cm["metadata"]
+for name, text in cm["data"].items():
+    assert json.loads(text)["uid"] == name.removesuffix(".json"), f"{name}: the uid must be the file name"
+app = next(d for d in yaml.safe_load_all(open(sys.argv[2])) if d and d["kind"] == "Application" and d["metadata"]["name"] == "kube-prometheus-stack")
+home = app["spec"]["source"]["helm"]["valuesObject"]["grafana"]["grafana.ini"]["dashboards"]["default_home_dashboard_path"]
+assert home.rsplit("/", 1)[1] in cm["data"], f"home dashboard {home} is not in observability/"
+print("  dashboards: label, uids and Grafana home page agree")
+PY
+
 echo "==> render upstream charts with their Application values"
 python3 -I - "$OUT" "$OUT/platform-apps.yaml" "$OUT/platform-apps-aws.yaml" <<'EOF' > "$OUT/charts.tsv"
 import sys, yaml, json, os

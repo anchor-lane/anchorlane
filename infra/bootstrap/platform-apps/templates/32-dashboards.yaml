@@ -1,0 +1,15 @@
+# Wave 2: Grafana dashboards kept in Git (ADR 0027). Grafana's sidecar loads every ConfigMap
+# labelled grafana_dashboard=1.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+{{ include "anchor.meta" (list "dashboards" "2") }}
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision }}
+    path: observability
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

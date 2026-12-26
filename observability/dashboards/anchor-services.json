@@ -1,0 +1,843 @@
+{
+  "uid": "anchor-services",
+  "title": "Services and apps",
+  "description": "Every service and app that Anchorlane runs, found automatically. Kept in Git: observability/dashboards/anchor-services.json.",
+  "tags": [
+    "anchor"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "30s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "timezone": "",
+  "templating": {
+    "list": [
+      {
+        "name": "namespace",
+        "label": "Namespace",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\".+-(dev|prod)\"}, namespace)",
+          "refId": "namespace"
+        },
+        "definition": "label_values(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\".+-(dev|prod)\"}, namespace)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      },
+      {
+        "name": "app",
+        "label": "Name",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "prometheus"
+        },
+        "query": {
+          "query": "label_values(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\"}, owner_name)",
+          "refId": "app"
+        },
+        "definition": "label_values(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\"}, owner_name)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "current": {
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "links": [],
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Services and apps",
+      "description": "Everything deployed as a Rollout in a dev or prod namespace.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")))",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Not running",
+      "description": "Services with no ready pod.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "count((sum by (namespace, app) (label_replace(kube_pod_status_ready{condition=\"true\", namespace=~\"$namespace\"}, \"app\", \"$1\", \"pod\", \"(.+)-[a-z0-9]+-[a-z0-9]{5}\")) and on (namespace, app) group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\"))) == 0) or vector(0)",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Requests",
+      "description": "Requests through the ingress, averaged over 5 minutes. Health checks do not count.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum((sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) or 0 * group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\"))))",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "blue",
+                "value": null
+              }
+            ]
+          },
+          "noValue": "0",
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Failed requests",
+      "description": "Share of requests answered with a 5xx error, over 5 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (sum(sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\", code=~\"5..\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\"))) or vector(0)) / (sum((sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) or 0 * group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")))) > 0)",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 5
+              }
+            ]
+          },
+          "noValue": "0",
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "All services and apps",
+      "description": "One row for each service and environment, found automatically. Click a name to show only that service.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (namespace, app) (label_replace(kube_pod_status_ready{condition=\"true\", namespace=~\"$namespace\"}, \"app\", \"$1\", \"pod\", \"(.+)-[a-z0-9]+-[a-z0-9]{5}\")) and on (namespace, app) group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\"))",
+          "refId": "A",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) or 0 * group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")))",
+          "refId": "B",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\", code=~\"5..\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) or 0 * sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\"))) / (sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) > 0)",
+          "refId": "C",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (namespace, app) ((histogram_quantile(0.95, sum by (namespace, app, le) (label_replace(rate(http_request_duration_seconds_bucket{namespace=~\"$namespace\", job=~\"$app\", route!~\"/healthz|/readyz|/metrics\"}[5m]), \"app\", \"$1\", \"job\", \"(.+)\")))) >= 0) or max by (namespace, app) ((histogram_quantile(0.95, sum by (key, le) (label_replace(rate(traefik_service_request_duration_seconds_bucket{exported_service=~\".+@kubernetes.*\"}[5m]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\"))) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) >= 0) unless on (namespace, app) label_replace(http_request_duration_seconds_count{namespace=~\"$namespace\", job=~\"$app\"}, \"app\", \"$1\", \"job\", \"(.+)\")",
+          "refId": "D",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (namespace, app) (label_replace(container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", container!=\"POD\"}, \"app\", \"$1\", \"pod\", \"(.+)-[a-z0-9]+-[a-z0-9]{5}\")) and on (namespace, app) group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\"))",
+          "refId": "E",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (namespace, app) (label_replace(increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\"}[24h]), \"app\", \"$1\", \"pod\", \"(.+)-[a-z0-9]+-[a-z0-9]{5}\")) and on (namespace, app) group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\"))",
+          "refId": "F",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "align": "auto",
+            "filterable": false,
+            "minWidth": 100
+          },
+          "noValue": "-"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Name"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Show only this service",
+                    "url": "/d/anchor-services?${__url_time_range}&var-namespace=${__data.fields.Namespace}&var-app=${__data.fields.Name}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Ready pods"
+            },
+            "properties": [
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "red",
+                      "value": null
+                    },
+                    {
+                      "color": "green",
+                      "value": 1
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "reqps"
+              },
+              {
+                "id": "decimals",
+                "value": 2
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Failed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percent"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "green",
+                      "value": null
+                    },
+                    {
+                      "color": "orange",
+                      "value": 1
+                    },
+                    {
+                      "color": "red",
+                      "value": 5
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Latency (p95)"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Restarts (24 h)"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "merge",
+          "options": {}
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "app": 0,
+              "namespace": 1,
+              "Value #A": 2,
+              "Value #B": 3,
+              "Value #C": 4,
+              "Value #D": 5,
+              "Value #E": 6,
+              "Value #F": 7
+            },
+            "renameByName": {
+              "app": "Name",
+              "namespace": "Namespace",
+              "Value #A": "Ready pods",
+              "Value #B": "Requests",
+              "Value #C": "Failed",
+              "Value #D": "Latency (p95)",
+              "Value #E": "Memory",
+              "Value #F": "Restarts (24 h)"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "Name",
+            "desc": false
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Requests",
+      "description": "Requests per second through the ingress.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "(sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[$__rate_interval]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) or 0 * group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")))",
+          "refId": "A",
+          "legendFormat": "{{app}} ({{namespace}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Failed requests",
+      "description": "Share of requests answered with a 5xx error. No line means no traffic.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "100 * (sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\", code=~\"5..\"}[$__rate_interval]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) or 0 * sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[$__rate_interval]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\"))) / (sum by (namespace, app) (sum by (key) (label_replace(rate(traefik_service_requests_total{exported_service=~\".+@kubernetes.*\"}[$__rate_interval]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\")) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) > 0)",
+          "refId": "A",
+          "legendFormat": "{{app}} ({{namespace}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Latency (p95)",
+      "description": "95% of requests are faster than this. From the service's own metrics, or from the ingress for apps that have none.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "max by (namespace, app) ((histogram_quantile(0.95, sum by (namespace, app, le) (label_replace(rate(http_request_duration_seconds_bucket{namespace=~\"$namespace\", job=~\"$app\", route!~\"/healthz|/readyz|/metrics\"}[$__rate_interval]), \"app\", \"$1\", \"job\", \"(.+)\")))) >= 0) or max by (namespace, app) ((histogram_quantile(0.95, sum by (key, le) (label_replace(rate(traefik_service_request_duration_seconds_bucket{exported_service=~\".+@kubernetes.*\"}[$__rate_interval]), \"key\", \"$1\", \"exported_service\", \"(.+)-(?:http|[0-9]+)@kubernetes.*\"))) * on (key) group_left (namespace, app) label_join(group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\")), \"key\", \"-\", \"namespace\", \"app\")) >= 0) unless on (namespace, app) label_replace(http_request_duration_seconds_count{namespace=~\"$namespace\", job=~\"$app\"}, \"app\", \"$1\", \"job\", \"(.+)\")",
+          "refId": "A",
+          "legendFormat": "{{app}} ({{namespace}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Memory",
+      "description": "Memory used by the pods, databases excluded.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (namespace, app) (label_replace(container_memory_working_set_bytes{namespace=~\"$namespace\", container!=\"\", container!=\"POD\"}, \"app\", \"$1\", \"pod\", \"(.+)-[a-z0-9]+-[a-z0-9]{5}\")) and on (namespace, app) group by (namespace, app) (label_replace(kube_replicaset_owner{owner_kind=\"Rollout\", namespace=~\"$namespace\", owner_name=~\"$app\"}, \"app\", \"$1\", \"owner_name\", \"(.+)\"))",
+          "refId": "A",
+          "legendFormat": "{{app}} ({{namespace}})"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "logs",
+      "title": "Logs",
+      "description": "The latest log lines of the selected services.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{namespace=~\"$namespace\", app=~\"$app\"}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
+    }
+  ]
+}
