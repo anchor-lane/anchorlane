@@ -1,0 +1,34 @@
+# Wave 3: health probes from outside the app (ADR 0029). charts/anchor-app creates one Probe per
+# app; Prometheus asks this exporter to call the app's health path. The name is fixed in the chart
+# (app.prober). It requests any URL it is given, so only the monitoring namespace may reach it.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+{{ include "anchor.meta" (list "blackbox-exporter" "3") }}
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: prometheus-blackbox-exporter
+    targetRevision: {{ .Values.versions.blackboxExporter }}
+    helm:
+      valuesObject:
+        fullnameOverride: prometheus-blackbox-exporter
+        networkPolicy:
+          enabled: true
+          allowMonitoringNamespace: true
+        config:
+          modules:
+            http_2xx:
+              prober: http
+              timeout: 5s
+              http:
+                preferred_ip_protocol: ip4
+                # A redirect could send the probe to another host, and a health path has no need of one.
+                follow_redirects: false
+        resources:
+          requests: { cpu: 5m, memory: 24Mi }
+          limits: { memory: 64Mi }
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

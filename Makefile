@@ -66,6 +66,9 @@ down: ## Delete the kind cluster
 	kind delete cluster --name '$(CLUSTER_NAME)'
 
 .PHONY: cloud-test cloud-plan cloud-up cloud-down cloud-status
+alerts-test: ## Unit-test the Prometheus alert rules (runs promtool in a container)
+	@scripts/test-alerts.sh
+
 cloud-test: ## AWS: check the Terraform code with a fake AWS provider (no account, no cost)
 	@terraform -chdir=infra/terraform init -backend=false -input=false >/dev/null
 	@terraform -chdir=infra/terraform test

@@ -1,0 +1,88 @@
+# Alerts for Bring Your Own apps (docs/byo/design.md section 7, ADR 0029). They need nothing from
+# the app: request metrics come from Traefik, health from the blackbox probe, the rest from
+# Kubernetes. One set covers every byo-<team>-<env> namespace. Alerts show in Grafana; nothing
+# sends messages. Tests: byo-apps.test.yaml (`make alerts-test`).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: anchor-byo-apps
+spec:
+  groups:
+    - name: anchor-byo-apps.rules
+      interval: 30s
+      rules:
+        # Traefik joins namespace and app with "-", and both may contain one. So the pair is looked up
+        # among the Rollouts that exist instead of being guessed from the name.
+        - record: anchor:byo_app:info
+          expr: |
+            group by (namespace, app, key) (
+              label_join(
+                label_replace(kube_replicaset_owner{owner_kind="Rollout", namespace=~"byo-.+-(dev|prod)"}, "app", "$1", "owner_name", "(.+)"),
+                "key", "-", "namespace", "app"
+              )
+            )
+        - record: anchor:byo_app:requests:rate5m
+          expr: |
+            sum by (key, code) (
+              label_replace(rate(traefik_service_requests_total{exported_service=~"byo-.+@kubernetescrd"}[5m]), "key", "$1", "exported_service", "(.+)-[0-9a-f]{20}@kubernetescrd")
+            )
+            * on (key) group_left (namespace, app) anchor:byo_app:info
+        - record: anchor:byo_app:latency_seconds:p95_5m
+          expr: |
+            histogram_quantile(0.95, sum by (key, le) (
+              label_replace(rate(traefik_service_request_duration_seconds_bucket{exported_service=~"byo-.+@kubernetescrd"}[5m]), "key", "$1", "exported_service", "(.+)-[0-9a-f]{20}@kubernetescrd")
+            ))
+            * on (key) group_left (namespace, app) anchor:byo_app:info
+    - name: anchor-byo-apps.alerts
+      rules:
+        - alert: ByoAppDown
+          expr: min by (namespace, app) (probe_success{job=~"probe/byo-.+"}) == 0
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.app }} fails its health check in {{ $labels.namespace }}"
+            description: The health path has not answered with a 2xx status for 2 minutes.
+        - alert: ByoAppNotStarting
+          expr: |
+            max by (namespace, app, reason) (
+              label_replace(
+                kube_pod_container_status_waiting_reason{namespace=~"byo-.+-(dev|prod)", reason=~"ErrImagePull|ImagePullBackOff|InvalidImageName|CreateContainerConfigError|CreateContainerError"},
+                "app", "$1", "pod", "(.+)-[a-z0-9]+-[a-z0-9]{5}"
+              )
+            ) == 1
+          for: 3m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.app }} cannot start in {{ $labels.namespace }}: {{ $labels.reason }}"
+            description: Check the image name, its version and the registry login, or a missing Secret.
+        - alert: ByoAppRestarting
+          expr: |
+            sum by (namespace, app) (
+              label_replace(
+                increase(kube_pod_container_status_restarts_total{namespace=~"byo-.+-(dev|prod)"}[15m]),
+                "app", "$1", "pod", "(.+)-[a-z0-9]+-[a-z0-9]{5}"
+              )
+            ) > 2.5
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.app }} keeps restarting in {{ $labels.namespace }}"
+            description: Its containers restarted 3 times or more in 15 minutes.
+        - alert: ByoAppErrors
+          expr: |
+            sum by (namespace, app) (anchor:byo_app:requests:rate5m{code=~"5.."})
+            / (sum by (namespace, app) (anchor:byo_app:requests:rate5m) > 0.05)
+            > 0.05
+          for: 5m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.app }} fails {{ $value | humanizePercentage }} of requests in {{ $labels.namespace }}"
+            description: More than 5% of requests got a 5xx answer for 5 minutes.
+        - alert: ByoAppSlow
+          expr: |
+            max by (namespace, app) (anchor:byo_app:latency_seconds:p95_5m) > 1
+            and on (namespace, app) sum by (namespace, app) (anchor:byo_app:requests:rate5m) > 0.05
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "{{ $labels.app }} is slow in {{ $labels.namespace }}"
+            description: "5% of requests take longer than {{ $value | humanizeDuration }}, for 10 minutes."
