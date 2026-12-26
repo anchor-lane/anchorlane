@@ -1,0 +1,162 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: byo-app
+  title: Bring your own app
+  description: >-
+    Run an app that your team already has, from its ready-made image. Its code does not change.
+    Anchorlane adds HTTPS, a health check, metrics, logs, alerts and a page in the catalog.
+  tags: [bring-your-own, image]
+spec:
+  owner: group:platform
+  type: service
+
+  parameters:
+    - title: App
+      required: [name, description, owner]
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Lowercase letters, digits and single dashes. Part of the address of the app.
+          pattern: '^(?!.*--)[a-z][a-z0-9-]{1,38}[a-z0-9]$'
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: One sentence on what the app does.
+          maxLength: 200
+        owner:
+          title: Team
+          type: string
+          description: Your team. The platform team must have set it up for its own apps.
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: [Group]
+        system:
+          title: System
+          type: string
+          description: The system the app belongs to, if there is one.
+          ui:field: EntityPicker
+          ui:options:
+            catalogFilter:
+              kind: System
+              metadata.namespace: default
+            defaultKind: System
+        sourceUrl:
+          title: Source repository
+          type: string
+          description: Shown as a link in the catalog. Anchorlane does not read it.
+          pattern: '^https://[^@\s]+$'
+    - title: Access and image
+      required: [gitops, image]
+      properties:
+        gitops:
+          title: GitOps repository
+          type: string
+          ui:field: ByoGitopsAccess
+        image:
+          title: Image
+          type: object
+          ui:field: ByoImage
+    - title: Runtime
+      required: [port, healthPath]
+      properties:
+        port:
+          title: Port
+          type: integer
+          description: The port the app listens on. Anchorlane also sets it as PORT.
+          default: 3000
+          minimum: 1024
+          maximum: 65535
+        healthPath:
+          title: Health path
+          type: string
+          description: Answers with status 200 while the app is alive, without a login.
+          default: /health
+          pattern: '^/\S*$'
+        readinessPath:
+          title: Readiness path
+          type: string
+          description: Answers with status 200 when the app can take requests. Empty means the health path.
+          pattern: '^/\S*$'
+        metricsPath:
+          title: Metrics path
+          type: string
+          description: Only if the app has Prometheus metrics of its own.
+          pattern: '^/\S*$'
+    - title: Settings
+      properties:
+        dev:
+          title: Settings for dev
+          type: object
+          description: Read in your browser. Secret settings are stored in the cluster and never written to Git.
+          ui:field: ByoEnv
+          ui:options:
+            env: dev
+        prod:
+          title: Settings for prod (optional)
+          type: object
+          description: Saved for later. The app is not deployed to prod yet.
+          ui:field: ByoEnv
+          ui:options:
+            env: prod
+
+  steps:
+    - id: check
+      name: Check that it can be added
+      action: anchor:byo:check-app
+      input:
+        app:
+          team: ${{ parameters.owner | parseEntityRef | pick('name') }}
+          name: ${{ parameters.name }}
+          description: ${{ parameters.description }}
+          system: "${{ (parameters.system | parseEntityRef | pick('name')) if parameters.system else '' }}"
+          sourceUrl: ${{ parameters.sourceUrl }}
+          image: ${{ parameters.image }}
+          port: ${{ parameters.port }}
+          healthPath: ${{ parameters.healthPath }}
+          readinessPath: ${{ parameters.readinessPath }}
+          metricsPath: ${{ parameters.metricsPath }}
+          dev: ${{ parameters.dev }}
+          prod: ${{ parameters.prod }}
+
+    - id: dashboard
+      name: Create the Grafana dashboard
+      action: anchor:grafana:create-dashboard
+      input:
+        name: ${{ parameters.name }}
+        namespace: ${{ steps.check.output.namespace }}
+        template: byo-app
+
+    - id: add
+      name: Propose it in your GitOps repository
+      action: anchor:byo:add-app
+      input:
+        app: ${{ steps.check.output.app }}
+
+    # Runs only when a step above failed. add-app removes its own branch.
+    - id: rollback
+      name: Undo the failed run
+      if: ${{ failure() }}
+      action: anchor:scaffolder:rollback
+      input:
+        passed: ${{ steps.check.output.passed }}
+        name: ${{ parameters.name }}
+        dashboard: true
+        dashboardUid: ${{ steps.dashboard.output.uid }}
+
+  output:
+    links:
+      - title: Pull request
+        if: ${{ steps.add.output.pullRequestUrl }}
+        url: ${{ steps.add.output.pullRequestUrl }}
+      - title: App (after the merge)
+        url: ${{ steps.add.output.appUrl }}
+      - title: Grafana dashboard
+        icon: dashboard
+        url: ${{ steps.dashboard.output.dashboardUrl }}
+    text:
+      - title: Next step
+        content: ${{ steps.add.output.nextStep }}
