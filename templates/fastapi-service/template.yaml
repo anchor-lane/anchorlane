@@ -56,6 +56,15 @@ spec:
             allowedOwners: [anchor-lane]
 
   steps:
+    - id: preflight
+      name: Check that it can be created
+      action: anchor:scaffolder:preflight
+      input:
+        name: ${{ parameters.name }}
+        repoUrl: ${{ parameters.repoUrl }}
+        team: ${{ parameters.owner | parseEntityRef | pick('name') }}
+        env: dev
+
     - id: fetch
       name: Generate the service
       action: fetch:template
@@ -81,6 +90,8 @@ spec:
       name: Create the GitHub repository
       action: publish:github
       input:
+        # Marks the repository as this run's, so that a rollback may delete it.
+        topics: ['task-${{ context.task.id }}']
         gitCommitMessage: 'feat: initial commit'  # Conventional Commits from the first commit (semantic-release)
         repoUrl: ${{ parameters.repoUrl }}
         description: ${{ parameters.description }}
@@ -123,6 +134,19 @@ spec:
       input:
         repoContentsUrl: ${{ steps.publish.output.repoContentsUrl }}
         catalogInfoPath: /catalog-info.yaml
+
+    # Runs only when a step above failed: removes what this run created.
+    - id: rollback
+      name: Undo the failed run
+      if: ${{ failure() }}
+      action: anchor:scaffolder:rollback
+      input:
+        passed: ${{ steps.preflight.output.passed }}
+        name: ${{ parameters.name }}
+        repoUrl: ${{ parameters.repoUrl }}
+        keycloak: true
+        env: dev
+        dashboard: true
 
   output:
     links:

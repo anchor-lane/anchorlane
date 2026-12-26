@@ -18,12 +18,15 @@ work to the `template-author` agent if you're running as the main session.
 ## 2. Steps (service templates)
 ```yaml
 steps:
+  - id: preflight        # anchor:scaffolder:preflight, always first -> output passed (ADR 0026)
   - id: fetch            # fetch:template, url: ./skeleton, values: name, owner, system, ...
-  - id: publish          # publish:github, protectDefaultBranch: true, defaultBranch: main
+  - id: publish          # publish:github, protectDefaultBranch: true, defaultBranch: main,
+                         #   topics: ['task-${{ context.task.id }}'] (needed for the rollback)
   - id: keycloak         # anchor:keycloak:create-client -> output clientId, issuerUrl
   - id: gitops           # anchor:gitops:add-app -> output pullRequestUrl
   - id: dashboard        # anchor:grafana:create-dashboard -> output dashboardUrl
   - id: register         # catalog:register, catalogInfoPath: /catalog-info.yaml
+  - id: rollback         # anchor:scaffolder:rollback, always last, if: ${{ failure() }}
 output:
   links: [repo, GitOps PR, Grafana dashboard, catalog entity]
 ```

@@ -180,6 +180,7 @@ describe('anchor:keycloak:create-client', () => {
       webOrigins: ['https://orders-api.dev.anchor.localtest.me'],
     });
     expect(kc.state.clients[0].attributes).toEqual({
+      'anchor.task-id': 'mock-task-id',
       'pkce.code.challenge.method': 'S256',
       'post.logout.redirect.uris': '+',
     });
@@ -217,6 +218,18 @@ describe('anchor:keycloak:create-client', () => {
       before,
     );
     expect(outputs().clientId).toBe('orders-api');
+  });
+
+  it('does not touch a client that another service creation made', async () => {
+    await action().handler(mockContext(input).ctx);
+    const before = JSON.stringify(kc.state.clients);
+
+    const { ctx } = mockContext({ ...input, team: 'platform' });
+    await expect(
+      action().handler({ ...ctx, task: { id: 'another-task' } }),
+    ).rejects.toThrow('belongs to another service creation');
+    expect(JSON.stringify(kc.state.clients)).toBe(before);
+    expect(kc.state.mappings.size).toBe(1);
   });
 
   it('completes an existing client without removing anything', async () => {
@@ -439,5 +452,7 @@ describe('anchor:keycloak:create-client', () => {
     await expect(action().handler(ctx)).rejects.toThrow(
       /Keycloak group "team-unknown" not found/,
     );
+    // Checked before anything is created.
+    expect(kc.state.clients).toHaveLength(0);
   });
 });

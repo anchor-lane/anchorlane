@@ -1,7 +1,7 @@
 /*
  * Live check of the Keycloak and Grafana actions against the local platform (opt-in).
  * Runs each action twice (the second run must change nothing), checks the result through the
- * same admin APIs, then removes what it created.
+ * same admin APIs, then removes what it created with the rollback action. GitHub is faked.
  *
  *   ANCHOR_LIVE=1 \
  *   KEYCLOAK_SCAFFOLDER_CLIENT_SECRET=... GRAFANA_SCAFFOLDER_TOKEN=... \
@@ -10,10 +10,13 @@
  *
  * scripts/check-anchor-actions.sh sets all of this from the cluster.
  */
+import { createServer, Server } from 'node:http';
+import { AddressInfo } from 'node:net';
 import { ConfigReader } from '@backstage/config';
 import { mockContext } from './__testUtils__';
 import { createKeycloakCreateClientAction } from './actions/keycloak/createClient';
 import { createGrafanaCreateDashboardAction } from './actions/grafana/createDashboard';
+import { createRollbackAction } from './actions/scaffolder/rollback';
 
 const live = process.env.ANCHOR_LIVE === '1';
 const domain = process.env.ANCHOR_DOMAIN ?? 'anchor.localtest.me';
@@ -142,6 +145,53 @@ const grafana = (path: string, init: RequestInit = {}) =>
         expect.arrayContaining(['anchor', name]),
       );
       expect(body.dashboard.panels.length).toBeGreaterThan(0);
+    });
+
+    it('anchor:scaffolder:rollback removes them for their own task only', async () => {
+      // GitHub answers 404 to everything: there is no repository to remove.
+      const github: Server = createServer((_, res) =>
+        res.writeHead(404, { 'content-type': 'application/json' }).end('{}'),
+      );
+      await new Promise<void>(done => github.listen(0, '127.0.0.1', done));
+      const { port } = github.address() as AddressInfo;
+      const action = createRollbackAction({
+        config: new ConfigReader({
+          integrations: {
+            github: [
+              {
+                host: 'github.com',
+                apiBaseUrl: `http://127.0.0.1:${port}`,
+                token: 'unused',
+              },
+            ],
+          },
+          anchor: {
+            ...config.get<object>('anchor'),
+            gitops: { repoUrl: 'github.com?owner=anchor-lane&repo=gitops' },
+          },
+        }),
+      });
+      const { ctx } = mockContext({
+        name,
+        passed: true,
+        repoUrl: `github.com?owner=anchor-lane&repo=${name}`,
+        keycloak: true,
+        dashboard: true,
+      });
+      const left = async () => ({
+        clients: (
+          (await (await kc(`/clients?clientId=${name}`)).json()) as unknown[]
+        ).length,
+        dashboard: (await grafana(`/api/dashboards/uid/${name}`)).status,
+      });
+      try {
+        await action.handler({ ...ctx, task: { id: 'another-task' } });
+        expect(await left()).toEqual({ clients: 1, dashboard: 200 });
+        await action.handler(ctx);
+        expect(await left()).toEqual({ clients: 0, dashboard: 404 });
+      } finally {
+        await new Promise(done => github.close(done));
+      }
     });
   },
 );

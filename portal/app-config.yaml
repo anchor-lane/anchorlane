@@ -94,6 +94,9 @@ auth:
 
 scaffolder:
   # see https://backstage.io/docs/features/software-templates/configuration for software template options
+  # Must stay off: with it, rolling back a failed run could remove a live service (ADR 0026).
+  taskRecovery:
+    enabled: false
 
 catalog:
   import:

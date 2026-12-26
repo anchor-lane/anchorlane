@@ -112,7 +112,11 @@ Every service template ships what the [service contract](service-contract.md) re
 - tests for health, metrics and a protected route.
 
 ### Custom scaffolder actions ([ADR 0008](../adr/0008-scaffolder-actions-credentials.md))
-Each action is idempotent and supports dry-run:
+Each action supports dry-run, and those that create something are idempotent:
+- `anchor:scaffolder:preflight`: the first step; checks that the repository name is free and the owner
+  has a Keycloak group, before anything is created.
+- `anchor:scaffolder:rollback`: the last step, only after a failure; removes what the run created
+  ([ADR 0026](../adr/0026-roll-back-failed-service-creation.md)).
 - `anchor:keycloak:create-client`: creates the OIDC client and the roles `<name>:read` and
   `<name>:write`, grants them to the owning team's group, and returns the client ID and issuer.
 - `anchor:grafana:create-dashboard`: renders the RED dashboard for the service and creates it in

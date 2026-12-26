@@ -65,6 +65,11 @@ techdocs:
     local:
       publishDirectory: /data/techdocs # writable volume; the root filesystem is read-only
 
+scaffolder:
+  # Must stay off: with it, rolling back a failed run could remove a live service (ADR 0026).
+  taskRecovery:
+    enabled: false
+
 permission:
   enabled: true
 

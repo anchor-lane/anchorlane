@@ -66,6 +66,7 @@ function fakeGithub() {
     { base: string; entries: { path: string; content: string }[] }
   >();
   const commitTrees = new Map<string, string>();
+  const history = new Map<string, { message: string; parent: string }>();
   const branchOfSha = (sha: string) =>
     [...state.branches.entries()].find(([, b]) => b.sha === sha)?.[1];
 
@@ -113,15 +114,29 @@ function fakeGithub() {
           { status: 422 },
         );
       }
-      const source = branchOfSha(body.sha);
+      const source = branchOfSha(history.get(body.sha)?.parent ?? body.sha);
+      const added = trees.get(commitTrees.get(body.sha) ?? '')?.entries ?? [];
       state.branches.set(name, {
         sha: body.sha,
-        files: new Map(source?.files),
+        files: new Map([
+          ...(source?.files ?? []),
+          ...added.map(e => [e.path, e.content] as const),
+        ]),
       });
       return HttpResponse.json(
         { ref: body.ref, object: { sha: body.sha } },
         { status: 201 },
       );
+    }
+    m = rest.match(/^\/compare\/main\.\.\.(.+)$/);
+    if (m && method === 'GET') {
+      const commits: { commit: { message: string } }[] = [];
+      let at = history.get(state.branches.get(m[1])?.sha ?? '');
+      while (at) {
+        commits.unshift({ commit: { message: at.message } });
+        at = history.get(at.parent);
+      }
+      return HttpResponse.json({ commits });
     }
     m = rest.match(/^\/git\/commits\/(.+)$/);
     if (m && method === 'GET') {
@@ -140,10 +155,12 @@ function fakeGithub() {
       const body = (await request.json()) as {
         tree: string;
         parents: string[];
+        message: string;
       };
       state.commits += 1;
       const sha = `commit-${state.commits}`;
       commitTrees.set(sha, body.tree);
+      history.set(sha, { message: body.message, parent: body.parents[0] });
       return HttpResponse.json({ sha }, { status: 201 });
     }
     m = rest.match(/^\/git\/refs\/heads\/(.+)$/);
@@ -290,6 +307,33 @@ describe('anchor:gitops:add-app', () => {
     expect(outputs().pullRequestUrl).toBe(
       'https://github.com/anchor-lane/gitops/pull/7',
     );
+  });
+
+  it('leaves no branch behind when the commit fails', async () => {
+    server.use(
+      http.post(
+        `${API}${REPO}/git/commits`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    );
+    await expect(action().handler(mockContext(input).ctx)).rejects.toThrow(
+      'HTTP 500',
+    );
+    expect([...gh.state.branches.keys()]).toEqual(['main']);
+  });
+
+  it('does not touch a branch that another service creation started', async () => {
+    await action().handler(mockContext(input).ctx);
+    requests.length = 0;
+
+    const { ctx } = mockContext({
+      ...input,
+      repoUrl: 'github.com?owner=anchor-lane&repo=orders-2',
+    });
+    await expect(
+      action().handler({ ...ctx, task: { id: 'another-task' } }),
+    ).rejects.toThrow('belongs to another service creation');
+    expect(writes(requests)).toHaveLength(0);
   });
 
   it('is idempotent: re-running with an open PR and unchanged files writes nothing', async () => {
