@@ -1,11 +1,11 @@
-# Demo video script: Anchorlane, weeks 0 to 7
+# Demo video script: Anchorlane, weeks 0 to 6
 
 One recording session gives you three videos. Record each scene as its own clip, then cut:
 
 | Video | Length | Where | What it contains |
 |---|---|---|---|
-| Full walkthrough | 6 to 7 min | YouTube or your portfolio, linked from the README and LinkedIn | Scenes 0 to 8 |
-| Highlight cut | 75 to 90 s | LinkedIn (native upload), X, Mastodon | Scene 0, the best 10 to 15 s of scenes 3, 4, 5 and 7, scene 8 |
+| Full walkthrough | 6 to 7 min | YouTube or your portfolio, linked from the README and LinkedIn | Scenes 0 to 7 |
+| Highlight cut | 60 to 75 s | LinkedIn (native upload), X, Mastodon | Scene 0, the best 10 to 15 s of scenes 3, 4 and 5, scene 7 |
 | README clip | 30 to 40 s, silent, under 10 MB | GitHub README (drag the MP4 into the editor) | Scene 3 only: form, then live HTTPS URL, then dashboard |
 
 Each scene has **Show** (on screen), **Run** (copy and paste) and **Say** (narration). The "Say"
@@ -24,7 +24,7 @@ lines are a starting point; say them in your own words.
 
 ## Before recording
 
-1. Merge the Week 7 PRs (#19, #20, #21). Bring the platform up from `main` and **record the
+1. Bring the platform up from `main` and **record the
    terminal while it runs**: scene 1 uses it as a time-lapse.
    ```sh
    cd ~/Development/"Anchorlane Developer Portal" && git checkout main && git pull
@@ -38,24 +38,15 @@ lines are a starting point; say them in your own words.
    ```
 3. Pick a new service name for scene 3 that doesn't exist yet in `anchor-lane`, e.g.
    `payments-api`: `gh repo view anchor-lane/payments-api` should say "Could not resolve".
-4. Create the GitOps repo for the team onboarded in scene 7 (it must exist first):
-   ```sh
-   gh repo create anchor-lane/globex-gitops --public --description "GitOps repo of the Anchorlane demo team globex" --add-readme
-   gh api -X PUT repos/anchor-lane/globex-gitops/contents/dev/.gitkeep -f message="chore: dev folder" -f content=""
-   gh api -X PUT repos/anchor-lane/globex-gitops/contents/prod/.gitkeep -f message="chore: prod folder" -f content=""
-   ```
-5. Optional, for a green connection in scene 7: a GitHub fine-grained token with access to only
-   `anchor-lane/acme-gitops`, **Contents: Read-only**, 7-day expiry. Revoke it afterwards.
-6. Get the demo password (type it off camera):
+4. Get the demo password (type it off camera):
    ```sh
    kubectl -n keycloak get secret anchor-realm-secrets -o jsonpath='{.data.demo-user-password}' | base64 -d; echo
    ```
-7. Open these tabs and sign in as `demo` (Keycloak) where asked:
+5. Open these tabs and sign in as `demo` (Keycloak) where asked:
    https://github.com/anchor-lane/anchorlane, https://portal.anchor.localtest.me,
    https://argocd.anchor.localtest.me, https://grafana.anchor.localtest.me.
-   In the portal tab, open DevTools once and type `allow pasting` in the console (scene 7).
-8. Do one full run-through before recording. Commands in scenes 4, 5 and 7 change real repos
-   and the cluster; the "After recording" section undoes them.
+6. Do one full run-through before recording. Scenes 3 and 5 change real repos and the cluster;
+   the "After recording" section undoes them.
 
 ## Scene 0: hook (10 s)
 
@@ -162,101 +153,7 @@ same Argo CD bootstrap installs everything: about 40 minutes from nothing to all
 A live EKS run costs money and takes about 40 minutes plus 15 to tear down. Run it only if you
 want fresh footage: `make cloud-up`, record, then `make cloud-down`.
 
-## Scene 7: bring your own apps (90 s)
-
-**Say:** "The newest part: teams that already have apps can bring them. Onboarding a team is one
-file in git."
-
-**Run** (onboard team `globex` through a PR):
-```sh
-cd ~/Development/"Anchorlane Developer Portal"
-git checkout -b onboard-globex
-cat > teams/globex.yaml <<'EOF'
-name: globex
-gitopsRepoURL: https://github.com/anchor-lane/globex-gitops.git
-sourcePatterns:
-  - https://github.com/anchor-lane/globex-*
-registry: ghcr.io/anchor-lane
-quota: small
-EOF
-git add teams/globex.yaml && git commit -m "feat(byo): onboard team globex" && git push -u origin onboard-globex
-gh pr create --fill --base main
-```
-Merge the PR on GitHub, then ask Argo CD to look now (it checks every 3 minutes) and watch:
-```sh
-git checkout main && git pull
-kubectl -n argocd annotate applicationset byo-teams argocd.argoproj.io/application-set-refresh=true --overwrite
-kubectl -n argocd get application byo-team-globex -w
-```
-At `Synced  Healthy`, press Ctrl+C and show what the merge created:
-```sh
-kubectl get ns -l anchor.dev/team=globex
-kubectl -n byo-globex-dev get networkpolicy,resourcequota,limitrange
-```
-
-**Say:** "That merge gave the team namespaces, quotas, default-deny networking and its own Argo
-CD project, which can deploy only the team's repos into the team's namespaces."
-
-**Run** (a secret entered in the portal; paste into the portal tab's console. The values are
-fake on purpose so you can see them):
-```js
-(async () => {
-  const base = location.origin;
-  const r = await fetch(`${base}/api/auth/oidc/refresh?optional&env=production`, {
-    credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' },
-  });
-  const token = (await r.json())?.backstageIdentity?.token;
-  const res = await fetch(`${base}/api/anchor-secrets/acme/week7-demo?env=dev`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ values: { DEMO_API_TOKEN: 'demo-canary-7f3a' } }),
-  });
-  console.log(res.status, await res.json());
-})();
-```
-Then in the terminal, the value is in the team's Secret and nowhere else (the last three lines
-should each print `0`):
-```sh
-kubectl -n byo-acme-dev get secret week7-demo -o jsonpath='{.data.DEMO_API_TOKEN}' | base64 -d; echo
-echo "portal logs:    $(kubectl -n portal logs deploy/anchor-portal --all-containers | grep -c demo-canary)"
-echo "portal DB:      $(kubectl -n portal exec portal-db-1 -c postgres -- bash -c 'for db in $(psql -Atc "select datname from pg_database where not datistemplate"); do pg_dump "$db"; done' | grep -c demo-canary)"
-echo "Anchorlane repo git: $(git log --all -p | grep -c demo-canary)"
-```
-
-**Run** (the team's Argo CD repo credential; it asks for the token in a dialog. Pause the
-recording while you paste a real token, or type any dummy text):
-```js
-(async () => {
-  const base = location.origin;
-  const r = await fetch(`${base}/api/auth/oidc/refresh?optional&env=production`, {
-    credentials: 'include', headers: { 'X-Requested-With': 'XMLHttpRequest' },
-  });
-  const token = (await r.json())?.backstageIdentity?.token;
-  const gitToken = prompt('Read-only token for acme-gitops (or any dummy text)');
-  const res = await fetch(`${base}/api/anchor-secrets/acme/repo-credentials`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url: 'https://github.com/anchor-lane/acme-gitops.git', username: 'git', token: gitToken }),
-  });
-  console.log(res.status, await res.json());
-})();
-```
-**Show:** Argo CD, Settings, Repositories: the repo with project `byo-acme` (Successful with a
-real token, failed with dummy text, as expected). Then the guardrails:
-```sh
-SA=system:serviceaccount:portal:anchor-portal
-kubectl auth can-i get secret/argocd-secret -n argocd --as=$SA
-kubectl create secret generic anchor-repo-acme-0000000000 -n argocd --as=$SA \
-  --from-literal=type=git --from-literal=url=https://github.com/x/y --from-literal=project=default \
-  --dry-run=server 2>&1 | grep -o 'denied request: .*'
-```
-Expect `no`, then a refusal from the admission policy.
-
-**Say:** "Secrets go through a separate endpoint, so they never sit in the portal's database or
-logs. Git credentials land in Argo CD, usable by that team's project only. The portal can't read
-Argo CD's secrets, and an admission policy limits exactly what it may write."
-
-## Scene 8: results and close (20 s)
+## Scene 7: results and close (20 s)
 
 **Show:** the metrics table in `docs/metrics.md`, then the ADR list, then the repo's README.
 
@@ -265,7 +162,7 @@ hand, fifteen manual steps removed, a bad release rolled back in under a minute,
 template-made service passing the scorecard. Every decision is written down as an ADR. The code
 is on GitHub; link below."
 
-## Highlight cut for LinkedIn (75 to 90 s)
+## Highlight cut for LinkedIn (60 to 75 s)
 
 | Time | Clip | Caption |
 |---|---|---|
@@ -274,9 +171,7 @@ is on GitHub; link below."
 | 0:20 | Scene 3: CI run with Trivy and Cosign, then the GitOps PR merge | Scanned, signed, reviewed |
 | 0:32 | Scene 3: `curl` to `/healthz` answering, Grafana dashboard | Live over HTTPS with metrics and logs |
 | 0:42 | Scene 5: 500s, then the canary aborting | A bad release rolls back on its own in about a minute |
-| 0:55 | Scene 7: `teams/globex.yaml` merged, namespaces appear | Bring your own apps: onboarding is one file in git |
-| 1:07 | Scene 7: the guardrail refusal | Secrets and credentials stay where they belong |
-| 1:15 | Scene 8 metrics table, repo URL | Backstage, Argo CD, Kubernetes, Terraform. |
+| 0:55 | Scene 7 metrics table, repo URL | Backstage, Argo CD, Kubernetes, Terraform. |
 
 Post text, to adapt:
 
@@ -287,8 +182,7 @@ Post text, to adapt:
 > Measured: about 5 minutes, against 59 minutes doing the same by hand.
 >
 > Bad releases roll back on their own as canaries, prod runs only signed images, and the whole
-> platform comes up from one command, locally on kind or on AWS EKS with Terraform. The newest
-> part lets teams bring the apps they already have.
+> platform comes up from one command, locally on kind or on AWS EKS with Terraform.
 >
 > Code, ADRs and measured results: https://github.com/anchor-lane/anchorlane
 >
@@ -303,8 +197,4 @@ Post text, to adapt:
   git push -u origin HEAD && gh pr create --fill
   ```
   Merge it. Check that the PR's commit really is the broken one before you revert (`git show HEAD`).
-- Scene 7: revoke the GitHub token if you made one; delete the repo credential and demo Secret:
-  `kubectl -n byo-acme-dev delete secret week7-demo`, and in the portal console the platform-only
-  `DELETE /api/anchor-secrets/acme/repo-credentials` with body `{"url": "https://github.com/anchor-lane/acme-gitops.git"}`.
-- Keep or remove team `globex` and the service `payments-api`. To remove `globex`, open a PR
-  that deletes `teams/globex.yaml`, then `gh repo delete anchor-lane/globex-gitops`.
+- Keep or remove the service `payments-api` that you created in scene 3.
