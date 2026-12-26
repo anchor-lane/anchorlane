@@ -41,6 +41,7 @@ nav:
       - 0024 Docker or Podman: adr/0024-docker-or-podman-local-engine.md
       - 0025 Anchor identifiers: adr/0025-rename-identifiers-to-anchor.md
       - 0026 Roll back failed creation: adr/0026-roll-back-failed-service-creation.md
+      - 0027 Dashboards in Git: adr/0027-dashboards-in-git.md
   - Demo script: demo-script.md
   - Metrics:
       - Measured: metrics.md

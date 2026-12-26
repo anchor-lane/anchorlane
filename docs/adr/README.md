@@ -28,3 +28,4 @@ New ADR: `/new-adr` skill, or copy [0000-template.md](0000-template.md).
 | [0024](0024-docker-or-podman-local-engine.md) | Docker or Podman for the local cluster, named anchorlane | Accepted |
 | [0025](0025-rename-identifiers-to-anchor.md) | Use `anchor` for the technical identifiers | Accepted |
 | [0026](0026-roll-back-failed-service-creation.md) | Roll back a failed service creation | Accepted |
+| [0027](0027-dashboards-in-git.md) | Keep the services dashboard in Git and give Grafana storage | Accepted |

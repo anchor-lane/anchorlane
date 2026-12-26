@@ -43,6 +43,15 @@ spec:
             datasources:
               alertmanager:
                 enabled: false # Alertmanager is disabled above
+          # Keeps the dashboards and the scaffolder's service account when the pod is replaced
+          # (ADR 0027). One writer per volume, so the old pod stops before the new one starts.
+          persistence:
+            enabled: true
+            size: 1Gi
+          deploymentStrategy:
+            type: Recreate
+          initChownData:
+            enabled: false # needs root; fsGroup already makes the volume writable
           admin:
             existingSecret: grafana-admin # created by scripts/bootstrap.sh
             userKey: admin-user
@@ -69,6 +78,9 @@ spec:
           grafana.ini:
             server:
               root_url: https://grafana.{{ include "anchor.domain" . }}
+            dashboards:
+              # Loaded from observability/ by the dashboards app
+              default_home_dashboard_path: /tmp/dashboards/anchor-services.json
             auth.generic_oauth:
               enabled: true
               name: Keycloak
