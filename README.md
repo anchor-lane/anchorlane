@@ -49,6 +49,9 @@ How each number was measured: [docs/metrics.md](docs/metrics.md).
 
 ## Quick start
 
+> **Ask first.** You may read this code, but you need written permission before you run it on your
+> own system. [Ask for permission](https://github.com/anchor-lane/anchorlane/issues/new?template=permission-request.md) · [License](LICENSE)
+
 ### Local (kind on Docker or Podman)
 
 ```bash
@@ -95,3 +98,9 @@ Details and trade-offs: [ADR 0014](docs/adr/0014-cloud-mode-eks.md).
 | `observability/` | Grafana dashboard templates |
 | `scripts/` | Bootstrap, cloud, lint and scorecard scripts behind the Makefile |
 | [`anchor-lane/gitops`](https://github.com/anchor-lane/gitops) | Per-service deployment config ([ADR 0007](docs/adr/0007-service-delivery-gitops-repo.md)) |
+
+## License
+
+Anchorlane is not open source. The code is public to read. Running, copying, changing or
+distributing it needs written permission first: [ask here](https://github.com/anchor-lane/anchorlane/issues/new?template=permission-request.md).
+The full terms are in [LICENSE](LICENSE). Third-party software keeps its own license.

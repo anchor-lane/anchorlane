@@ -16,6 +16,9 @@ image, Helm chart, Keycloak client, Grafana dashboard and Argo CD deployment.
 
 ## Local platform
 
+You need written permission before you run Anchorlane on your own system
+([ask here](https://github.com/anchor-lane/anchorlane/issues/new?template=permission-request.md), [ADR 0028](adr/0028-permission-required-license.md)).
+
 | | URL |
 |---|---|
 | Portal | https://portal.anchor.localtest.me |
