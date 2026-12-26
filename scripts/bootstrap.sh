@@ -125,10 +125,21 @@ copy_secret() {
 log "Profile: $ANCHOR_PROFILE"
 if [[ $ANCHOR_PROFILE == lite ]]; then
   echo "  no Loki or Alloy; sample services listed in infra/bootstrap/profiles/lite.yaml are not deployed."
-  echo "  On a cluster that runs the full profile this DELETES them, their databases and the stored logs."
 fi
 log "Cluster: $CONTEXT  domain: $ANCHOR_DOMAIN  repo: $ANCHOR_REPO_URL@$ANCHOR_REVISION${ANCHOR_CLOUD:+  cloud: $ANCHOR_CLOUD}"
 k get nodes >/dev/null
+if [[ $ANCHOR_PROFILE == lite && ${ANCHOR_CONFIRM_LITE:-} != yes ]] \
+    && [[ -n $(k get crd applications.argoproj.io --ignore-not-found -o name) ]]; then
+  # What this cluster runs that lite leaves out: Loki, and the excluded services in any environment.
+  skipped=$(sed -n '/^services:/,/^[a-z]/s/^    - //p' "$ROOT/infra/bootstrap/profiles/lite.yaml" | paste -sd'|')
+  apps=$(k -n argocd get applications.argoproj.io -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  doomed=$(grep -xE "loki|(${skipped:?no services.exclude in lite.yaml})-[a-z0-9]+" <<<"$apps" | paste -sd' ' || true)
+  if [[ -n $doomed ]]; then
+    echo "error: this cluster runs the full profile. Lite would DELETE: $doomed" >&2
+    echo "  with their databases and all stored logs. To do that, run again with ANCHOR_CONFIRM_LITE=yes." >&2
+    exit 1
+  fi
+fi
 
 log "Local CA ($CA_DIR)"
 if [[ ! -s $CA_DIR/ca.crt || ! -s $CA_DIR/ca.key ]]; then

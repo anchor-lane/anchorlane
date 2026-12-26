@@ -24,8 +24,9 @@ there by weakening sign-in, admission policy, GitOps delivery or monitoring.
   application controller, a soft Go memory limit for Grafana. The values and the readings they
   come from are in the two profile files.
 - **Kept:** Keycloak sign-in, Kyverno policies, Argo CD GitOps, Prometheus and Grafana, Argo
-  Rollouts, the portal, golden paths and Bring Your Own teams. No security control changes. A
-  production install on this profile keeps sign-in, policy, GitOps and monitoring.
+  Rollouts, the portal, golden paths and Bring Your Own teams. Access control and
+  policy don't change, but there is less evidence after an incident: logs go with their pod and
+  metrics are kept for 12 hours. Don't use lite where logs must be kept.
 - The `services` ApplicationSet stays and only skips the listed names, so a service created
   from a template deploys as usual. The GitOps repo is not edited.
 
@@ -44,7 +45,8 @@ The profile is not stored in the cluster: each bootstrap applies the profile it 
 - No log search; use `kubectl logs`. Logs of replaced pods are gone, and the logs panel of the
   "Services and apps" dashboard has no data source.
 - Switching a running cluster to lite deletes the listed services with their databases, and
-  Loki with its stored logs. Switching back creates them again, empty.
+  Loki with its stored logs, so bootstrap refuses unless `ANCHOR_CONFIRM_LITE=yes` is set.
+  Switching back creates them again, empty.
 - A new service must not reuse a name in `services.exclude`: it would not be deployed. The
   list names this install's services; another install sets its own.
 - The catalog still shows the skipped services, with no deployment.
