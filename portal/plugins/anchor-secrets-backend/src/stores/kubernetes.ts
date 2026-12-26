@@ -33,11 +33,22 @@ export class KubernetesSecretStore implements SecretStore {
   }
 
   async put(target: SecretTarget, values: Record<string, string>) {
+    await this.write({ ...target, type: 'Opaque', values });
+  }
+
+  /** Create or replace a Secret that Anchorlane owns. */
+  async write(target: {
+    namespace: string;
+    name: string;
+    team: string;
+    type: 'Opaque' | 'kubernetes.io/dockerconfigjson';
+    values: Record<string, string>;
+  }) {
     const api = this.client();
     const body: V1Secret = {
       apiVersion: 'v1',
       kind: 'Secret',
-      type: 'Opaque',
+      type: target.type,
       metadata: {
         name: target.name,
         namespace: target.namespace,
@@ -47,7 +58,7 @@ export class KubernetesSecretStore implements SecretStore {
         },
         annotations: { [UPDATED_AT_ANNOTATION]: new Date().toISOString() },
       },
-      stringData: values,
+      stringData: target.values,
     };
     let existing: V1Secret | undefined;
     try {
@@ -79,7 +90,9 @@ export class KubernetesSecretStore implements SecretStore {
     });
   }
 
-  async status(target: SecretTarget): Promise<SecretStatus> {
+  async status(
+    target: Pick<SecretTarget, 'namespace' | 'name'>,
+  ): Promise<SecretStatus> {
     try {
       const s = await this.client().readNamespacedSecret({
         name: target.name,

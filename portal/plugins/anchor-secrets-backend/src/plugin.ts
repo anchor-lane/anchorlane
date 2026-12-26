@@ -2,6 +2,12 @@ import {
   coreServices,
   createBackendPlugin,
 } from '@backstage/backend-plugin-api';
+import {
+  DefaultGithubCredentialsProvider,
+  ScmIntegrations,
+} from '@backstage/integration';
+import { KubernetesByoCluster } from '@internal/plugin-anchor-byo-node';
+import { ByoAccessService } from './byoAccess';
 import { createRouter } from './router';
 import { AwsSecretsManagerStore } from './stores/aws';
 import {
@@ -63,23 +69,33 @@ export const anchorSecretsPlugin = createBackendPlugin({
           );
         }
         logger.info(`anchor-secrets using the ${kind} store`);
+        // Always Kubernetes Secrets, whatever the store: Argo CD, the kubelet and the portal read them.
+        const repoCredentials = new RepoCredentialService(
+          new KubernetesArgocdRepoBackend(
+            detectPortalNamespace(
+              config.getOptionalString('anchor.secrets.portalNamespace'),
+            ),
+          ),
+          config.getOptionalNumber(
+            'anchor.secrets.repoCredentials.maxPerTeam',
+          ) ?? DEFAULT_MAX_PER_TEAM,
+        );
+        const integrations = ScmIntegrations.fromConfig(config);
         httpRouter.use(
           createRouter({
             httpAuth,
             userInfo,
             logger,
             store,
-            // Argo CD repo credentials are always Kubernetes Secrets, whatever the store (ADR 0018).
-            repoCredentials: new RepoCredentialService(
-              new KubernetesArgocdRepoBackend(
-                detectPortalNamespace(
-                  config.getOptionalString('anchor.secrets.portalNamespace'),
-                ),
-              ),
-              config.getOptionalNumber(
-                'anchor.secrets.repoCredentials.maxPerTeam',
-              ) ?? DEFAULT_MAX_PER_TEAM,
-            ),
+            repoCredentials,
+            byoAccess: new ByoAccessService({
+              cluster: new KubernetesByoCluster(),
+              secrets: new KubernetesSecretStore(),
+              repoCredentials,
+              integrations,
+              githubCredentialsProvider:
+                DefaultGithubCredentialsProvider.fromIntegrations(integrations),
+            }),
             platformGroup:
               config.getOptionalString('anchor.secrets.platformGroup') ??
               'platform',
