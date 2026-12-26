@@ -1,6 +1,6 @@
 ---
 name: new-golden-path-template
-description: Create or change a Anchorlane golden-path template under templates/ (nestjs-service, express-service, fastapi-service, react-app, nextjs-app, ts-library or a new one). Use when adding a template, editing a template.yaml or skeleton, or when a generated repo fails to build, deploy or appear in the catalog.
+description: Create or change an Anchorlane golden-path template under templates/ (nestjs-service, express-service, fastapi-service, react-app, nextjs-app, ts-library or a new one). Use when adding a template, editing a template.yaml or skeleton, or when a generated repo fails to build, deploy or appear in the catalog.
 ---
 
 # Golden-path template workflow

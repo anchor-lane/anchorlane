@@ -4,20 +4,20 @@
 - **Date:** 2026-12-21
 
 ## Context
-Today one AppProject accepts only the Forge org's repos, and one ApplicationSet reads one GitOps
+Today one AppProject accepts only the Anchorlane org's repos, and one ApplicationSet reads one GitOps
 repo ([ADR 0007](0007-service-delivery-gitops-repo.md)). Many teams in one cluster need isolation:
 their repos, namespaces, network access and resources must stay separate. A team's GitOps repo may
 be on GitHub, GitLab, Bitbucket or another host ([design](../byo/design.md) §2).
 
 ## Decision
-1. **A team file in the Forge config repo.** `teams/<team>.yaml` holds `name`, `gitopsRepoURL`,
+1. **A team file in the Anchorlane config repo.** `teams/<team>.yaml` holds `name`, `gitopsRepoURL`,
    `sourcePatterns`, `registry` and `quota` (`small`, `medium` or `large`). The config repo defaults to
    this repo's `teams/` folder. A portal action opens a PR, and the platform team merges it.
    Onboarding is gated by review. Files named `*.example.yaml` are ignored. `name` must equal the file
    name. `sourcePatterns` need a literal host and org. `gitopsRepoURL` is unique across teams and has no
    wildcard. `scripts/lib/check-teams.py` checks these in `make lint`.
 2. **Per team, Argo CD gets an AppProject `byo-<team>` and an ApplicationSet `<team>-apps` in that
-   project.** The project's source repos are the team's patterns, the Forge chart repo and the team's
+   project.** The project's source repos are the team's patterns, the Anchorlane chart repo and the team's
    GitOps repo. Its destinations are the team's namespaces. Its cluster-scoped whitelist is empty. It
    blacklists NetworkPolicy, ResourceQuota, LimitRange, Role and RoleBinding, so a team cannot remove
    its own default deny or quota, and cannot create RBAC. The `byo-` prefix stops a team file from
@@ -33,9 +33,9 @@ be on GitHub, GitLab, Bitbucket or another host ([design](../byo/design.md) §2)
    removes them.
 4. **NetworkPolicy: ingress default deny,** allowing Traefik, monitoring and the same namespace.
    **Egress is open,** so apps can reach their own databases and external services. A second policy,
-   `forge-cnpg-operator`, lets the CloudNativePG operator reach `cnpg.io/cluster` pods on TCP 8000.
+   `anchor-cnpg-operator`, lets the CloudNativePG operator reach `cnpg.io/cluster` pods on TCP 8000.
    Port 5432 is not opened; a live test on 2026-12-22 showed 8000 is enough.
-5. **The GitOps repo is chosen per registration.** On GitHub, GitLab and Bitbucket, Forge opens a PR
+5. **The GitOps repo is chosen per registration.** On GitHub, GitLab and Bitbucket, Anchorlane opens a PR
    or MR. On other hosts it pushes a branch for the team to merge. Prod changes always go through review.
 6. **Repo credentials are per team.** Argo CD repository Secrets are labelled `project: byo-<team>`,
    so only that project can use them (entered through the portal secrets endpoint, ADR 0020).
@@ -62,7 +62,7 @@ be on GitHub, GitLab, Bitbucket or another host ([design](../byo/design.md) §2)
 A security review of the week-7 code led to fixes in four areas: namespace isolation between the
 golden-path and BYO projects (the `byo-` prefix and the `services` deny), team-file validation (the
 team name and file name rules, the source pattern rules and the unique GitOps URL), host and ingress
-policy (the `<team>.<domain>` rule, the pinned issuer and the `forge-byo-hosts` policy), and chart
+policy (the `<team>.<domain>` rule, the pinned issuer and the `anchor-byo-hosts` policy), and chart
 input validation (the reserved names, the denied pull secret, the restricted analysis and the `..`
 rule on paths). The secret handling fixes are in [ADR 0017](0017-byo-secrets-intake.md). The
 remaining limits are listed in [security](../byo/security.md#known-limits). The CEL policies are not

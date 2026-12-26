@@ -1,18 +1,18 @@
-# 0008. Forge scaffolder actions and their credentials
+# 0008. Anchorlane scaffolder actions and their credentials
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
 
 ## Context
 Week 4 adds three actions so a template run also sets up identity, observability and
-delivery: `forge:keycloak:create-client`, `forge:grafana:create-dashboard` and
-`forge:gitops:add-app`. Each one calls an admin API, so each needs a credential, and each must
+delivery: `anchor:keycloak:create-client`, `anchor:grafana:create-dashboard` and
+`anchor:gitops:add-app`. Each one calls an admin API, so each needs a credential, and each must
 be safe to run twice (CLAUDE.md: idempotent, dry-run).
 
 ## Decision
-1. **One backend module** `portal/plugins/scaffolder-forge-actions`, configured under `forge.*`.
+1. **One backend module** `portal/plugins/scaffolder-anchor-actions`, configured under `anchor.*`.
    Credentials come only from config backed by Kubernetes Secrets; actions never log them.
-2. **Keycloak: service account `forge-scaffolder`**, a confidential client in realm `forge`
+2. **Keycloak: service account `anchor-scaffolder`**, a confidential client in realm `anchor`
    with client credentials only. Its service account has the realm-management roles
    `manage-clients`, `view-clients`, `query-clients`, `query-groups` and `view-users`; it cannot
    manage the realm or users. To grant a service's roles to its team, it also gets Keycloak
@@ -26,11 +26,11 @@ be safe to run twice (CLAUDE.md: idempotent, dry-run).
    validate tokens (service contract), so there is no client secret to create, store or
    rotate. The action creates client roles `<name>:read` and `<name>:write` and maps them to
    the owning team's group, so the team can call its API from the service's `/docs` page.
-4. **Grafana: service account `forge-scaffolder` with role Editor**, created by bootstrap
+4. **Grafana: service account `anchor-scaffolder` with role Editor**, created by bootstrap
    through Grafana's API (Grafana has no declarative service accounts). Bootstrap keeps a
    working token and replaces a broken one. Dashboards go into folder `Services` with
    `uid = <name>` and `overwrite: true`.
-5. **`forge:gitops:add-app` instead of `publish:github:pull-request`.** The built-in action
+5. **`anchor:gitops:add-app` instead of `publish:github:pull-request`.** The built-in action
    always opens or updates a PR. The custom one is a no-op when the service is already on
    the default branch, reuses the open PR on `add-<name>-<env>` (the branch CI bumps while
    the PR is open, ADR 0007), and builds `config.yaml` and `values.yaml` from validated input

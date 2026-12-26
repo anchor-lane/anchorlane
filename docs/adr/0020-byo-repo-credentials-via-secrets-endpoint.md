@@ -12,16 +12,16 @@ action cannot take the value. Cloud mode uses Secrets Manager and an ExternalSec
 secrets, but Argo CD still reads the credential from a Kubernetes Secret.
 
 ## Decision
-1. **Values enter through the secrets endpoint.** `POST /api/forge-secrets/:team/repo-credentials`
+1. **Values enter through the secrets endpoint.** `POST /api/anchor-secrets/:team/repo-credentials`
    takes `{url, username, token}` for HTTPS, or `{url, sshPrivateKey}` for SSH. The SSH user must be
    `git`, and the host must already be in Argo CD's known hosts. It never takes an account password.
-   The endpoint writes Secret `argocd/forge-repo-<team>-<10 hex of sha256(normalised URL)>`, labelled
-   `argocd.argoproj.io/secret-type: repository` and `app.kubernetes.io/managed-by: forge-secrets`, with
+   The endpoint writes Secret `argocd/anchor-repo-<team>-<10 hex of sha256(normalised URL)>`, labelled
+   `argocd.argoproj.io/secret-type: repository` and `app.kubernetes.io/managed-by: anchor-secrets`, with
    `project: byo-<team>`. Only that team's AppProject can use it. The URL must match the team
    AppProject's `sourceRepos`. URLs are normalised as Argo CD 3.x does (lowercase, trailing `.git`
    removed, scp and `ssh://` forms equivalent), so case variants share one Secret.
-2. **The scaffolder action takes no values.** `forge:byo:repo-credentials` reads the team's index
-   ConfigMap, `forge-repo-credentials-<team>` in the portal namespace. It fails if the credential is
+2. **The scaffolder action takes no values.** `anchor:byo:repo-credentials` reads the team's index
+   ConfigMap, `anchor-repo-credentials-<team>` in the portal namespace. It fails if the credential is
    missing, and otherwise returns `secretName` and `project`. The task user must be a direct member of
    the team or of the platform group. This amends the [design](../byo/design.md), which said the action
    writes the Secret.
@@ -31,7 +31,7 @@ secrets, but Argo CD still reads the credential from a Kubernetes Secret.
 4. **Index and limits.** The index ConfigMap (one per team) holds only non-secret fields: team, URL,
    `updatedAt`, `updatedBy`. If the index update fails after the Secret is written, the endpoint retries
    up to 5 times, then returns 503 and asks the caller to retry. Each team may hold 20 credentials
-   (`forge.secrets.repoCredentials.maxPerTeam`). Above that, the endpoint returns 409.
+   (`anchor.secrets.repoCredentials.maxPerTeam`). Above that, the endpoint returns 409.
 5. **Status and delete.** `POST .../repo-credentials/status` takes `{url}` in the body, so URLs never
    appear in request logs. `DELETE .../repo-credentials` takes `{url}` and is limited to the platform
    group. It is idempotent.
@@ -42,8 +42,8 @@ secrets, but Argo CD still reads the credential from a Kubernetes Secret.
    - ValidatingAdmissionPolicies in the portal chart (`infra/platform/portal/templates/repo-credentials-policy.yaml`)
      limit what the portal can write. Secrets must have the repository shape: no ownerReferences,
      finalizers, immutable flag, extra labels or extra annotations, and a URL that starts with
-     `https://`, `ssh://` or `git@`. DELETE applies only to `forge-repo-<team>-<10 hex>` Secrets labelled
-     `managed-by=forge-secrets`. Index ConfigMap writes apply only to `forge-repo-credentials-<team>`
+     `https://`, `ssh://` or `git@`. DELETE applies only to `anchor-repo-<team>-<10 hex>` Secrets labelled
+     `managed-by=anchor-secrets`. Index ConfigMap writes apply only to `anchor-repo-credentials-<team>`
      with the managed-by and team labels.
    - Admission sees Secret data as base64 text, and Kubernetes CEL has no decoder. The policy
      compares encoded prefixes: `type` is `git`, `project` starts with `byo-`, and the URL scheme

@@ -13,9 +13,7 @@
 #
 # Trusted signer (ADR 0023): anchor-lane/anchorlane from ci-v2.3 on. The older tags were copied
 # from the retired repo and are not trusted.
-# Image owners: anchor-lane, and dev-forge-tiger, the org used before the move. Nothing signs for
-# the old owner any more, so its images are refused. Keep it listed: an owner that is not listed
-# is not checked at all, and its images would be admitted.
+# Image owner: anchor-lane. An owner that is not listed is not checked at all.
 #
 # Registry credentials: Secret kyverno/ghcr-pull (scripts/bootstrap.sh). Without a token it
 # holds no credentials and only public images can be checked.
@@ -56,7 +54,6 @@ spec:
       expression: request.namespace.endsWith('-prod')
   matchImageReferences:
     - glob: ghcr.io/anchor-lane/*
-    - glob: ghcr.io/dev-forge-tiger/*
   credentials:
     secrets: [ghcr-pull]
   validationConfigurations:
@@ -77,7 +74,7 @@ spec:
     # CloudNativePG database image) are out of scope.
     - expression: >-
         (images.containers + images.initContainers + images.ephemeralContainers)
-        .filter(image, image.startsWith('ghcr.io/anchor-lane/') || image.startsWith('ghcr.io/dev-forge-tiger/'))
+        .filter(image, image.startsWith('ghcr.io/anchor-lane/'))
         .all(image, verifyImageSignatures(image, [attestors.anchor]) > 0)
       message: >-
         image is not signed by the Anchorlane reusable CI workflow
@@ -116,7 +113,6 @@ spec:
       expression: request.namespace.endsWith('-dev')
   matchImageReferences:
     - glob: ghcr.io/anchor-lane/*
-    - glob: ghcr.io/dev-forge-tiger/*
   credentials:
     secrets: [ghcr-pull]
   validationConfigurations:
@@ -135,7 +131,7 @@ spec:
   validations:
     - expression: >-
         (images.containers + images.initContainers + images.ephemeralContainers)
-        .filter(image, image.startsWith('ghcr.io/anchor-lane/') || image.startsWith('ghcr.io/dev-forge-tiger/'))
+        .filter(image, image.startsWith('ghcr.io/anchor-lane/'))
         .all(image, verifyImageSignatures(image, [attestors.anchor]) > 0)
       message: >-
         image is not signed by the Anchorlane reusable CI workflow

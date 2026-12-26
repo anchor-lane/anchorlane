@@ -31,7 +31,7 @@ Read `CLAUDE.md` and `docs/architecture/overview.md` before changing anything.
   committed). For EKS use External Secrets + AWS Secrets Manager. Never write a secret value to
   a file inside the repo.
 - **Keycloak config as code:** realm `anchor`, clients for `backstage`, `argocd`, `grafana`, and
-  a `anchor-scaffolder` service account limited to `realm-management/manage-clients`. Use a
+  an `anchor-scaffolder` service account limited to `realm-management/manage-clients`. Use a
   realm import (JSON in git, secrets substituted at deploy) or keycloak-config-cli.
 - **Terraform:** terraform-aws-modules for VPC and EKS, EKS Pod Identity (not IRSA) for each
   add-on's IAM role. State in the S3 bucket `scripts/cloud.sh` creates (`use_lockfile`).

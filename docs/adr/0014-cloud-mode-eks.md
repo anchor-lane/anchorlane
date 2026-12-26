@@ -17,11 +17,11 @@ creates: a VPC over two AZs with one NAT gateway; EKS with a managed node group 
 IAM roles through EKS Pod Identity for the EBS CSI driver, the AWS Load Balancer Controller and
 External Secrets (read only, on the platform's entries alone); two Elastic IPs for the ingress;
 an ECR repository for the portal image; and empty Secrets Manager entries
-`forge/<namespace>/<name>`. Public modules from `terraform-aws-modules`, pinned.
+`anchor/<namespace>/<name>`. Public modules from `terraform-aws-modules`, pinned.
 
 **The platform is the same app-of-apps as on kind.** `scripts/cloud.sh up` (`make cloud-up`)
 applies Terraform, pushes the portal image to ECR and runs `scripts/bootstrap.sh` with
-`FORGE_CLOUD=aws`. A `cloud` block in the platform values adds three apps (AWS Load Balancer
+`ANCHOR_CLOUD=aws`. A `cloud` block in the platform values adds three apps (AWS Load Balancer
 Controller, External Secrets, `infra/platform/aws` with a gp3 default StorageClass and the
 ExternalSecrets) and puts Traefik behind an internet-facing NLB on the Elastic IPs.
 
@@ -53,7 +53,7 @@ NLB and the EBS CSI driver the volumes), then runs `terraform destroy`.
 - About $0.35–0.50 per hour while up (control plane, two spot nodes, NAT gateway, NLB, Elastic
   IPs). Spot nodes can be reclaimed; the managed node group replaces them.
 - Scaffolded services stay on kind: the services ApplicationSet is off in cloud mode, because
-  forge-gitops values carry the local hostnames. Per-environment domains in forge-gitops are a
+  gitops values carry the local hostnames. Per-environment domains in gitops are a
   follow-up.
 - Browsers show the cloud CA as untrusted until it is imported; it cannot vouch for other names.
 - The Kubernetes API is public, limited to the address of the machine running `make cloud-up`.

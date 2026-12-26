@@ -21,24 +21,24 @@ Callers grant `id-token: write` in addition to `contents: read` and `packages: w
 
 **Signing identity.** Issuer `https://token.actions.githubusercontent.com`; the certificate
 subject is the reusable workflow, so verifiers match
-`^https://github\.com/MohitSG96/forge/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$`.
+`^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$`.
 A service repo cannot produce that identity with its own workflow.
 
 **Admission (Kyverno, platform app).** Kyverno 1.20 no longer runs the legacy `kyverno.io`
-`ClusterPolicy` kinds, so Forge uses the CEL policy kinds in `policies.kyverno.io/v1`
+`ClusterPolicy` kinds, so Anchorlane uses the CEL policy kinds in `policies.kyverno.io/v1`
 (`infra/platform/kyverno/`). Two `ImageValidatingPolicy` objects verify the Cosign signature
-with that identity on Pods whose images come from `ghcr.io/dev-forge-tiger/*`:
-- `forge-verify-images-prod`, in namespaces `*-prod`: **Deny**, failing closed (unsigned
+with that identity on Pods whose images come from `ghcr.io/anchor-lane/*`:
+- `anchor-verify-images-prod`, in namespaces `*-prod`: **Deny**, failing closed (unsigned
   images are rejected);
-- `forge-verify-images-dev`, in namespaces `*-dev`: **Audit** (policy reports only), so a
+- `anchor-verify-images-dev`, in namespaces `*-dev`: **Audit** (policy reports only), so a
   service can run before its first signed build.
 Both set `mutateDigest: false` and turn autogen off (`autogen.podControllers.controllers: []`),
 so Kyverno never rewrites the Deployments or Rollouts that Argo CD owns (no sync drift).
 
 **GHCR pull credentials.** The owner creates a classic personal access token with only
-`read:packages` and stores it at `~/.local/share/forge/ghcr-pull-token` (mode 600). Bootstrap
+`read:packages` and stores it at `~/.local/share/anchor/ghcr-pull-token` (mode 600). Bootstrap
 turns it into a `kubernetes.io/dockerconfigjson` Secret `ghcr-pull` in the `kyverno` namespace.
-A Kyverno `GeneratingPolicy` (`forge-ghcr-pull`) clones it into every `*-dev` and `*-prod` namespace (synchronised),
+A Kyverno `GeneratingPolicy` (`anchor-ghcr-pull`) clones it into every `*-dev` and `*-prod` namespace (synchronised),
 service charts set `imagePullSecrets: [{name: ghcr-pull}]`, and the verify policy uses the same
 Secret to read signatures. Images may stay private.
 

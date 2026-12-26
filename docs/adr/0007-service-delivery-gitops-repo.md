@@ -7,13 +7,13 @@
 ## Context
 ADR 0001 made the in-repo `gitops/` folder the GitOps repo. Two writers need it: the
 golden-path templates (a PR adding a service) and every service's CI (image tag bumps). Both
-authenticate as the Forge GitHub App, which is installed on the `dev-forge-tiger` org
-(ADR 0005). The Forge repo itself is in a personal account, where the App has no access.
+authenticate as the Anchorlane GitHub App, which is installed on the `anchor-lane` org
+(ADR 0005). The Anchorlane repo itself is in a personal account, where the App has no access.
 Generated services must also be deployable by Argo CD and pullable by kind without
 credentials, and they call Keycloak over HTTPS signed by the local CA.
 
 ## Decision
-1. **GitOps repo `dev-forge-tiger/forge-gitops`**, public. Layout per service and environment:
+1. **GitOps repo `anchor-lane/gitops`**, public. Layout per service and environment:
    `<env>/<name>/config.yaml` (name, team, repoURL, chartPath, targetRevision) and
    `<env>/<name>/values.yaml` (Helm values from the service contract). The in-repo `gitops/`
    folder is removed. Platform config stays in this repo.
@@ -21,7 +21,7 @@ credentials, and they call Keycloak over HTTPS signed by the local CA.
    git files generator turns each folder into Application `<name>-<env>`: chart from the
    service repo, values from the GitOps repo (multi-source), namespace `<team>-<env>`.
 3. **AppProject `services`** limits those Applications to repos under
-   `github.com/dev-forge-tiger/*`, namespaces `*-dev` and `*-prod`, and Namespace as the only
+   `github.com/anchor-lane/*`, namespaces `*-dev` and `*-prod`, and Namespace as the only
    cluster-scoped kind. A service PR cannot deploy CRDs, RBAC beyond its namespace, or into
    platform namespaces.
 4. **Public service repos and GHCR images.** Argo CD and kind need no credentials; GitHub
@@ -29,7 +29,7 @@ credentials, and they call Keycloak over HTTPS signed by the local CA.
 5. **CI bumps tags with the App**, through `actions/create-github-app-token` scoped to the
    GitOps repo with Contents: write. The App's client ID and private key are org secrets. If
    the template's GitOps PR is still open, CI bumps the tag on that PR's branch.
-6. **trust-manager** publishes the local CA as ConfigMap `forge-ca` in every namespace; service
+6. **trust-manager** publishes the local CA as ConfigMap `anchor-ca` in every namespace; service
    charts mount it optionally.
 
 ## Alternatives considered
@@ -47,5 +47,5 @@ credentials, and they call Keycloak over HTTPS signed by the local CA.
 ## Consequences
 - The App needs Administration, Contents, Pull requests and Workflows (write) to create repos,
   push their CI file and open GitOps PRs.
-- Org secrets `FORGE_APP_CLIENT_ID` and `FORGE_APP_PRIVATE_KEY` must exist for tag bumps.
+- Org secrets `ANCHOR_APP_CLIENT_ID` and `ANCHOR_APP_PRIVATE_KEY` must exist for tag bumps.
 - Promotion to prod (week 6) copies a folder from `dev/` to `prod/` by PR.
