@@ -15,8 +15,8 @@ cannot be a gate for them.
 ## Decision
 1. **Register existing apps by git URL.** The portal's "Bring your own app" template is the only
    entry point. Anchorlane does not generate repos for these apps.
-2. **Anchorlane never commits to a team's source repo.** Catalog entries live in an Anchorlane-side file. The
-   only repos Anchorlane writes to are the team's GitOps repo and the Anchorlane config repo.
+2. **Anchorlane never commits to a team's source repo.** Catalog entries live in the team's
+   GitOps repo ([ADR 0029](0029-register-a-ready-made-image.md)). The only repos Anchorlane writes to are the team's GitOps repo and the Anchorlane config repo.
 3. **One shared chart, `anchor-app`,** driven by values and checked by `values.schema.json`. Each app
    is a values file, not a copied chart.
 4. **Tiers instead of a gate.** An app gets tier 0 (catalogued), 1 (deployable), 2 (observable) or
