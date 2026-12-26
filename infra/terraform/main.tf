@@ -72,7 +72,7 @@ module "eks" {
     aws-ebs-csi-driver = {
       pod_identity_association = [{
         role_arn        = module.ebs_csi_pod_identity.iam_role_arn
-        service_account = "ebs-csi-controller-sa"
+        service_account = local.pod_identities.ebs_csi.service_account
       }]
     }
   }
@@ -91,11 +91,31 @@ module "eks" {
 }
 
 # --- IAM for add-ons (EKS Pod Identity) -------------------------------------------------------
+# Each role trusts one service account of this cluster. EKS puts the names in session tags
+# (https://docs.aws.amazon.com/eks/latest/userguide/pod-id-role.html). Without the conditions,
+# a Pod Identity association could give a role to any pod of any cluster in the account.
+locals {
+  pod_identities = {
+    ebs_csi          = { namespace = "kube-system", service_account = "ebs-csi-controller-sa" }
+    lb_controller    = { namespace = "kube-system", service_account = "aws-load-balancer-controller" }
+    external_secrets = { namespace = "external-secrets", service_account = "external-secrets" }
+    portal           = { namespace = "portal", service_account = "anchor-portal" }
+  }
+  pod_identity_trust = {
+    for name, id in local.pod_identities : name => [
+      { test = "StringEquals", variable = "aws:RequestTag/eks-cluster-name", values = [var.name] },
+      { test = "StringEquals", variable = "aws:RequestTag/kubernetes-namespace", values = [id.namespace] },
+      { test = "StringEquals", variable = "aws:RequestTag/kubernetes-service-account", values = [id.service_account] },
+    ]
+  }
+}
+
 module "ebs_csi_pod_identity" {
   source  = "terraform-aws-modules/eks-pod-identity/aws"
   version = "2.12.0"
 
   name                      = "${var.name}-ebs-csi"
+  trust_policy_conditions   = local.pod_identity_trust.ebs_csi
   attach_aws_ebs_csi_policy = true
 }
 
@@ -104,13 +124,14 @@ module "lb_controller_pod_identity" {
   version = "2.12.0"
 
   name                            = "${var.name}-aws-lb-controller"
+  trust_policy_conditions         = local.pod_identity_trust.lb_controller
   attach_aws_lb_controller_policy = true
 
   associations = {
     this = {
       cluster_name    = module.eks.cluster_name
-      namespace       = "kube-system"
-      service_account = "aws-load-balancer-controller"
+      namespace       = local.pod_identities.lb_controller.namespace
+      service_account = local.pod_identities.lb_controller.service_account
     }
   }
 }
@@ -120,15 +141,19 @@ module "external_secrets_pod_identity" {
   version = "2.12.0"
 
   name                                  = "${var.name}-external-secrets"
+  trust_policy_conditions               = local.pod_identity_trust.external_secrets
   attach_external_secrets_policy        = true
   external_secrets_secrets_manager_arns = [for s in aws_secretsmanager_secret.platform : s.arn]
   external_secrets_create_permission    = false # read only
+  # The platform secrets use the AWS managed key, whose key policy already lets the account decrypt
+  # through Secrets Manager. The module's default would allow decrypting with every key instead.
+  external_secrets_kms_decrypt_all_keys = false
 
   associations = {
     this = {
       cluster_name    = module.eks.cluster_name
-      namespace       = "external-secrets"
-      service_account = "external-secrets"
+      namespace       = local.pod_identities.external_secrets.namespace
+      service_account = local.pod_identities.external_secrets.service_account
     }
   }
 }
@@ -153,9 +178,11 @@ module "portal_pod_identity" {
   source  = "terraform-aws-modules/eks-pod-identity/aws"
   version = "2.12.0"
 
-  name = "${var.name}-portal"
+  name                    = "${var.name}-portal"
+  trust_policy_conditions = local.pod_identity_trust.portal
 
-  policy_statements = merge(
+  # The module takes a list; the map keys only name the statements here.
+  policy_statements = values(merge(
     {
       byo_secrets_write = {
         sid       = "ByoSecretsWrite"
@@ -239,13 +266,13 @@ module "portal_pod_identity" {
         resources = [var.secrets_kms_key_arn]
       }
     }
-  )
+  ))
 
   associations = {
     this = {
       cluster_name    = module.eks.cluster_name
-      namespace       = "portal"
-      service_account = "anchor-portal"
+      namespace       = local.pod_identities.portal.namespace
+      service_account = local.pod_identities.portal.service_account
     }
   }
 }

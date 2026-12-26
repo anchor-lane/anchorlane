@@ -54,7 +54,11 @@ lint: ## Offline checks: helm lint, render every platform chart, kubeconform
 down: ## Delete the kind cluster
 	kind delete cluster --name '$(CLUSTER_NAME)'
 
-.PHONY: cloud-plan cloud-up cloud-down cloud-status
+.PHONY: cloud-test cloud-plan cloud-up cloud-down cloud-status
+cloud-test: ## AWS: check the Terraform code with a fake AWS provider (no account, no cost)
+	@terraform -chdir=infra/terraform init -backend=false -input=false >/dev/null
+	@terraform -chdir=infra/terraform test
+
 cloud-plan: ## AWS: terraform plan for VPC/EKS/IAM (ADR 0014; needs `aws login`)
 	@scripts/cloud.sh plan
 
