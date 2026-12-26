@@ -10,7 +10,7 @@ description: Check progress against the Forge implementation roadmap. Use when t
 2. For each unchecked criterion, gather evidence. Evidence means a command output or a file
    that exists and works, not that code was written:
    - Files: does the path exist and contain the real thing (not a placeholder README)?
-   - Cluster: `kubectl --context kind-forge get applications -n argocd`, pods, ingress, curl
+   - Cluster: `kubectl --context kind-anchorlane get applications -n argocd`, pods, ingress, curl
      the URL.
    - Portal: sign-in works through Keycloak, catalog shows entities, template runs.
    - CI: `gh run list` on the generated repo.

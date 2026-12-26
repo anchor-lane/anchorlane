@@ -195,7 +195,7 @@ flowchart LR
 
 | | Local (`make up`) | Cloud (`make cloud-up`, [ADR 0014](../adr/0014-cloud-mode-eks.md)) |
 |---|---|---|
-| Cluster | kind (docker CLI), one node | EKS with Terraform: VPC over 2 AZs, 2 spot nodes |
+| Cluster | kind (Docker or Podman), one node | EKS with Terraform: VPC over 2 AZs, 2 spot nodes |
 | Hosts | `*.forge.localtest.me` | `*.<elastic-ip>.sslip.io` |
 | Ingress | Traefik on host ports 80/443 | Traefik behind an NLB on reserved Elastic IPs |
 | TLS | Local CA (trusted by the developer's machine) | Separate cloud CA, valid for `*.sslip.io` only |

@@ -22,17 +22,23 @@ echo "Recommended:"
 for t in "${recommended[@]}"; do check "$t" warn; done
 
 echo "Container runtime:"
-provider=${KIND_EXPERIMENTAL_PROVIDER:-docker}
+provider=$("$(dirname "$0")/container-engine.sh")
 if command -v "$provider" >/dev/null 2>&1; then
   printf '  ok    %s (kind provider)\n' "$provider"
 else
   printf '  MISS  %s (kind provider)\n' "$provider"; missing=1
 fi
 
-if [[ $provider == docker ]] && docker info --format '{{.Host.Security.Rootless}}' 2>/dev/null | grep -q true; then
+if [[ $provider == docker && $(docker --version 2>/dev/null) == *podman* ]]; then
+  echo "  MISS  'docker' is Podman here: unset KIND_EXPERIMENTAL_PROVIDER or set it to podman"; missing=1
+fi
+
+# .Host is Podman's field, .SecurityOptions is Docker's.
+format='{{.SecurityOptions}}'; [[ $provider == podman ]] && format='{{.Host.Security.Rootless}}'
+if "$provider" info --format "$format" 2>/dev/null | grep -qE 'true|rootless'; then
   port_start=$(sysctl -n net.ipv4.ip_unprivileged_port_start 2>/dev/null || echo 1024)
   if (( port_start > 80 )); then
-    echo "  warn  rootless docker cannot bind 80/443 (ip_unprivileged_port_start=$port_start)."
+    echo "  warn  rootless $provider cannot bind 80/443 (ip_unprivileged_port_start=$port_start)."
     echo "        Fix: sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80"
   fi
 fi

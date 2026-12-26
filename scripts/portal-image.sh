@@ -6,10 +6,12 @@
 # kind (cloud mode, ADR 0014; scripts/cloud.sh logs in to ECR first).
 set -euo pipefail
 
-CLUSTER=${1:-forge}
+CLUSTER=${1:-anchorlane}
 IMAGE=${2:-localhost/forge-portal:dev}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-ENGINE=${KIND_EXPERIMENTAL_PROVIDER:-docker}
+ENGINE=$("$ROOT/scripts/container-engine.sh")
+# kind must use the same engine when this script runs outside make.
+export KIND_EXPERIMENTAL_PROVIDER=$ENGINE
 export COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 
 cd "$ROOT/portal"

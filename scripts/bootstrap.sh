@@ -27,7 +27,7 @@
 #                          separate CA limited to *.sslip.io (FORGE_CA_PERMITTED_DNS)
 set -euo pipefail
 
-CONTEXT=${1:-kind-forge}
+CONTEXT=${1:-kind-anchorlane}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 ARGOCD_CHART_VERSION=10.20.12

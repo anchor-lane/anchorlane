@@ -38,6 +38,7 @@ nav:
       - 0019 Portal health cards: adr/0019-portal-health-cards-and-grafana-viewer-token.md
       - 0020 BYO repo credentials: adr/0020-byo-repo-credentials-via-secrets-endpoint.md
       - 0023 Rename to Anchorlane: adr/0023-rename-to-anchorlane.md
+      - 0024 Docker or Podman: adr/0024-docker-or-podman-local-engine.md
   - Demo script: demo-script.md
   - Metrics:
       - Measured: metrics.md

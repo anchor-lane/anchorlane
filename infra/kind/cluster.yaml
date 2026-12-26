@@ -1,9 +1,9 @@
-# Local Forge cluster. Created by `make cluster`.
+# Local Anchorlane cluster. Created by `make cluster`.
 # Single node to fit a 16 GB laptop alongside Argo CD, Keycloak and the monitoring stack.
-# Ports 80/443 are mapped to the host for Traefik (ADR 0003) (see /local-platform for rootless Docker).
+# Ports 80/443 are mapped to the host for Traefik (ADR 0003) (see /local-platform for rootless Docker or Podman).
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
-name: forge
+name: anchorlane
 nodes:
   - role: control-plane
     # kind v0.33.0's default node image, pinned with the registry named. Update together with

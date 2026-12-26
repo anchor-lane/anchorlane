@@ -3,12 +3,15 @@ SHELL := /usr/bin/env bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
 
-CLUSTER_NAME ?= forge
+CLUSTER_NAME ?= anchorlane
 KIND_CONFIG  ?= infra/kind/cluster.yaml
 KUBE_CONTEXT := kind-$(CLUSTER_NAME)
 
-# kind uses the docker CLI.
-export KIND_EXPERIMENTAL_PROVIDER ?= docker
+# Docker or Podman, whichever this machine has (ADR 0024). Override with KIND_EXPERIMENTAL_PROVIDER.
+ifndef KIND_EXPERIMENTAL_PROVIDER
+KIND_EXPERIMENTAL_PROVIDER := $(shell scripts/container-engine.sh)
+endif
+export KIND_EXPERIMENTAL_PROVIDER
 
 .PHONY: help
 help: ## Show targets

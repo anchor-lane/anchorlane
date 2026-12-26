@@ -25,8 +25,8 @@ Read `CLAUDE.md` and `docs/architecture/overview.md` before changing anything.
   guessing from memory, and note it in the Application.
 - **Idempotent scripts.** `make up` run twice must succeed the second time. Use
   `kind get clusters | grep -q`, `kubectl apply`, `helm upgrade --install`.
-- **Docker:** the host runs Docker. Export `KIND_EXPERIMENTAL_PROVIDER=docker`. Ports 80/443
-  on rootless Docker need `net.ipv4.ip_unprivileged_port_start<=80`; check before blaming ingress.
+- **Container engine:** Docker or Podman; `scripts/container-engine.sh` says which (ADR 0024). Ports 80/443
+  on a rootless engine need `net.ipv4.ip_unprivileged_port_start<=80`; check before blaming ingress.
 - **Secrets:** generate local credentials in scripts into Kubernetes Secrets (random, never
   committed). For EKS use External Secrets + AWS Secrets Manager. Never write a secret value to
   a file inside the repo.
