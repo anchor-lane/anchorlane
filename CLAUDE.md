@@ -49,8 +49,8 @@ Progress: [docs/roadmap.md](docs/roadmap.md). Decisions: [docs/adr/](docs/adr/).
   templates and libraries; the portal uses Yarn 4 via corepack
   (`corepack enable --install-directory ~/.local/bin`).
 - Python 3.12 + uv for the FastAPI template.
-- Container runtime: Docker Engine; the scripts call **`docker`**. kind uses
-  `KIND_EXPERIMENTAL_PROVIDER=docker`; the Makefile sets it.
+- Container runtime: Docker Engine or Podman (ADR 0024). `scripts/container-engine.sh` picks it;
+  scripts must use its answer, not call `docker` directly. `KIND_EXPERIMENTAL_PROVIDER` overrides.
 - Required CLIs: kind, kubectl, helm, terraform, gh, trivy, cosign, syft. `make tools` installs
   pinned, checksum-verified binaries into `~/.local/bin` (versions in `scripts/install-tools.sh`);
   `make doctor` checks them.

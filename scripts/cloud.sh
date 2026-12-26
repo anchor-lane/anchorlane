@@ -15,7 +15,7 @@
 #                        0.0.0.0/0                                default: this machine's address/32
 #   FORGE_FORCE_DESTROY  1 = destroy even if the platform cannot be cleaned up first (leaves
 #                        load balancers and volumes behind)
-# Needs: aws (logged in: `aws login`), terraform, kubectl, helm, docker.
+# Needs: aws (logged in: `aws login`), terraform, kubectl, helm, docker or podman.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -117,7 +117,7 @@ case $CMD in
 
     log "Portal image -> ECR"
     repo=$(out portal_repository)
-    aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${repo%%/*}" >/dev/null
+    aws ecr get-login-password --region "$REGION" | "$("$ROOT/scripts/container-engine.sh")" login --username AWS --password-stdin "${repo%%/*}" >/dev/null
     tag=$(git -C "$ROOT" rev-parse --short=12 HEAD)
     if [[ -n $(git -C "$ROOT" status --porcelain -- portal) ]]; then tag="$tag-dirty-$(date +%s)"; fi
     FORGE_PORTAL_PUSH="$repo:$tag" "$ROOT/scripts/portal-image.sh" "" localhost/forge-portal:dev

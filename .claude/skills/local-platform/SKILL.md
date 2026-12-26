@@ -1,9 +1,9 @@
 ---
 name: local-platform
-description: Bring up, inspect, debug and tear down the local Forge platform on kind (Docker). Use when running make up / make down, when a platform component (Argo CD, Traefik, cert-manager, Keycloak, Prometheus, Grafana, Loki, portal) is not healthy, when an ingress host does not answer, or when the kind cluster fails to create.
+description: Bring up, inspect, debug and tear down the local Forge platform on kind (Docker or Podman). Use when running make up / make down, when a platform component (Argo CD, Traefik, cert-manager, Keycloak, Prometheus, Grafana, Loki, portal) is not healthy, when an ingress host does not answer, or when the kind cluster fails to create.
 ---
 
-# Local platform (kind on Docker)
+# Local platform (kind on Docker or Podman)
 
 Delegate debugging and changes to the `platform-engineer` agent when running as the main session.
 
@@ -18,8 +18,8 @@ Delegate debugging and changes to the `platform-engineer` agent when running as 
 | Delete cluster (asks first) | `make down` |
 | Run the demo flow | `make demo` |
 
-Cluster name `forge`, config `infra/kind/cluster.yaml`, kube context `kind-forge`.
-Always pass `--context kind-forge` (or check `kubectl config current-context`) before acting.
+Cluster name `anchorlane`, config `infra/kind/cluster.yaml`, kube context `kind-anchorlane`.
+Always pass `--context kind-anchorlane` (or check `kubectl config current-context`) before acting.
 
 ## Bring-up order (what `make up` does)
 See `infra/bootstrap/README.md` for the full picture. In short: `make doctor` -> kind cluster ->
@@ -34,7 +34,7 @@ Credentials are generated per cluster; the bootstrap output prints the commands 
 The local CA is at `~/.local/share/forge/ca/ca.crt`.
 
 ## Health triage, in this order
-1. `kubectl --context kind-forge get nodes` (Ready?)
+1. `kubectl --context kind-anchorlane get nodes` (Ready?)
 2. `kubectl get applications -n argocd` (anything not Synced/Healthy?)
    then `kubectl describe application <name> -n argocd` and read `status.conditions`
 3. `kubectl get pods -A | grep -vE 'Running|Completed'`, then `kubectl describe pod` /
@@ -45,8 +45,8 @@ The local CA is at `~/.local/share/forge/ca/ca.crt`.
 5. In-cluster DNS: `kubectl run -it --rm dns --image=busybox:1.37 --restart=Never -- nslookup keycloak.forge.localtest.me`
    should return Traefik's ClusterIP (CoreDNS rewrite), not 127.0.0.1.
 
-## Known Docker/kind issues
-- **Provider:** `export KIND_EXPERIMENTAL_PROVIDER=docker` (the Makefile sets it).
+## Known engine/kind issues
+- **Provider:** `scripts/container-engine.sh` picks docker or podman (the Makefile exports it).
 - **Rootless ports 80/443:** needs `sysctl net.ipv4.ip_unprivileged_port_start` <= 80.
   Fix (user must run, needs sudo): `sudo sysctl -w net.ipv4.ip_unprivileged_port_start=80`
   and persist in `/etc/sysctl.d/`. Ask the user; don't run sudo yourself.

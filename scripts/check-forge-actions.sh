@@ -3,7 +3,7 @@
 # (portal/plugins/scaffolder-forge-actions/src/live.test.ts) with the credentials bootstrap
 # created. Credentials go through the environment of this process only and are never printed.
 set -euo pipefail
-CONTEXT=${1:-kind-forge}
+CONTEXT=${1:-kind-anchorlane}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 CA=${FORGE_CA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/forge/ca}/ca.crt
 get() { kubectl --context "$CONTEXT" -n portal get secret portal-secrets -o jsonpath="{.data.$1}" | base64 -d; }
