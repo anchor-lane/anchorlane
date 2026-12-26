@@ -31,6 +31,8 @@
     "@backstage/integration": "^2.4.0",
     "@backstage/plugin-scaffolder-node": "^2.0.0",
     "@backstage/types": "^1.2.3",
+    "@internal/plugin-anchor-byo-common": "workspace:^",
+    "@internal/plugin-anchor-byo-node": "workspace:^",
     "@kubernetes/client-node": "1.4.0",
     "@octokit/rest": "^20.1.2",
     "yaml": "^2.0.0",
@@ -40,6 +42,7 @@
     "@backstage/backend-test-utils": "^1.13.0",
     "@backstage/cli": "^0.37.0",
     "@backstage/plugin-scaffolder-node-test-utils": "^0.3.18",
+    "ajv": "^8.0.0",
     "msw": "^2.14.6"
   },
   "files": [

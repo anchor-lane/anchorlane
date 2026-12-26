@@ -39,9 +39,20 @@ const inputShape = {
         "The preflight step's `passed` output. Without it this attempt created nothing, and nothing is removed.",
       ),
   repoUrl: (z: ZodImpl) =>
-    z.string().min(1).describe('Repository the template set out to create'),
+    z
+      .string()
+      .min(1)
+      .optional()
+      .describe(
+        'Repository the template set out to create. Leave out when it creates none.',
+      ),
   keycloak: (z: ZodImpl) => z.boolean().default(false),
   dashboard: (z: ZodImpl) => z.boolean().default(false),
+  dashboardUid: (z: ZodImpl) =>
+    z
+      .string()
+      .nullish()
+      .describe('Uid of the dashboard to remove. Default: <name>'),
   env: (z: ZodImpl) =>
     z
       .enum(['dev', 'prod'])
@@ -183,8 +194,9 @@ export function createRollbackAction(options: {
       if (input.dashboard) {
         await attempt('Grafana dashboard', async () => {
           const { baseUrl, token } = readGrafanaSettings(config);
+          const uid = input.dashboardUid ?? input.name;
           const url = `${baseUrl}/api/dashboards/uid/${encodeURIComponent(
-            input.name,
+            uid,
           )}`;
           const { body } = await grafana<{ dashboard?: { tags?: string[] } }>(
             url,
@@ -192,11 +204,11 @@ export function createRollbackAction(options: {
           );
           if (!body) return;
           if (!body.dashboard?.tags?.includes(dashboardTaskTag(taskId))) {
-            leftAlone(`dashboard ${input.name}`);
+            leftAlone(`dashboard ${uid}`);
             return;
           }
           await grafana(url, { method: 'DELETE', token, signal });
-          ctx.logger.info(`Deleted dashboard ${input.name}`);
+          ctx.logger.info(`Deleted dashboard ${uid}`);
         });
       }
 
@@ -227,11 +239,12 @@ export function createRollbackAction(options: {
       }
 
       // Also covers a publish step that failed after GitHub had created the repository.
-      await attempt('repository', async () => {
-        const target = parseRepoUrl(input.repoUrl, integrations);
+      const { repoUrl } = input;
+      const undoRepository = async (url: string) => {
+        const target = parseRepoUrl(url, integrations);
         const { host, owner, repo } = target;
         if (!owner) {
-          throw new InputError(`repoUrl ${input.repoUrl} has no owner`);
+          throw new InputError(`repoUrl ${url} has no owner`);
         }
         const platform = gitops();
         if (
@@ -253,7 +266,8 @@ export function createRollbackAction(options: {
         }
         await octokit.repos.delete({ owner, repo });
         ctx.logger.info(`Deleted repository ${owner}/${repo}`);
-      });
+      };
+      if (repoUrl) await attempt('repository', () => undoRepository(repoUrl));
 
       if (failures.length > 0) {
         throw new Error(

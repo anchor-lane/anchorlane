@@ -5,6 +5,8 @@ export interface Config {
    * runs (dry-runs fall back to the local defaults).
    */
   anchor?: {
+    /** Base domain of the platform. Default: anchor.localtest.me */
+    domain?: string;
     /** Used by anchor:keycloak:create-client. */
     keycloak?: {
       /** Keycloak base URL, e.g. https://keycloak.anchor.localtest.me */

@@ -1,0 +1,240 @@
+import { InputError } from '@backstage/errors';
+import {
+  APP_NAME_PATTERN,
+  envSecretName,
+  isMovingTag,
+  mustBeSecret,
+  parseImageName,
+  PLATFORM_KEYS,
+  TAG_PATTERN,
+} from '@internal/plugin-anchor-byo-common';
+import { pullSecretName } from '@internal/plugin-anchor-byo-node';
+import YAML from 'yaml';
+import { z } from 'zod/v3';
+import { ZodImpl } from '../../lib/input';
+
+const PATH = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/;
+const KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+const envSettings = (zod: ZodImpl) =>
+  zod
+    .object({
+      plain: zod
+        .record(zod.string().regex(KEY), zod.string().max(4096))
+        .default({})
+        .describe('Settings written to the GitOps repository'),
+      secretKeys: zod
+        .array(zod.string().regex(KEY))
+        .max(200)
+        .default([])
+        .describe('Names of the settings stored in the Secret <name>-env'),
+      storedFor: zod
+        .string()
+        .nullish()
+        .describe('<team>/<name> that the secret settings were stored for'),
+    })
+    .strict();
+
+/** Everything a team says about an app whose image already exists. */
+export const appShape = (zod: ZodImpl) =>
+  zod
+    .object({
+      team: zod
+        .string()
+        .regex(/^(?!byo-)(?!.*--)[a-z]([a-z0-9-]{0,28}[a-z0-9])?$/, {
+          message: 'must be the name of a team that is set up for its own apps',
+        }),
+      name: zod.string().regex(APP_NAME_PATTERN, {
+        message:
+          'must be lowercase letters, digits and single dashes, 3 to 40 characters, starting with a letter',
+      }),
+      description: zod.string().trim().min(1).max(200),
+      system: zod
+        .string()
+        .regex(/^[A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$/)
+        .nullish(),
+      sourceUrl: zod
+        .string()
+        .max(500)
+        .url()
+        .regex(
+          /^https:\/\/[^@\s]+$/,
+          'must be an https address without a login',
+        )
+        .nullish()
+        .describe('Source repository. Only shown as a link.'),
+      image: zod
+        .object({
+          repository: zod
+            .string()
+            .max(255)
+            .refine(r => parseImageName(r) !== undefined, {
+              message:
+                'must include the registry and no version, such as ghcr.io/acme/users',
+            }),
+          tag: zod
+            .string()
+            .regex(TAG_PATTERN)
+            .refine(t => !isMovingTag(t), {
+              message:
+                'must be a fixed version such as 1.4.2: a tag that moves, such as latest, is not deployed again',
+            }),
+          registry: zod
+            .string()
+            .nullish()
+            .describe(
+              'Set when the image is private: the registry to log in to',
+            ),
+        })
+        .strict(),
+      port: zod.number().int().min(1024).max(65535),
+      healthPath: zod.string().max(200).regex(PATH),
+      readinessPath: zod.string().max(200).regex(PATH).nullish(),
+      metricsPath: zod.string().max(200).regex(PATH).nullish(),
+      dev: envSettings(zod).default({}),
+      prod: envSettings(zod).nullish(),
+    })
+    .strict()
+    .superRefine((app, ctx) => {
+      for (const env of ['dev', 'prod'] as const) {
+        const { plain = {}, secretKeys = [], storedFor } = app[env] ?? {};
+        const refuse = (key: string, message: string) =>
+          ctx.addIssue({ code: 'custom', path: [env, key], message });
+        if (storedFor && storedFor !== `${app.team}/${app.name}`) {
+          refuse('storedFor', 'the secrets were stored for another app');
+        }
+        for (const [key, value] of Object.entries(plain)) {
+          if (mustBeSecret(key, value)) {
+            refuse(key, 'looks like a secret: store it as one');
+          }
+          if (secretKeys.includes(key)) refuse(key, 'is set twice');
+        }
+        for (const key of [...Object.keys(plain), ...secretKeys]) {
+          if (PLATFORM_KEYS.includes(key)) refuse(key, 'is set by Anchorlane');
+        }
+      }
+    })
+    .describe('The app, as entered in the form');
+
+export type ByoApp = z.output<ReturnType<typeof appShape>>;
+export type AppEnv = 'dev' | 'prod';
+
+export function appHost(app: ByoApp, env: AppEnv, domain: string): string {
+  return `${app.name}${env === 'dev' ? '.dev' : ''}.${app.team}.${domain}`;
+}
+
+export const appFolder = (app: ByoApp, env: AppEnv) => `${env}/${app.name}`;
+export const appBranch = (app: ByoApp) => `add-${app.name}`;
+
+/** values.yaml for charts/anchor-app. */
+export function buildByoValues(app: ByoApp, env: AppEnv, domain: string) {
+  const { plain = {}, secretKeys = [] } = app[env] ?? {};
+  return {
+    kind: 'service',
+    ...(app.system && { system: app.system }),
+    image: { repository: app.image.repository, tag: app.image.tag },
+    ...(app.image.registry && {
+      imagePullSecrets: [{ name: pullSecretName(app.image.registry) }],
+    }),
+    port: app.port,
+    probes: {
+      livenessPath: app.healthPath,
+      ...(app.readinessPath && { readinessPath: app.readinessPath }),
+    },
+    ...(app.metricsPath && { metrics: { path: app.metricsPath } }),
+    ...(Object.keys(plain).length > 0 && { env: plain }),
+    ...(secretKeys.length > 0 && { envFromSecret: [envSecretName(app.name)] }),
+    ingress: { host: appHost(app, env, domain) },
+  };
+}
+
+const comment = (...lines: string[]) => lines.map(l => `# ${l}\n`).join('');
+
+function valuesYaml(app: ByoApp, env: AppEnv, domain: string) {
+  const { secretKeys = [] } = app[env] ?? {};
+  return (
+    comment(
+      `Settings of ${app.name} in ${env}, for the Anchorlane chart anchor-app.`,
+      ...(env === 'prod'
+        ? [
+            'Not deployed yet: that needs a config.yaml in this folder, which promotion adds.',
+          ]
+        : []),
+      ...(secretKeys.length > 0
+        ? [
+            `The Secret ${envSecretName(
+              app.name,
+            )} was entered in the portal and holds: ${secretKeys.join(', ')}.`,
+          ]
+        : []),
+    ) + YAML.stringify(buildByoValues(app, env, domain), { lineWidth: 0 })
+  );
+}
+
+/** The files of the pull request, by path in the team's GitOps repository. */
+export function buildByoFiles(
+  app: ByoApp,
+  domain: string,
+): Record<string, string> {
+  const dev = appFolder(app, 'dev');
+  const links = [
+    { url: `https://${appHost(app, 'dev', domain)}`, title: 'App (dev)' },
+    ...(app.sourceUrl ? [{ url: app.sourceUrl, title: 'Source' }] : []),
+  ];
+  return {
+    [`${dev}/config.yaml`]:
+      comment(
+        `Deploys this folder as the Argo CD application ${app.team}--${app.name}-dev.`,
+      ) + YAML.stringify({ name: app.name }),
+    [`${dev}/values.yaml`]: valuesYaml(app, 'dev', domain),
+    [`${dev}/catalog-info.yaml`]:
+      comment(
+        `The page of ${app.name} in the Anchorlane portal. The owner must stay ${app.team}.`,
+      ) +
+      YAML.stringify(
+        {
+          apiVersion: 'backstage.io/v1alpha1',
+          kind: 'Component',
+          metadata: { name: app.name, description: app.description, links },
+          spec: {
+            type: 'service',
+            lifecycle: 'experimental',
+            owner: app.team,
+            ...(app.system && { system: app.system }),
+          },
+        },
+        { lineWidth: 0 },
+      ),
+    ...(app.prod && {
+      [`${appFolder(app, 'prod')}/values.yaml`]: valuesYaml(
+        app,
+        'prod',
+        domain,
+      ),
+    }),
+  };
+}
+
+/** Fails when the app is, or is about to be, in the team's GitOps repository. */
+export async function requireNewApp(
+  app: ByoApp,
+  repo: { folders(path?: string): Promise<string[]> },
+  branches: Iterable<string>,
+) {
+  for (const env of ['dev', 'prod'] as const) {
+    if ((await repo.folders(env)).includes(app.name)) {
+      throw new InputError(
+        `Team ${app.team} already has an app named ${app.name} (${env}/${app.name} in its GitOps repository). Choose another name.`,
+      );
+    }
+  }
+  if ([...branches].includes(appBranch(app))) {
+    throw new InputError(
+      `${
+        app.name
+      } is already waiting to be merged: the GitOps repository has a branch ${appBranch(
+        app,
+      )}. Merge it, or close its pull request and delete the branch.`,
+    );
+  }
+}
