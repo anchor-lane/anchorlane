@@ -1,43 +1,72 @@
 # BYO onboarding guide
 
-> **Planned: available from week 10/12.** Week 10 covers services, frontends and the gateway.
-> Week 12 covers libraries and removing an app. Nothing on this page works yet.
+> **Works today (week 8):** section 1 by hand, and section 2, "use my image", for services in dev.
+> **Planned:** everything else. Week 10 covers frontends and the gateway, week 12 libraries and
+> removing an app.
 
 This walkthrough uses an example team, `acme`, and example apps: `users` (service), `config`
 (service), `gateway` (gateway), `shell` (micro-frontend shell) and `users-ui` (remote). Replace
-them with your own names. Field names are the planned names and may change.
+them with your own names. Field names in the planned sections may change.
 
 Hosts and registries in the examples: git `git.example.com`, registry `registry.example.com`,
 domain `<domain>`.
 
 ## 1. Onboard the team (once)
 
-1. Open the portal action "Onboard team".
-2. Fill in: **Name** (`acme`), **GitOps repo URL** (`https://git.example.com/acme/gitops.git`),
-   **Source patterns** (`https://git.example.com/acme/*`), **Registry**
-   (`registry.example.com/acme`), **Quota** (`small`, `medium` or `large`).
-3. The action opens a PR that adds `teams/acme.yaml` to the Anchorlane config repo.
-4. The platform team reviews and merges it.
-5. Argo CD creates `byo-acme-dev`, `byo-acme-prod` and `byo-acme-build`, the `byo-acme` AppProject, the NetworkPolicy
-   and the quota. A portal action then writes the repo credentials for the team's project.
+Today the platform team does this by hand. A portal action is planned.
+
+1. The team creates an empty GitOps repository, with at least one commit (a README is enough).
+2. The platform team adds `teams/acme.yaml`; [`teams/README.md`](https://github.com/anchor-lane/anchorlane/blob/main/teams/README.md)
+   explains the fields. The main ones are `gitopsRepoURL`
+   (`https://git.example.com/acme/gitops.git`), `sourceRepos` and `registries`
+   (`registry.example.com/acme`). The app form accepts images only from these registries.
+3. After the merge, Argo CD creates `byo-acme-dev`, `byo-acme-prod` and `byo-acme-build`, the
+   `byo-acme` AppProject, the NetworkPolicy and the quota.
+4. The people of the team are members of the Keycloak group `acme`. Only they, and the platform
+   team, can register apps for it.
 
 ## 2. Register a service: "use my image"
 
-1. Create a new entity from the template "Bring your own app".
-2. **Kind:** `service`.
-3. **Source:** Git URL `https://git.example.com/acme/users.git`, branch `main`, credential type
-   `token`. Enter the token in the secret field. The portal stores it through the secrets
-   endpoint and fills the template with its reference name. Click **Test connection**.
-4. **Image:** `use my image`. **Image reference:** `registry.example.com/acme/users@sha256:<digest>`.
-   Pinning a digest is recommended.
-5. **Runtime:** **Port** `3000` (prefilled if the Dockerfile has `EXPOSE`), **Health path** `/health`,
-   **Readiness path** (leave empty to use the health path), **Metrics path** (empty: no `/metrics`).
-6. **Env:** open the `.env` intake for each environment. Paste the file. Confirm the secret keys
-   the browser suggests. Plain keys go to the values file. Secret keys go to the secrets endpoint.
-7. **Migrations:** "Need migrations on deploy?" `No`, or `Yes` with a command (see section 7 below).
-8. **Optional parts:** leave all empty to use the team's own auth and database.
-9. Click **Create**. The action opens a PR in `acme/gitops` that adds `dev/users/`.
-   The team merges it, and Argo CD creates the Application `acme--users-dev` in `byo-acme-dev`.
+You need an image that is ready to run. It must:
+
+- have a fixed version. `latest` and similar tags are refused, because a new image behind the same
+  tag is not deployed.
+- run as a user that is not root, and write only to `/tmp`. The file system is read-only.
+- answer with status 200 on a health path, without a login.
+- listen on a port from 1024 up. Anchorlane sets `PORT` to the port that you enter.
+
+Then:
+
+1. In the portal, open **Create** and choose **Bring your own app**.
+2. **App.** Enter the name (`users`), a description and your team. The system and the link to the
+   source are optional.
+3. **Access and image.** The page shows your GitOps repository.
+    - If the portal has no access yet, enter a username and a token for this repository only:
+
+      | Host | Token | Username |
+      |---|---|---|
+      | GitHub | Fine-grained token: contents and pull requests, read and write. Not needed when the Anchorlane GitHub App can write to the repository. | Your GitHub name |
+      | GitLab | Project access token, role Developer, scopes `api` and `write_repository` | Any name |
+      | Bitbucket Cloud | Repository access token: write access to repositories and pull requests | `x-token-auth` |
+      | Other | A token that can push to the repository | As the host asks |
+
+    - Pick the registry, then enter the image name and version.
+    - Tick **The image is private** if it needs a login, and enter one that can only read.
+4. **Runtime.** Enter the port and the health path. Leave the readiness path empty to use the health
+   path. Enter a metrics path only if the app has Prometheus metrics.
+5. **Settings.** Paste or choose the `.env` file for dev, and press **Read settings**. Check which
+   settings are secret, and press **Store secrets**. You can do the same for prod now; the app is not
+   deployed there yet.
+6. Press **Create**. Anchorlane checks everything first, creates the dashboard and opens a pull
+   request in your GitOps repository. On a host without pull requests it pushes the branch
+   `add-users`.
+7. Merge it. Argo CD deploys the app as `acme--users-dev` within about three minutes, at
+   `https://users.dev.acme.<domain>`. Its page appears in the catalog.
+
+If something fails, nothing stays behind except the logins and secrets that you stored. Correct the
+form and send it again.
+
+To change the version or a setting later, edit `dev/users/values.yaml` in your GitOps repository.
 
 ## 3. Register a service: "build from repo"
 

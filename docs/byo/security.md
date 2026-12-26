@@ -15,7 +15,8 @@
 | Use | Credential | Scope |
 |---|---|---|
 | Read source | Username and access token, or SSH deploy key with a pinned known_hosts entry | Read-only |
-| Write GitOps | A separate token or GitHub App for the team's GitOps repo | Contents and pull requests on that repo only |
+| Write GitOps | The Anchorlane GitHub App, or a token for the team's GitOps repo (https only). The token is in the Secret `gitops-write` in `byo-<team>-build`. | Contents and pull requests on that repo only |
+| Pull images | Username and token for one registry, in a pull secret in `byo-<team>-dev` and `-prod` | Read-only |
 | Argo CD pull | Repository Secret in `argocd`, labelled with the team project. Entered through the secrets endpoint, not the scaffolder. | Read-only, usable only by that project ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)) |
 
 - **No account passwords.** Anchorlane never asks for a password. Most git hosts no longer accept
@@ -28,12 +29,15 @@
 ## Secrets endpoint
 
 Secret values never go through the scaffolder task. The portal has a separate backend plugin
-(`portal/plugins/anchor-secrets-backend`) with two routes:
+(`portal/plugins/anchor-secrets-backend`) with these routes:
 
 | Route | Does |
 |---|---|
 | `POST /api/anchor-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. |
 | `GET /api/anchor-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
+| `GET /api/anchor-secrets/:team/byo/access` | Says which logins are stored. Never returns one. |
+| `POST /api/anchor-secrets/:team/byo/gitops-login` | Stores the login for the team's GitOps repository |
+| `POST /api/anchor-secrets/:team/byo/registry-login` | Stores the login for one of the team's registries |
 
 1. The caller must be a direct member of the catalog group `group:default/<team>` (no inheritance
    from child groups). Members of the platform group may write for any team.
@@ -62,6 +66,18 @@ Secret there, in local and cloud mode ([ADR 0020](../adr/0020-byo-repo-credentia
 - The portal keeps a non-secret index ConfigMap per team, `anchor-repo-credentials-<team>`, in its own
   namespace. The scaffolder action reads only that index.
 - Errors and logs never contain the URL or the credential.
+
+### Logins for Git and registries
+
+The user never enters an address for a login. The portal takes the GitOps repository and the
+registries from the team's AppProject, which only the platform team can change. So a token goes only
+to the host that the platform team approved. The portal tries each login before it stores it.
+
+- The Git login is used by the portal to push branches and open pull requests, and by Argo CD to read
+  the same repository. Members of the team can replace it, but nobody can read it in the portal.
+- The portal follows no redirects when it talks to a Git host, and limits the time and size of each answer.
+- The registry login becomes a Secret of type `kubernetes.io/dockerconfigjson`, named
+  `registry-<hash of the registry>`. The admission policy allows the portal this type only with such a name.
 
 ### Storage
 
@@ -184,6 +200,17 @@ file by mistake. `scripts/lib/check-teams.py` checks team files in `make lint`.
 - Secret values are never written to the task log.
 
 ## Known limits
+
+**"Use my image" (week 8):**
+
+- **Registries** are enforced by the form and the portal server only. Someone who can merge in the
+  team's GitOps repository can still write another image into `values.yaml`. The cluster rule comes in
+  week 11.
+- **Cloud mode:** the portal stores the settings in AWS Secrets Manager, but it does not yet create the
+  ExternalSecret that brings them to the app. Git and registry logins are Kubernetes Secrets in both modes.
+- **Version tags** are not pinned to a digest yet, so the registry's owner can still change what a tag means.
+
+**Platform (week 7):**
 
 Tested on 2026-12-22: the Kubernetes items on a fresh kind cluster (Kubernetes 1.37, Argo CD 3.6,
 Kyverno 1.20) with a throwaway team, and the IAM policy with the AWS IAM policy simulator. "Open" items

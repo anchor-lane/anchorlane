@@ -107,7 +107,7 @@ Details and trade-offs: [ADR 0014](docs/adr/0014-cloud-mode-eks.md).
 - [Architecture decisions](docs/adr/README.md): every change from the original design, with the reasons
 - [Metrics](docs/metrics.md) and the [manual baseline](docs/manual-baseline.md)
 - [Demo script](docs/demo-script.md) · [Roadmap](docs/roadmap.md)
-- [Bring your own apps](docs/byo/index.md): planned for weeks 7 to 12 of the [roadmap](docs/roadmap.md)
+- [Bring your own apps](docs/byo/index.md): run a ready-made image today; the rest is planned for weeks 9 to 12 of the [roadmap](docs/roadmap.md)
 
 ## Layout
 
