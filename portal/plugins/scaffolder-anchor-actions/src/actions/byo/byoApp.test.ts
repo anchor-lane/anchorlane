@@ -15,7 +15,7 @@ import { config, mockContext } from '../../__testUtils__';
 import { createByoAddAppAction } from './addApp';
 import { appShape, buildByoValues } from './app';
 import { createByoCheckAppAction } from './checkApp';
-import { createByoUpdateAppAction } from './updateApp';
+import { applyChange, createByoUpdateAppAction, readValues } from './updateApp';
 
 jest.setTimeout(30_000); // runs a real Git server
 
@@ -376,7 +376,7 @@ resources:
       expect(branch).toMatch(/^update-users-dev-[0-9a-f]{8}$/);
       expect(diff(branch)).toEqual([
         '-  tag: 0.9.0 # pinned by Ann',
-        '+  tag: 1.0.0 # pinned by Ann',
+        '+  tag: "1.0.0" # pinned by Ann',
       ]);
       expect(git.git('log', '-1', '--format=%B', branch)).toBe(
         'feat(dev): update users to 1.0.0\n\nAnchor-Task: task-1',
@@ -413,6 +413,42 @@ resources:
         env: { REGION: 'eu', ON: 'true' },
         secretsUpdatedAt: expect.stringMatching(/^2\d{3}-/),
       });
+    });
+
+    it('keeps text as text for Helm, which reads YAML 1.1', async () => {
+      const plain = { A: 'no', B: '1_000', LOG_LEVEL: 'yes', NO: 'on' };
+      const update = run('update', change({ settings: { plain } }));
+      await update.done;
+      const text = show(`${update.outputs().branch}:${file}`);
+      expect(YAML.parse(text, { version: '1.1' }).env).toEqual({
+        ...plain,
+        OLD: '1',
+      });
+      expect(YAML.parse(text).env).toEqual({ ...plain, OLD: '1' });
+      expect(text).toContain('# how much to log');
+    });
+
+    it('is quick with a hostile file, and refuses equal keys', () => {
+      const many = Array.from({ length: 9000 }, (_, i) => `k${i}:`).join('\n');
+      const start = Date.now();
+      readValues(many, file);
+      expect(Date.now() - start).toBeLessThan(2000);
+      expect(() => readValues('env: { A: 1, A: 2 }', file)).toThrow(
+        'the same key twice under env',
+      );
+    });
+
+    it('describes a change safely', () => {
+      const values = readValues(
+        'image: { tag: "x` @someone [a](b)", digest: sha256:00 }',
+        file,
+      );
+      expect(
+        applyChange(values, { tag: '1.0.0' }, { name: 'users', now: '' }),
+      ).toEqual([
+        'Version: `1.0.0`',
+        expect.stringContaining('Removed `image.digest`'),
+      ]);
     });
 
     it('says in the merge request what changes, without values', async () => {

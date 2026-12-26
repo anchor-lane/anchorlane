@@ -54,7 +54,8 @@ export function readAppEntity(options: {
   let file: Record<string, unknown>;
   try {
     // No aliases: a few of them can fill the memory.
-    file = record(YAML.parse(content, { maxAliasCount: 0 }));
+    // No check for equal keys either: it takes seconds for a file of many keys.
+    file = record(YAML.parse(content, { maxAliasCount: 0, uniqueKeys: false }));
   } catch {
     throw new Error('it is not one valid YAML document');
   }

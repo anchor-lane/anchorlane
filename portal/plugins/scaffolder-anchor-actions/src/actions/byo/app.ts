@@ -198,7 +198,11 @@ function valuesYaml(app: ByoApp, env: AppEnv, domain: string) {
           ]
         : []),
       ...(secretKeys.length > 0 ? [secretComment(app.name, secretKeys)] : []),
-    ) + YAML.stringify(buildByoValues(app, env, domain), { lineWidth: 0 })
+    ) + // Helm reads YAML 1.1, where a bare `no` is false: such text gets quotes.
+    YAML.stringify(buildByoValues(app, env, domain), {
+      lineWidth: 0,
+      compat: 'yaml-1.1',
+    })
   );
 }
 
@@ -216,7 +220,7 @@ export function buildByoFiles(
     [`${dev}/config.yaml`]:
       comment(
         `Deploys this folder as the Argo CD application ${app.team}--${app.name}-dev.`,
-      ) + YAML.stringify({ name: app.name }),
+      ) + YAML.stringify({ name: app.name }, { compat: 'yaml-1.1' }),
     [`${dev}/values.yaml`]: valuesYaml(app, 'dev', domain),
     [`${dev}/catalog-info.yaml`]:
       comment(

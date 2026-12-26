@@ -301,7 +301,7 @@ export function createRouter(o: RouterOptions): express.Router {
         );
         if ((e as { code?: number }).code === 409) {
           throw new ConflictError(
-            'A secret with this name exists and is not managed by Anchorlane',
+            'The secret was changed at the same moment, or it is not managed by Anchorlane. Try again.',
           );
         }
         throw new Error('Could not store the secret');
