@@ -1,8 +1,11 @@
 # Canary analysis for apps behind a Traefik IngressRoute (docs/byo/design.md section 3; the
 # shared charts/anchor-app chart uses it when ingress.host is set). Unlike anchor-http-health it
 # needs nothing from the app: it reads Traefik's own request metrics, so it works for apps that
-# expose no /metrics. Traefik names an IngressRoute service "<namespace>-<service>-<port>@kubernetescrd"
-# (the port is numeric in anchor-app), so the series are selected by that pattern.
+# expose no /metrics. Traefik names the service of an IngressRoute rule
+# "<namespace>-<IngressRoute>-<20 hex digits>@kubernetescrd", and anchor-app names the IngressRoute
+# like the Service. The name is in the label `exported_service`: `service` is taken by the
+# ServiceMonitor target (Traefik itself). Checked live with Traefik chart 43.3.0; a name that matches
+# nothing would pass every release, so check it again when Traefik gets a new major version.
 #
 # There is no traffic router: the Service balances over stable and canary pods, so the series
 # cover the whole service, not only the canary pods. Pass criteria are as in anchor-http-health:
@@ -49,11 +52,11 @@ spec:
           query: |
             scalar(
               (
-                sum(rate(traefik_service_requests_total{service=~"{{args.namespace}}-{{args.service-name}}-[0-9]+@kubernetescrd", code=~"5.."}[{{args.rate-window}}]))
+                sum(rate(traefik_service_requests_total{exported_service=~"{{args.namespace}}-{{args.service-name}}-[0-9a-f]{20}@kubernetescrd", code=~"5.."}[{{args.rate-window}}]))
                 or vector(0)
               )
               /
-              sum(rate(traefik_service_requests_total{service=~"{{args.namespace}}-{{args.service-name}}-[0-9]+@kubernetescrd"}[{{args.rate-window}}]))
+              sum(rate(traefik_service_requests_total{exported_service=~"{{args.namespace}}-{{args.service-name}}-[0-9a-f]{20}@kubernetescrd"}[{{args.rate-window}}]))
             )
     - name: latency-p95
       interval: "{{args.interval}}"
@@ -66,6 +69,6 @@ spec:
           query: |
             scalar(
               histogram_quantile(0.95,
-                sum by (le) (rate(traefik_service_request_duration_seconds_bucket{service=~"{{args.namespace}}-{{args.service-name}}-[0-9]+@kubernetescrd"}[{{args.rate-window}}]))
+                sum by (le) (rate(traefik_service_request_duration_seconds_bucket{exported_service=~"{{args.namespace}}-{{args.service-name}}-[0-9a-f]{20}@kubernetescrd"}[{{args.rate-window}}]))
               )
             )
