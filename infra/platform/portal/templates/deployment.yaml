@@ -1,23 +1,23 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: forge-portal
+  name: anchor-portal
   labels: &labels
-    app.kubernetes.io/name: forge-portal
-    app.kubernetes.io/part-of: forge
-    backstage.io/kubernetes-id: forge-portal
+    app.kubernetes.io/name: anchor-portal
+    app.kubernetes.io/part-of: anchor
+    backstage.io/kubernetes-id: anchor-portal
   annotations:
     argocd.argoproj.io/sync-wave: "1"
 spec:
   replicas: 1 # single replica is a design non-goal to change
   selector:
     matchLabels:
-      app.kubernetes.io/name: forge-portal
+      app.kubernetes.io/name: anchor-portal
   template:
     metadata:
       labels: *labels
     spec:
-      serviceAccountName: forge-portal
+      serviceAccountName: anchor-portal
       # The API token is mounted: the secrets endpoint writes team Secrets through the per-team
       # Roles of infra/platform/byo-team (get/create/update on secrets, no ClusterRole).
       automountServiceAccountToken: true
@@ -28,7 +28,7 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       # Sync wave 4 only orders the Argo CD Applications: Keycloak can be Healthy while the operator
-      # is still importing the `forge` realm. Backstage does OIDC discovery once at startup and, if the
+      # is still importing the `anchor` realm. Backstage does OIDC discovery once at startup and, if the
       # realm is missing, keeps answering 500 on /api/auth/oidc/start until restarted. So wait here for
       # the same URL app-config.production.yaml uses (metadataUrl), through the same CA and DNS path.
       # Reuses the portal image (node has fetch; no extra image to pin, pull or sign-verify; Kyverno's
@@ -60,9 +60,9 @@ spec:
               })();
           env:
             - name: OIDC_METADATA_URL
-              value: "https://keycloak.{{ .Values.domain }}/realms/forge/.well-known/openid-configuration"
+              value: "https://keycloak.{{ .Values.domain }}/realms/anchor/.well-known/openid-configuration"
             - name: NODE_EXTRA_CA_CERTS
-              value: /etc/forge-ca/ca.crt
+              value: /etc/anchor-ca/ca.crt
           resources:
             requests: { cpu: 10m, memory: 64Mi }
             limits: { memory: 128Mi }
@@ -72,7 +72,7 @@ spec:
             capabilities:
               drop: [ALL]
           volumeMounts:
-            - { name: forge-ca, mountPath: /etc/forge-ca, readOnly: true }
+            - { name: anchor-ca, mountPath: /etc/anchor-ca, readOnly: true }
       containers:
         - name: backstage
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -82,7 +82,7 @@ spec:
           args:
             - |
               set -- --config app-config.production.yaml
-              if [ -s /etc/forge/github/credentials.yaml ]; then
+              if [ -s /etc/anchor/github/credentials.yaml ]; then
                 set -- "$@" --config app-config.github.yaml
               fi
               exec node packages/backend "$@"
@@ -90,27 +90,27 @@ spec:
             - name: http
               containerPort: 7007
           env:
-            - name: FORGE_DOMAIN
+            - name: ANCHOR_DOMAIN
               value: {{ .Values.domain | quote }}
-            - name: FORGE_REPO_BLOB_URL
+            - name: ANCHOR_REPO_BLOB_URL
               value: {{ .Values.repoBlobUrl | quote }}
             # RepoUrlPicker format (host?owner=<owner>&repo=<repo>) built from the GitOps repo URL.
             {{- $parts := splitList "/" (trimPrefix "https://" (trimSuffix ".git" .Values.gitopsRepoURL)) }}
             {{- if or (not (hasPrefix "https://" .Values.gitopsRepoURL)) (ne (len $parts) 3) (has "" $parts) }}
             {{- fail (printf "gitopsRepoURL must be https://<host>/<owner>/<repo>, got %q" .Values.gitopsRepoURL) }}
             {{- end }}
-            - name: FORGE_GITOPS_REPO_URL
+            - name: ANCHOR_GITOPS_REPO_URL
               value: {{ printf "%s?owner=%s&repo=%s" (index $parts 0) (index $parts 1) (index $parts 2) | quote }}
-            - name: FORGE_ORG
-              value: {{ .Values.forgeOrg | quote }}
+            - name: ANCHOR_ORG
+              value: {{ .Values.anchorOrg | quote }}
             # Trust the local CA for Keycloak, GitHub-independent HTTPS inside the cluster.
             - name: NODE_EXTRA_CA_CERTS
-              value: /etc/forge-ca/ca.crt
+              value: /etc/anchor-ca/ca.crt
             {{- with .Values.secrets }}
             # Cloud mode only (ADR 0017): team secrets go to Secrets Manager, not to Kubernetes.
-            - name: FORGE_SECRETS_STORE
+            - name: ANCHOR_SECRETS_STORE
               value: {{ .store | quote }}
-            - name: FORGE_SECRETS_PREFIX
+            - name: ANCHOR_SECRETS_PREFIX
               value: {{ .prefix | quote }}
             - name: AWS_REGION
               value: {{ .region | quote }}
@@ -127,7 +127,7 @@ spec:
               valueFrom: { secretKeyRef: { name: portal-secrets, key: keycloak-client-secret } }
             - name: AUTH_SESSION_SECRET
               valueFrom: { secretKeyRef: { name: portal-secrets, key: auth-session-secret } }
-            # Credentials of the forge:* scaffolder actions (ADR 0008), created by bootstrap.
+            # Credentials of the anchor:* scaffolder actions (ADR 0008), created by bootstrap.
             - name: KEYCLOAK_SCAFFOLDER_CLIENT_SECRET
               valueFrom: { secretKeyRef: { name: portal-secrets, key: keycloak-scaffolder-client-secret, optional: true } }
             - name: GRAFANA_SCAFFOLDER_TOKEN
@@ -152,14 +152,14 @@ spec:
             capabilities:
               drop: [ALL]
           volumeMounts:
-            - { name: forge-ca, mountPath: /etc/forge-ca, readOnly: true }
+            - { name: anchor-ca, mountPath: /etc/anchor-ca, readOnly: true }
             - { name: techdocs, mountPath: /data/techdocs }
             - { name: tmp, mountPath: /tmp }
-            - { name: github-app, mountPath: /etc/forge/github, readOnly: true }
+            - { name: github-app, mountPath: /etc/anchor/github, readOnly: true }
       volumes:
-        - name: forge-ca
+        - name: anchor-ca
           configMap:
-            name: forge-local-ca # created by scripts/bootstrap.sh
+            name: anchor-local-ca # created by scripts/bootstrap.sh
         - name: techdocs
           emptyDir: {}
         - name: tmp

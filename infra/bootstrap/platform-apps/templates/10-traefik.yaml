@@ -3,7 +3,7 @@
 # behind a Network Load Balancer on the Elastic IPs that infra/terraform reserves.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "traefik" "0") }}
+{{ include "anchor.meta" (list "traefik" "0") }}
 spec:
   project: default
   destination:
@@ -47,7 +47,7 @@ spec:
             expose:
               default: true # an empty map here would disable the entry point
             {{- end }}
-        # Pods reach *.{{ include "forge.domain" . }} through this Service (CoreDNS rewrite, ADR 0002).
+        # Pods reach *.{{ include "anchor.domain" . }} through this Service (CoreDNS rewrite, ADR 0002).
         service:
           {{- if eq .Values.cloud.provider "aws" }}
           # Internet-facing NLB from the AWS Load Balancer Controller on the reserved Elastic
@@ -78,4 +78,4 @@ spec:
         resources:
           requests: { cpu: 50m, memory: 64Mi }
           limits: { memory: 256Mi }
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

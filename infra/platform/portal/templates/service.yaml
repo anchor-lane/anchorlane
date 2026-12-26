@@ -1,12 +1,12 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: forge-portal
+  name: anchor-portal
   labels:
-    app.kubernetes.io/name: forge-portal
+    app.kubernetes.io/name: anchor-portal
 spec:
   selector:
-    app.kubernetes.io/name: forge-portal
+    app.kubernetes.io/name: anchor-portal
   ports:
     - name: http
       port: 80
@@ -15,5 +15,5 @@ spec:
 apiVersion: v1
 kind: ServiceAccount
 metadata:
-  name: forge-portal
+  name: anchor-portal
 automountServiceAccountToken: true # see deployment.yaml

@@ -1,8 +1,8 @@
 # Bring Your Own hosts (ADR 0018, docs/byo/security.md). In namespaces labelled
-# app.kubernetes.io/managed-by=forge-byo-team, an IngressRoute, IngressRouteTCP, Ingress, Certificate, HTTPRoute or TLSRoute may only
+# app.kubernetes.io/managed-by=anchor-byo-team, an IngressRoute, IngressRouteTCP, Ingress, Certificate, HTTPRoute or TLSRoute may only
 # use hosts that equal <team>.<domain> or end with .<team>.<domain>. The team comes from the
-# namespace label forge.dev/team and the domain from the annotation forge.dev/domain, both set
-# by infra/platform/byo-team (from teams/<team>.yaml and install.domain). The forge-app chart
+# namespace label anchor.dev/team and the domain from the annotation anchor.dev/domain, both set
+# by infra/platform/byo-team (from teams/<team>.yaml and install.domain). The anchor-app chart
 # checks the same rule; this policy also covers a team's own charts.
 #
 # IngressRouteTCP rules must be exactly HostSNI(`h`); HTTPRoute and TLSRoute need hostnames.
@@ -13,7 +13,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
-  name: forge-byo-hosts
+  name: anchor-byo-hosts
   annotations:
     policies.kyverno.io/title: Team hosts for Bring Your Own namespaces
 spec:
@@ -25,7 +25,7 @@ spec:
   matchConstraints:
     namespaceSelector:
       matchLabels:
-        app.kubernetes.io/managed-by: forge-byo-team
+        app.kubernetes.io/managed-by: anchor-byo-team
     resourceRules:
       - apiGroups: [traefik.io]
         apiVersions: [v1alpha1]
@@ -50,7 +50,7 @@ spec:
   variables:
     - name: base
       expression: >-
-        namespaceObject.metadata.labels['forge.dev/team'] + '.' + namespaceObject.metadata.annotations['forge.dev/domain']
+        namespaceObject.metadata.labels['anchor.dev/team'] + '.' + namespaceObject.metadata.annotations['anchor.dev/domain']
     # Regex for one host: optional leading labels, then <team>.<domain> with the dots escaped.
     - name: hostCore
       expression: >-

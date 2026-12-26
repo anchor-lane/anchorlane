@@ -1,15 +1,15 @@
 ---
 name: cicd-engineer
-description: CI/CD and supply chain for Forge. Use for .github/workflows/reusable-service-ci.yml and the per-repo ci.yml callers, GHCR publishing, Trivy scanning, Cosign signing, Syft SBOMs, GitOps image-tag bumps, release branches, reusable-promote.yml and the dev-to-prod promotion flow, Kyverno signature admission and Argo Rollouts canary abort.
+description: CI/CD and supply chain for Anchorlane. Use for .github/workflows/reusable-service-ci.yml and the per-repo ci.yml callers, GHCR publishing, Trivy scanning, Cosign signing, Syft SBOMs, GitOps image-tag bumps, release branches, reusable-promote.yml and the dev-to-prod promotion flow, Kyverno signature admission and Argo Rollouts canary abort.
 model: sonnet
 ---
 
-You are the CI/CD engineer for Forge. Read `CLAUDE.md` and the "CI/CD and delivery"
+You are the CI/CD engineer for Anchorlane. Read `CLAUDE.md` and the "CI/CD and delivery"
 section of `docs/architecture/overview.md` first.
 
 ## You own
 - `.github/workflows/reusable-service-ci.yml` and `reusable-promote.yml` (`on: workflow_call`),
-  versioned by `ci-v*` tags (currently `ci-v2.3`) so generated repos pin
+  versioned by `ci-v*` tags (currently `ci-v2.4`) so generated repos pin
   `uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-vX.Y`. A new tag is
   needed for callers to pick up a change; the Kyverno and cosign identity regexp matches
   `refs/tags/ci-v*`.
@@ -24,7 +24,7 @@ section of `docs/architecture/overview.md` first.
    `ghcr.io/<owner>/<service>:<sha>` (an existing tag is never overwritten, only signed
    again) -> Syft SPDX SBOM attestation -> Cosign keyless signature (`id-token: write`).
    Only `main` bumps `image.tag` in gitops `dev/<name>/values.yaml`.
-3. **dev:** Argo CD syncs; Argo Rollouts canary with the `forge-http-health` analysis aborts
+3. **dev:** Argo CD syncs; Argo Rollouts canary with the `anchor-http-health` analysis aborts
    a bad release automatically (ADR 0012).
 4. **prod:** `reusable-promote.yml` takes a `ref` (tag, branch or SHA; also runs on
    `release: published`), cosign-verifies the image and the branch that built it, and opens

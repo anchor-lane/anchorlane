@@ -21,11 +21,11 @@ service:
 ingress:
   enabled: true
   host: ${{ values.name }}.dev.${{ values.domain }}
-  clusterIssuer: forge-local-ca
+  clusterIssuer: anchor-local-ca
 
 # Runtime config served as /config.json (ConfigMap <name>-config): one image, every environment.
 oidc:
-  issuerUrl: https://keycloak.${{ values.domain }}/realms/forge
+  issuerUrl: https://keycloak.${{ values.domain }}/realms/anchor
   clientId: ${{ values.name }}    # public Keycloak client the browser logs in with
 
 api:
@@ -49,7 +49,7 @@ resources:
 #   3. analysis, only if enabled (see below);
 #   4. promotion to 100 %.
 # Readiness probes gate every step. A static site has no /metrics, so the platform's
-# forge-http-health analysis (contract metrics) would always pass on "no data"; it is off.
+# anchor-http-health analysis (contract metrics) would always pass on "no data"; it is off.
 # Enable it with a ClusterAnalysisTemplate that fits a static site, for example one built on
 # Traefik's per-service metrics, given the args service-name=<chart name> and namespace.
 rollout:

@@ -2,7 +2,7 @@
 
 ${{ values.description }}
 
-A React 19 + Vite single-page app in TypeScript, created from the Forge `react-app` golden path.
+A React 19 + Vite single-page app in TypeScript, created from the Anchorlane `react-app` golden path.
 Owner: `${{ values.team }}`. Docs: TechDocs in the portal (`docs/`).
 
 ## Run locally
@@ -61,5 +61,5 @@ at the prod backend.
 | `charts/${{ values.name }}/` | Helm chart: Rollout (canary), Service, Ingress, HPA, ConfigMap (`/config.json`) |
 | `test/` | Vitest + Testing Library |
 
-The app follows the Forge service contract's port, probes, Kubernetes and catalog parts; keep
+The app follows the Anchorlane service contract's port, probes, Kubernetes and catalog parts; keep
 those as they are so probes, ingress and the catalog keep working.

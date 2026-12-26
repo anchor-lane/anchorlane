@@ -23,10 +23,10 @@ service:
 ingress:
   enabled: true
   host: ${{ values.name }}.dev.${{ values.domain }}
-  clusterIssuer: forge-local-ca
+  clusterIssuer: anchor-local-ca
 
 oidc:
-  issuerUrl: https://keycloak.${{ values.domain }}/realms/forge
+  issuerUrl: https://keycloak.${{ values.domain }}/realms/anchor
   audience: ${{ values.name }}    # Keycloak client ID
 
 database:
@@ -69,7 +69,7 @@ rollout:
   pause: 30s                # one ServiceMonitor interval; "" to analyse straight away
   analysis:
     enabled: true
-    template: forge-http-health
+    template: anchor-http-health
     args: {}                # string values; args the template does not declare are ignored
 
 autoscaling:

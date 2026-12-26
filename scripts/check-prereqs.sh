@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks the CLIs and host settings Forge needs. Exit 1 if a required tool is missing.
+# Checks the CLIs and host settings Anchorlane needs. Exit 1 if a required tool is missing.
 set -uo pipefail
 
 required=(git make kind kubectl helm gh)

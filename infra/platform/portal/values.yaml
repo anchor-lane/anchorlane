@@ -1,14 +1,14 @@
-domain: forge.localtest.me # overridden by platform-apps
-# GitOps repo the scaffolder opens PRs on, and the git org of Forge's own repos.
+domain: anchor.localtest.me # overridden by platform-apps
+# GitOps repo the scaffolder opens PRs on, and the git org of Anchorlane's own repos.
 gitopsRepoURL: https://github.com/anchor-lane/gitops.git # overridden by platform-apps
-forgeOrg: anchor-lane # overridden by platform-apps
-# The Forge repo at the revision Argo CD tracks: catalog-info.yaml and templates/ are read from here.
+anchorOrg: anchor-lane # overridden by platform-apps
+# The Anchorlane repo at the revision Argo CD tracks: catalog-info.yaml and templates/ are read from here.
 repoBlobUrl: https://github.com/anchor-lane/anchorlane/blob/main
 
 # Local development: built by `make portal-image` and loaded into kind (never pulled).
 # CI will publish to GHCR later; then this becomes ghcr.io/... with a commit-SHA tag.
 image:
-  repository: localhost/forge-portal
+  repository: localhost/anchor-portal
   tag: dev
   pullPolicy: Never
 

@@ -13,18 +13,18 @@ integrations:
           allowedInstallationOwners:
             - ${GITHUB_ORG}
           appId:
-            $include: /etc/forge/github/credentials.yaml#appId
+            $include: /etc/anchor/github/credentials.yaml#appId
           clientId:
-            $include: /etc/forge/github/credentials.yaml#clientId
+            $include: /etc/anchor/github/credentials.yaml#clientId
           clientSecret:
-            $include: /etc/forge/github/credentials.yaml#clientSecret
+            $include: /etc/anchor/github/credentials.yaml#clientSecret
           privateKey:
-            $include: /etc/forge/github/credentials.yaml#privateKey
+            $include: /etc/anchor/github/credentials.yaml#privateKey
 
 catalog:
   providers:
     github:
-      forge:
+      anchor:
         organization: ${GITHUB_ORG}
         # Every repo in the org that has a catalog-info.yaml at its root; monorepos list
         # their other components through a Location in that file.

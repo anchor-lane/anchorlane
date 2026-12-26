@@ -88,7 +88,7 @@ spec:
           apiName: ${{ (parameters.api | parseEntityRef | pick('name')) if parameters.api else '' }}
           repoOwner: ${{ (parameters.repoUrl | parseRepoUrl).owner }}
           repoName: ${{ (parameters.repoUrl | parseRepoUrl).repo }}
-          domain: forge.localtest.me
+          domain: anchor.localtest.me
 
     - id: publish
       name: Create the GitHub repository
@@ -104,17 +104,17 @@ spec:
 
     - id: keycloak
       name: Create the Keycloak client
-      action: forge:keycloak:create-client
+      action: anchor:keycloak:create-client
       input:
         name: ${{ parameters.name }}
         team: ${{ parameters.owner | parseEntityRef | pick('name') }}
-        redirectBaseUrl: https://${{ parameters.name }}.dev.forge.localtest.me
+        redirectBaseUrl: https://${{ parameters.name }}.dev.anchor.localtest.me
         # Login callback, and / as the post-logout target (src/auth.ts).
         redirectPaths: [/auth/callback, /]
 
     - id: gitops
       name: Add the app to dev (GitOps pull request)
-      action: forge:gitops:add-app
+      action: anchor:gitops:add-app
       input:
         name: ${{ parameters.name }}
         team: ${{ parameters.owner | parseEntityRef | pick('name') }}
@@ -125,7 +125,7 @@ spec:
             issuerUrl: ${{ steps.keycloak.output.issuerUrl }}
             clientId: ${{ steps.keycloak.output.clientId }}
           api:
-            baseUrl: ${{ ('https://' + (parameters.api | parseEntityRef | pick('name')) + '.dev.forge.localtest.me') if parameters.api else '' }}
+            baseUrl: ${{ ('https://' + (parameters.api | parseEntityRef | pick('name')) + '.dev.anchor.localtest.me') if parameters.api else '' }}
           database:
             enabled: false
 
@@ -148,7 +148,7 @@ spec:
         url: ${{ steps.gitops.output.pullRequestUrl }}
       - title: App (dev)
         icon: externalLink
-        url: https://${{ parameters.name }}.dev.forge.localtest.me
+        url: https://${{ parameters.name }}.dev.anchor.localtest.me
       - title: Open in catalog
         icon: catalog
         entityRef: ${{ steps.register.output.entityRef }}

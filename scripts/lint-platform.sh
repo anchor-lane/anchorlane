@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Offline checks for the platform manifests (no cluster needed). Run by `make lint`.
-#   - helm lint on the in-repo charts, and helm lint + kubeconform on charts/forge-app (one render
-#     per charts/forge-app/ci/*.yaml permutation) and infra/platform/byo-team (Bring Your Own, ADR 0018)
-#   - the forge-app values schema must reject invalid values
+#   - helm lint on the in-repo charts, and helm lint + kubeconform on charts/anchor-app (one render
+#     per charts/anchor-app/ci/*.yaml permutation) and infra/platform/byo-team (Bring Your Own, ADR 0018)
+#   - the anchor-app values schema must reject invalid values
 #   - render platform-apps for kind and for cloud mode (ADR 0014), then render every upstream chart
 #     they reference with the exact values Argo CD will pass (catches unknown Traefik keys)
 #   - kubeconform on everything (CRD-backed kinds without a schema are skipped)
@@ -20,19 +20,19 @@ echo "==> helm lint"
 helm lint --quiet "$ROOT/infra/bootstrap/platform-apps" "$ROOT/infra/platform/keycloak" "$ROOT/infra/platform/portal" \
   "$ROOT/infra/platform/aws"
 
-echo "==> charts/forge-app (shared BYO chart)"
+echo "==> charts/anchor-app (shared BYO chart)"
 APP_API=(--api-versions monitoring.coreos.com/v1 --api-versions monitoring.coreos.com/v1/ServiceMonitor
   --api-versions monitoring.coreos.com/v1/Probe)
-for values in "$ROOT"/charts/forge-app/ci/*.yaml; do
+for values in "$ROOT"/charts/anchor-app/ci/*.yaml; do
   v=$(basename "$values" .yaml)
   printf '  %s\n' "$v"
-  helm lint --quiet "$ROOT/charts/forge-app" -f "$values"
-  helm template "app-$v" "$ROOT/charts/forge-app" -f "$values" -n acme-dev "${APP_API[@]}" > "$OUT/forge-app-$v.yaml"
-  "${KUBECONFORM[@]}" "$OUT/forge-app-$v.yaml" | sed 's/^/    /'
+  helm lint --quiet "$ROOT/charts/anchor-app" -f "$values"
+  helm template "app-$v" "$ROOT/charts/anchor-app" -f "$values" -n acme-dev "${APP_API[@]}" > "$OUT/anchor-app-$v.yaml"
+  "${KUBECONFORM[@]}" "$OUT/anchor-app-$v.yaml" | sed 's/^/    /'
 done
 # CNPG: the database is a normal resource, never a hook (a hook would be recreated, wiping the
 # volumes); the migration Job is a Sync hook (wave 0) with it, a PreSync hook without it.
-python3 -I - "$OUT/forge-app-cnpg.yaml" "$OUT/forge-app-ingress-config-migration.yaml" <<'PY'
+python3 -I - "$OUT/anchor-app-cnpg.yaml" "$OUT/anchor-app-ingress-config-migration.yaml" <<'PY'
 import sys, yaml
 def ann(d): return d["metadata"].get("annotations", {})
 cn = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
@@ -44,13 +44,13 @@ assert ann(next(d for d in cn if d["kind"] == "Job"))["argocd.argoproj.io/hook"]
 assert ann(next(d for d in cn if d["kind"] == "Rollout"))["argocd.argoproj.io/sync-wave"] == "1"
 mg = [d for d in yaml.safe_load_all(open(sys.argv[2])) if d]
 assert ann(next(d for d in mg if d["kind"] == "Job"))["argocd.argoproj.io/hook"] == "PreSync"
-print("  forge-app: CNPG Cluster is not a hook; migration is Sync (CNPG) or PreSync")
+print("  anchor-app: CNPG Cluster is not a hook; migration is Sync (CNPG) or PreSync")
 PY
 # The schema is the contract: each of these must fail to render.
-ok_values="$ROOT/charts/forge-app/ci/service.yaml"
+ok_values="$ROOT/charts/anchor-app/ci/service.yaml"
 reject() { # reject <description> <helm --set args...>
   local what=$1; shift
-  if helm template bad "$ROOT/charts/forge-app" -f "$ok_values" "$@" >/dev/null 2>&1; then
+  if helm template bad "$ROOT/charts/anchor-app" -f "$ok_values" "$@" >/dev/null 2>&1; then
     echo "schema accepted invalid values: $what" >&2; exit 1
   fi
   echo "  rejected: $what"
@@ -70,10 +70,10 @@ reject "oidc enabled without issuer" --set oidc.enabled=true
 reject "canary weight" --set rollout.canaryWeight=0
 reject "static with database" --set kind=static --set database.cnpg.enabled=true
 
-reject "ingress host outside <team>.<domain>" --set ingress.host=api.other.forge.localtest.me
-reject "ingress host that only ends like the team" --set ingress.host=api.notacme.forge.localtest.me
-reject "ingress host without team and domain" --set ingress.host=api.acme.forge.localtest.me --set team= --set domain=
-reject "tls clusterIssuer under team control" --set ingress.host=a.acme.forge.localtest.me --set ingress.tls.clusterIssuer=evil
+reject "ingress host outside <team>.<domain>" --set ingress.host=api.other.anchor.localtest.me
+reject "ingress host that only ends like the team" --set ingress.host=api.notacme.anchor.localtest.me
+reject "ingress host without team and domain" --set ingress.host=api.acme.anchor.localtest.me --set team= --set domain=
+reject "tls clusterIssuer under team control" --set ingress.host=a.acme.anchor.localtest.me --set ingress.tls.clusterIssuer=evil
 reject "prober under team control" --set probe.prober=evil:9115
 reject "ghcr-pull in envFromSecret" --set 'envFromSecret={ghcr-pull}'
 reject "ghcr-pull in imagePullSecrets" --set 'imagePullSecrets[0].name=ghcr-pull'
@@ -86,13 +86,13 @@ reject "reserved OIDC_ISSUER_URL" --set env.OIDC_ISSUER_URL=x
 reject "reserved OIDC_AUDIENCE" --set env.OIDC_AUDIENCE=x
 reject "team with double dash" --set team=a--b
 reject "team starting with byo-" --set team=byo-a
-if helm template ac--me "$ROOT/charts/forge-app" -f "$ok_values" >/dev/null 2>&1; then
-  echo "forge-app accepted a release name with a double dash" >&2; exit 1
+if helm template ac--me "$ROOT/charts/anchor-app" -f "$ok_values" >/dev/null 2>&1; then
+  echo "anchor-app accepted a release name with a double dash" >&2; exit 1
 fi
 echo "  rejected: release name with a double dash"
 # An allowed host renders, and the Certificate always uses the platform issuer.
-helm template x "$ROOT/charts/forge-app" -f "$ok_values" --set ingress.host=acme.forge.localtest.me \
-  | grep -q 'name: forge-local-ca' || { echo "Certificate must use forge-local-ca" >&2; exit 1; }
+helm template x "$ROOT/charts/anchor-app" -f "$ok_values" --set ingress.host=acme.anchor.localtest.me \
+  | grep -q 'name: anchor-local-ca' || { echo "Certificate must use anchor-local-ca" >&2; exit 1; }
 
 echo "==> infra/platform/byo-team"
 BYO_VALUES=(--set team=acme --set gitopsRepoURL=https://github.com/acme-corp/acme-gitops.git
@@ -122,9 +122,9 @@ ns = sorted(d["metadata"]["name"] for d in docs if d["kind"] == "Namespace")
 assert ns == ["byo-acme-build", "byo-acme-dev", "byo-acme-prod"], ns
 for d in docs:
     if d["kind"] == "Namespace":
-        assert d["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "forge-byo-team"
-        assert d["metadata"]["labels"]["forge.dev/team"] == "acme"
-        assert d["metadata"]["annotations"]["forge.dev/domain"]
+        assert d["metadata"]["labels"]["app.kubernetes.io/managed-by"] == "anchor-byo-team"
+        assert d["metadata"]["labels"]["anchor.dev/team"] == "acme"
+        assert d["metadata"]["annotations"]["anchor.dev/domain"]
     elif d["kind"] in ("ResourceQuota", "LimitRange", "NetworkPolicy", "Role", "RoleBinding", "ServiceAccount"):
         assert d["metadata"]["namespace"].startswith("byo-acme-"), (d["kind"], d["metadata"]["namespace"])
 proj = next(d for d in docs if d["kind"] == "AppProject")
@@ -136,20 +136,20 @@ assert appset["spec"]["template"]["spec"]["project"] == "byo-acme"
 bl = {(b["group"], b["kind"]) for b in proj["spec"]["namespaceResourceBlacklist"]}
 for want in [("rbac.authorization.k8s.io", "Role"), ("rbac.authorization.k8s.io", "RoleBinding"), ("networking.k8s.io", "NetworkPolicy")]:
     assert want in bl, want
-np = [d for d in docs if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "forge-cnpg-operator"]
+np = [d for d in docs if d["kind"] == "NetworkPolicy" and d["metadata"]["name"] == "anchor-cnpg-operator"]
 assert len(np) == 3 and all(n["spec"]["ingress"][0]["ports"] == [{"protocol": "TCP", "port": 8000}] for n in np)
 assert appset["spec"]["template"]["metadata"]["name"].startswith("acme--"), "Application names are <team>--<name>-<env>"
 print("  byo-team: byo- namespaces, no cluster-scoped kinds, <team>-- application names")
 PY
-# bootstrap.sh merges FORGE_PLATFORM_VALUES into the generated values: one install key, both values.
-printf 'install:\n  forgeConfigRepo: https://git.example/cfg.git\ncloud:\n  provider: aws\n' > "$OUT/platform-values.yaml"
-python3 -I "$ROOT/scripts/lib/merge-values.py" "$OUT/platform-values.yaml" repoURL=r targetRevision=main domain=d install.forgeOrg=acme > "$OUT/merged.yaml"
+# bootstrap.sh merges ANCHOR_PLATFORM_VALUES into the generated values: one install key, both values.
+printf 'install:\n  anchorConfigRepo: https://git.example/cfg.git\ncloud:\n  provider: aws\n' > "$OUT/platform-values.yaml"
+python3 -I "$ROOT/scripts/lib/merge-values.py" "$OUT/platform-values.yaml" repoURL=r targetRevision=main domain=d install.anchorOrg=acme > "$OUT/merged.yaml"
 python3 -I - "$OUT/merged.yaml" <<'PY'
 import sys, yaml
 v = yaml.safe_load(open(sys.argv[1]))
-assert v["install"] == {"forgeOrg": "acme", "forgeConfigRepo": "https://git.example/cfg.git"} and v["cloud"] == {"provider": "aws"}, v
+assert v["install"] == {"anchorOrg": "acme", "anchorConfigRepo": "https://git.example/cfg.git"} and v["cloud"] == {"provider": "aws"}, v
 assert open(sys.argv[1]).read().count("install:") == 1
-print("  merge-values: FORGE_PLATFORM_VALUES with install: merges into one key")
+print("  merge-values: ANCHOR_PLATFORM_VALUES with install: merges into one key")
 PY
 # Team files: names, unique repos, and each one must satisfy the chart schema.
 python3 -I "$ROOT/scripts/lib/check-teams.py" "$ROOT/teams" "$OUT/teams"
@@ -178,10 +178,10 @@ echo "==> render platform-apps"
 helm template platform "$ROOT/infra/bootstrap/platform-apps" > "$OUT/platform-apps.yaml"
 # Cloud mode with placeholder IDs (the real ones come from Terraform outputs).
 helm template platform "$ROOT/infra/bootstrap/platform-apps" \
-  --set cloud.provider=aws,cloud.clusterName=forge,cloud.region=us-east-1,cloud.vpcId=vpc-0123456789abcdef0 \
+  --set cloud.provider=aws,cloud.clusterName=anchor,cloud.region=us-east-1,cloud.vpcId=vpc-0123456789abcdef0 \
   --set-string 'cloud.ingress.subnets=subnet-a\,subnet-b,cloud.ingress.eipAllocations=eipalloc-a\,eipalloc-b' \
   --set 'cloud.ingress.sourceRanges={192.0.2.10/32}' \
-  --set services.enabled=false,portal.image.repository=123456789012.dkr.ecr.us-east-1.amazonaws.com/forge-portal \
+  --set services.enabled=false,portal.image.repository=123456789012.dkr.ecr.us-east-1.amazonaws.com/anchor-portal \
   --set-string portal.image.tag=0123456789ab > "$OUT/platform-apps-aws.yaml"
 "${KUBECONFORM[@]}" "$OUT/platform-apps.yaml" "$OUT/platform-apps-aws.yaml"
 
@@ -298,18 +298,18 @@ assert byoapp["spec"]["template"]["spec"]["project"] == "default", "the platform
 taken = {d["metadata"]["name"] for d in docs if d["kind"] == "AppProject"} | {"default"}
 assert not any(t.startswith("byo-") for t in taken), "platform AppProjects must not use the byo- prefix"
 kyv = [d for f in glob.glob(sys.argv[2] + "/*.yaml") for d in yaml.safe_load_all(open(f)) if d]
-vap = next(d for d in kyv if d["kind"] == "ValidatingAdmissionPolicy" and d["metadata"]["name"] == "forge-portal-secrets")
-assert "system:serviceaccount:portal:forge-portal" in vap["spec"]["matchConditions"][0]["expression"]
-bind = next(d for d in kyv if d["kind"] == "ValidatingAdmissionPolicyBinding" and d["metadata"]["name"] == "forge-portal-secrets")
+vap = next(d for d in kyv if d["kind"] == "ValidatingAdmissionPolicy" and d["metadata"]["name"] == "anchor-portal-secrets")
+assert "system:serviceaccount:portal:anchor-portal" in vap["spec"]["matchConditions"][0]["expression"]
+bind = next(d for d in kyv if d["kind"] == "ValidatingAdmissionPolicyBinding" and d["metadata"]["name"] == "anchor-portal-secrets")
 assert bind["spec"]["validationActions"] == ["Deny"]
-assert bind["spec"]["matchResources"]["namespaceSelector"]["matchLabels"] == {"app.kubernetes.io/managed-by": "forge-byo-team"}
-hosts = next(d for d in kyv if d["kind"] == "ValidatingPolicy" and d["metadata"]["name"] == "forge-byo-hosts")
+assert bind["spec"]["matchResources"]["namespaceSelector"]["matchLabels"] == {"app.kubernetes.io/managed-by": "anchor-byo-team"}
+hosts = next(d for d in kyv if d["kind"] == "ValidatingPolicy" and d["metadata"]["name"] == "anchor-byo-hosts")
 covered = {r for rule in hosts["spec"]["matchConstraints"]["resourceRules"] for r in rule["resources"]}
 assert {"ingressroutes", "ingressroutetcps", "ingresses", "certificates", "httproutes", "tlsroutes"} <= covered, covered
-assert any(d["kind"] == "ValidatingPolicy" and d["metadata"]["name"] == "forge-byo-hosts" and d["spec"]["validationActions"] == ["Deny"] for d in kyv)
-ghcr = next(d for d in kyv if d["metadata"]["name"] == "forge-ghcr-pull")
-assert any("forge-byo-team" in c["expression"] for c in ghcr["spec"]["matchConditions"]), "ghcr-pull must skip byo namespaces"
-print("  services project denies byo-*; portal VAP, forge-byo-hosts and ghcr-pull exclusion present")
+assert any(d["kind"] == "ValidatingPolicy" and d["metadata"]["name"] == "anchor-byo-hosts" and d["spec"]["validationActions"] == ["Deny"] for d in kyv)
+ghcr = next(d for d in kyv if d["metadata"]["name"] == "anchor-ghcr-pull")
+assert any("anchor-byo-team" in c["expression"] for c in ghcr["spec"]["matchConditions"]), "ghcr-pull must skip byo namespaces"
+print("  services project denies byo-*; portal VAP, anchor-byo-hosts and ghcr-pull exclusion present")
 PY
 
 # The portal has no ClusterRole(Binding). Its chart renders only the repository-credential Roles and
@@ -322,17 +322,17 @@ python3 -I - "$OUT/portal.yaml" <<'PY'
 import sys, yaml
 docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
 assert not [d for d in docs if d["kind"] in ("ClusterRole", "ClusterRoleBinding")], "portal chart renders a cluster role"
-user = "system:serviceaccount:portal:forge-portal"
+user = "system:serviceaccount:portal:anchor-portal"
 roles = {(d["metadata"].get("namespace", "portal"), d["metadata"]["name"]): d for d in docs if d["kind"] == "Role"}
-assert sorted(roles) == [("argocd", "forge-portal-repo-credentials"), ("portal", "forge-portal-repo-credentials-index")], sorted(roles)
-assert roles[("argocd", "forge-portal-repo-credentials")]["rules"] == [
+assert sorted(roles) == [("argocd", "anchor-portal-repo-credentials"), ("portal", "anchor-portal-repo-credentials-index")], sorted(roles)
+assert roles[("argocd", "anchor-portal-repo-credentials")]["rules"] == [
     {"apiGroups": [""], "resources": ["secrets"], "verbs": ["create", "update", "delete"]},
     {"apiGroups": ["argoproj.io"], "resources": ["appprojects"], "verbs": ["get"]},
     {"apiGroups": [""], "resources": ["configmaps"], "resourceNames": ["argocd-ssh-known-hosts-cm"], "verbs": ["get"]},
-], roles[("argocd", "forge-portal-repo-credentials")]["rules"]
-assert roles[("portal", "forge-portal-repo-credentials-index")]["rules"] == [
+], roles[("argocd", "anchor-portal-repo-credentials")]["rules"]
+assert roles[("portal", "anchor-portal-repo-credentials-index")]["rules"] == [
     {"apiGroups": [""], "resources": ["configmaps"], "verbs": ["get", "create", "update", "delete"]},
-], roles[("portal", "forge-portal-repo-credentials-index")]["rules"]
+], roles[("portal", "anchor-portal-repo-credentials-index")]["rules"]
 for r in roles.values():  # no other rule may touch secrets
     for rule in r["rules"]:
         if "secrets" in rule["resources"]:
@@ -340,7 +340,7 @@ for r in roles.values():  # no other rule may touch secrets
 bindings = [d for d in docs if d["kind"] == "RoleBinding"]
 assert len(bindings) == 2
 for b in bindings:
-    assert b["subjects"] == [{"kind": "ServiceAccount", "name": "forge-portal", "namespace": "portal"}], b["subjects"]
+    assert b["subjects"] == [{"kind": "ServiceAccount", "name": "anchor-portal", "namespace": "portal"}], b["subjects"]
 
 wave = lambda d: int(d["metadata"]["annotations"]["argocd.argoproj.io/sync-wave"])
 vaps = {d["metadata"]["name"]: d for d in docs if d["kind"] == "ValidatingAdmissionPolicy"}
@@ -369,11 +369,11 @@ for (ns, name), r in roles.items():
 
 secret, _ = policy_for("argocd", "secrets")
 exprs = " ".join(x["expression"] for x in secret["spec"]["validations"]) + " " + " ".join(x["expression"] for x in secret["spec"]["variables"])
-for want in ["'repository'", "'forge-secrets'", "forge.dev/team", "startsWith('byo-')", "^forge-repo-' + variables.team + '-", "[0-9a-f]{10}",
+for want in ["'repository'", "'anchor-secrets'", "anchor.dev/team", "startsWith('byo-')", "^anchor-repo-' + variables.team + '-", "[0-9a-f]{10}",
              "'type', 'url', 'project', 'username', 'password', 'sshPrivateKey'",
-             "request.operation != 'UPDATE'", "oldObject.metadata.labels['forge.dev/team'] == variables.team", "!('sshPrivateKey' in object.data)",
+             "request.operation != 'UPDATE'", "oldObject.metadata.labels['anchor.dev/team'] == variables.team", "!('sshPrivateKey' in object.data)",
              "request.operation == 'DELETE' ? oldObject : object", "ownerReferences", "finalizers", "object.immutable == false",
-             "forge.dev/updated-at", "labels.size() == 3"]:
+             "anchor.dev/updated-at", "labels.size() == 3"]:
     assert want in exprs, want
 assert "stringData" not in exprs
 # Admission sees Secret data as base64 text and Kubernetes CEL has no decoder: string(data) would
@@ -395,7 +395,7 @@ for x in secret["spec"]["validations"]:
         assert e.lstrip().startswith("request.operation == 'DELETE'") or e.lstrip().startswith("request.operation != 'UPDATE'"), f"unguarded object use: {e}"
 idx, _ = policy_for("portal", "configmaps")
 iexprs = " ".join(x["expression"] for x in idx["spec"]["validations"] + idx["spec"]["variables"])
-for want in ["'forge-secrets'", "'forge-repo-credentials-' + variables.team", "forge.dev/team", "request.operation != 'UPDATE'"]:
+for want in ["'anchor-secrets'", "'anchor-repo-credentials-' + variables.team", "anchor.dev/team", "request.operation != 'UPDATE'"]:
     assert want in iexprs, want
 print("  portal RBAC: argocd secrets create/update/delete (no read), appprojects get, one ConfigMap get; per-team index ConfigMaps in portal")
 print("  portal VAPs ship with the Roles: portal SA, Fail/Deny, argocd + portal namespaces, sync before Roles (structural check)")
@@ -409,8 +409,8 @@ import sys, yaml
 dep = next(d for d in yaml.safe_load_all(open(sys.argv[1])) if d and d["kind"] == "Deployment")
 init = {c["name"]: c for c in dep["spec"]["template"]["spec"]["initContainers"]}["wait-for-realm"]
 env = {e["name"]: e["value"] for e in init["env"]}
-assert env["OIDC_METADATA_URL"] == "https://keycloak.forge.localtest.me/realms/forge/.well-known/openid-configuration", env
-assert env["NODE_EXTRA_CA_CERTS"] == "/etc/forge-ca/ca.crt"
+assert env["OIDC_METADATA_URL"] == "https://keycloak.anchor.localtest.me/realms/anchor/.well-known/openid-configuration", env
+assert env["NODE_EXTRA_CA_CERTS"] == "/etc/anchor-ca/ca.crt"
 sc = init["securityContext"]
 assert sc["readOnlyRootFilesystem"] and sc["allowPrivilegeEscalation"] is False and sc["capabilities"]["drop"] == ["ALL"], sc
 assert dep["spec"]["template"]["spec"]["securityContext"]["runAsNonRoot"], "pod must be non-root"
@@ -423,7 +423,7 @@ import re, sys, yaml
 m = re.search(r"^kind: Application\n.*?^EOF$", open(sys.argv[1]).read(), re.S | re.M)
 body = re.sub(r"^\$\(.*\)$", "", m.group(0).rsplit("\nEOF", 1)[0], flags=re.M)
 body = body.replace("        $(printf", "        #")
-doc = yaml.safe_load("\n".join(l for l in body.splitlines() if not l.lstrip().startswith("#")).replace("$FORGE_REPO_URL", "r").replace("$FORGE_REVISION", "main"))
+doc = yaml.safe_load("\n".join(l for l in body.splitlines() if not l.lstrip().startswith("#")).replace("$ANCHOR_REPO_URL", "r").replace("$ANCHOR_REVISION", "main"))
 ig = doc["spec"]["ignoreDifferences"]
 assert ig[0]["group"] == "argoproj.io" and ig[0]["kind"] == "Application" and "pre-delete-finalizer.argocd.argoproj.io" in ig[0]["jqPathExpressions"][0], ig
 assert "RespectIgnoreDifferences=true" in doc["spec"]["syncPolicy"]["syncOptions"]
@@ -433,18 +433,18 @@ PY
 
 # The portal's GitOps repo and org follow the install config (docs/byo/design.md section 1).
 helm template platform "$ROOT/infra/bootstrap/platform-apps" \
-  --set install.forgeOrg=acme --set gitopsRepoURL=https://github.com/acme/acme-gitops.git > "$OUT/platform-acme.yaml"
+  --set install.anchorOrg=acme --set gitopsRepoURL=https://github.com/acme/acme-gitops.git > "$OUT/platform-acme.yaml"
 helm template portal "$ROOT/infra/platform/portal" \
-  --set gitopsRepoURL=https://github.com/acme/acme-gitops.git --set forgeOrg=acme > "$OUT/portal-acme.yaml"
+  --set gitopsRepoURL=https://github.com/acme/acme-gitops.git --set anchorOrg=acme > "$OUT/portal-acme.yaml"
 python3 -I - "$OUT/platform-acme.yaml" "$OUT/portal-acme.yaml" "$ROOT/portal/app-config.production.yaml" <<'PY'
 import sys, yaml
 app = next(d for d in yaml.safe_load_all(open(sys.argv[1])) if d and d["kind"] == "Application" and d["metadata"]["name"] == "portal")
 vo = app["spec"]["source"]["helm"]["valuesObject"]
-assert vo["gitopsRepoURL"] == "https://github.com/acme/acme-gitops.git" and vo["forgeOrg"] == "acme", vo
+assert vo["gitopsRepoURL"] == "https://github.com/acme/acme-gitops.git" and vo["anchorOrg"] == "acme", vo
 dep = next(d for d in yaml.safe_load_all(open(sys.argv[2])) if d and d["kind"] == "Deployment")
 env = {e["name"]: e.get("value") for e in dep["spec"]["template"]["spec"]["containers"][0]["env"]}
-assert env["FORGE_GITOPS_REPO_URL"] == "github.com?owner=acme&repo=acme-gitops", env["FORGE_GITOPS_REPO_URL"]
-assert env["FORGE_ORG"] == "acme", env["FORGE_ORG"]
+assert env["ANCHOR_GITOPS_REPO_URL"] == "github.com?owner=acme&repo=acme-gitops", env["ANCHOR_GITOPS_REPO_URL"]
+assert env["ANCHOR_ORG"] == "acme", env["ANCHOR_ORG"]
 assert "owner=anchor-lane" not in open(sys.argv[3]).read(), "production config must not hardcode the GitOps org"
 print("  portal: GitOps repo and org come from install values (acme -> owner=acme&repo=acme-gitops)")
 PY

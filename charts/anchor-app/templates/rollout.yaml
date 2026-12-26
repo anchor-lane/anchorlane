@@ -1,0 +1,90 @@
+# Argo Rollouts canary (service contract, "Kubernetes"; ADR 0012). The HPA scales this Rollout.
+# Analysis (anchor-ingress-health) runs only when the app has an ingress host.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: {{ include "app.name" . }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+  {{- if and .Values.migration.command .Values.database.cnpg.enabled }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "1" # after the database (-1) and the migration Job (0)
+  {{- end }}
+spec:
+  {{- if not .Values.autoscaling.enabled }}
+  replicas: {{ .Values.autoscaling.minReplicas }}
+  {{- end }}
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      {{- include "app.selectorLabels" . | nindent 6 }}
+  strategy:
+    canary:
+      steps:
+        - setWeight: {{ .Values.rollout.canaryWeight }}
+        {{- with .Values.rollout.pause }}
+        - pause: { duration: {{ . | quote }} }
+        {{- end }}
+        {{- if and (include "app.hasIngress" .) .Values.rollout.analysis.enabled }}
+        - analysis:
+            templates:
+              - templateName: {{ .Values.rollout.analysis.template }}
+                clusterScope: true
+            args:
+              - name: service-name
+                value: {{ include "app.name" . }}
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              {{- range $name, $value := omit (.Values.rollout.analysis.args | default dict) "service-name" "namespace" }}
+              - name: {{ $name }}
+                value: {{ $value | toString | quote }}
+              {{- end }}
+        {{- end }}
+  template:
+    metadata:
+      labels:
+        {{- include "app.labels" . | nindent 8 }}
+      {{- if or .Values.configFiles (eq .Values.kind "static") }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        {{- include "app.podSecurityContext" . | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "app.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.port }}
+              protocol: TCP
+          env:
+            {{- include "app.env" . | nindent 12 }}
+          {{- with include "app.envFrom" . }}
+          envFrom:
+            {{- . | nindent 12 }}
+          {{- end }}
+          livenessProbe:
+            httpGet: { path: {{ .Values.probes.livenessPath | quote }}, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 2
+          readinessProbe:
+            httpGet: { path: {{ include "app.readinessPath" . | quote }}, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- include "app.containerSecurityContext" . | nindent 12 }}
+          volumeMounts:
+            {{- include "app.volumeMounts" . | nindent 12 }}
+      volumes:
+        {{- include "app.volumes" . | nindent 8 }}

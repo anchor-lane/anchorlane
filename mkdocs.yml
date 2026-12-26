@@ -39,6 +39,7 @@ nav:
       - 0020 BYO repo credentials: adr/0020-byo-repo-credentials-via-secrets-endpoint.md
       - 0023 Rename to Anchorlane: adr/0023-rename-to-anchorlane.md
       - 0024 Docker or Podman: adr/0024-docker-or-podman-local-engine.md
+      - 0025 Anchor identifiers: adr/0025-rename-identifiers-to-anchor.md
   - Demo script: demo-script.md
   - Metrics:
       - Measured: metrics.md

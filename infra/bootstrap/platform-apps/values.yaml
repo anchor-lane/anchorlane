@@ -1,18 +1,18 @@
-# Set by the root Application that scripts/bootstrap.sh applies (FORGE_REPO_URL,
-# FORGE_REVISION, FORGE_DOMAIN). Defaults match local development.
+# Set by the root Application that scripts/bootstrap.sh applies (ANCHOR_REPO_URL,
+# ANCHOR_REVISION, ANCHOR_DOMAIN). Defaults match local development.
 repoURL: https://github.com/anchor-lane/anchorlane.git
 targetRevision: main
-domain: forge.localtest.me # ADR 0002; install.domain overrides it when set
+domain: anchor.localtest.me # ADR 0002; install.domain overrides it when set
 # Argo CD Applications + Helm values for scaffolded services (ADR 0007)
 gitopsRepoURL: https://github.com/anchor-lane/gitops.git
 
 # Install config (docs/byo/design.md section 1): what differs between this install and another
-# copy of Forge. The defaults are the values this repo always used.
+# copy of Anchorlane. The defaults are the values this repo always used.
 install:
   domain: "" # "" = the top-level domain above (scripts/bootstrap.sh sets that one)
-  forgeOrg: anchor-lane # git org of Forge's own repos; the services project accepts https://github.com/<forgeOrg>/*
-  forgeConfigRepo: "" # repo with teams/*.yaml; "" = repoURL at targetRevision (this repo)
-  registry: ghcr.io/anchor-lane # default OCI registry for Forge's own images
+  anchorOrg: anchor-lane # git org of Anchorlane's own repos; the services project accepts https://github.com/<anchorOrg>/*
+  anchorConfigRepo: "" # repo with teams/*.yaml; "" = repoURL at targetRevision (this repo)
+  registry: ghcr.io/anchor-lane # default OCI registry for Anchorlane's own images
   cosign: "" # signing key: name of the key Secret (local) or a KMS key ARN (cloud); used by BYO builds (week 9)
 
 # Bring Your Own teams (ADR 0018): one Application per teams/<team>.yaml in the config repo.
@@ -25,7 +25,7 @@ byoTeams:
 services:
   enabled: true
 
-# Portal image; empty = the chart default (localhost/forge-portal:dev, loaded into kind).
+# Portal image; empty = the chart default (localhost/anchor-portal:dev, loaded into kind).
 portal:
   image:
     repository: ""
@@ -37,7 +37,7 @@ cloud:
   clusterName: ""
   region: ""
   vpcId: ""
-  secretsPrefix: forge # Secrets Manager names: <prefix>/<namespace>/<name>
+  secretsPrefix: anchor # Secrets Manager names: <prefix>/<namespace>/<name>
   ingress:
     eipAllocations: "" # comma-separated Elastic IP allocation IDs, one per public subnet
     subnets: "" # comma-separated public subnet IDs, same order

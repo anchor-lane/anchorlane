@@ -1,7 +1,7 @@
 # BYO design
 
 - **Status:** Proposed. Planned for weeks 7 to 12. Week 7 code (install values, the `byo-team`
-  chart and ApplicationSet, the `forge-app` chart, the secrets plugin, the policies) is merged to
+  chart and ApplicationSet, the `anchor-app` chart, the secrets plugin, the policies) is merged to
   `main` (PR #13). The policies were tested on a kind cluster on 2026-12-22; results are in
   [Security: known limits](security.md#known-limits). Later weeks are not built.
 - **Overview:** [Bring your own apps](index.md)
@@ -17,7 +17,7 @@ opts in.
 Today the platform assumes a single source of truth: one GitOps repo (`gitopsRepoURL` in
 `infra/bootstrap/platform-apps/values.yaml`), one AppProject that accepts only
 `https://github.com/anchor-lane/*` (`infra/bootstrap/platform-apps/templates/60-services.yaml`),
-GitHub-only Octokit code in `forge:gitops:add-app`, and a Kyverno policy that admits only
+GitHub-only Octokit code in `anchor:gitops:add-app`, and a Kyverno policy that admits only
 GitHub-keyless signatures from Anchorlane CI (`infra/platform/kyverno/verify-images.yaml`). The BYO
 design removes these limits one at a time, and keeps each golden path working throughout.
 
@@ -29,14 +29,14 @@ Self-installed copies and the shared instance use the same chart. The difference
 | Key | Meaning |
 |---|---|
 | `domain` | Base domain for ingress hosts. Empty means the top-level domain set by `scripts/bootstrap.sh`. |
-| `forgeOrg` | Git org where Anchorlane's own repos live |
-| `forgeConfigRepo` | Repo with `teams/*.yaml`. Empty means this repo, at its tracked revision. |
+| `anchorOrg` | Git org where Anchorlane's own repos live |
+| `anchorConfigRepo` | Repo with `teams/*.yaml`. Empty means this repo, at its tracked revision. |
 | `registry` | Default OCI registry for Anchorlane's own images. Defined now; used from week 9. |
 | `cosign` | Name of the signing key Secret (local) or a KMS key ARN (cloud). Defined now; used from week 9. |
 
 A separate `byoTeams.enabled` switch turns the team ApplicationSet on or off.
 
-`FORGE_PLATFORM_VALUES` names a values file. `scripts/lib/merge-values.py` deep-merges it into the
+`ANCHOR_PLATFORM_VALUES` names a values file. `scripts/lib/merge-values.py` deep-merges it into the
 generated root values, and the file wins on conflicts. An install can therefore override `install.*`
 without writing a duplicate key.
 
@@ -58,8 +58,8 @@ gates it.
    `teams/*.yaml` with a git generator. It skips `teams/*.example.yaml`. For each team it creates
    the Application `byo-team-<team>`, which renders the chart `infra/platform/byo-team/`:
    - Namespaces `byo-<team>-dev`, `byo-<team>-prod` and `byo-<team>-build`, with ResourceQuota and
-     LimitRange. They carry the labels `app.kubernetes.io/managed-by: forge-byo-team` and
-     `forge.dev/team`, and the annotation `forge.dev/domain`. They carry `Delete=false`, so
+     LimitRange. They carry the labels `app.kubernetes.io/managed-by: anchor-byo-team` and
+     `anchor.dev/team`, and the annotation `anchor.dev/domain`. They carry `Delete=false`, so
      removing a team file leaves them in place.
    - A NetworkPolicy: default deny on ingress, allowing Traefik, monitoring and the same namespace. Egress is open.
    - An AppProject `byo-<team>`. Its `sourceRepos` are the team's source patterns, the Anchorlane chart
@@ -73,7 +73,7 @@ gates it.
      GitOps repo. Application names are `<team>--<name>-<env>`, because Argo CD Application names are
      global. The `--` separator is reserved: a team name cannot contain `--`, and the chart fails if a
      release name contains `--`.
-   - A second NetworkPolicy, `forge-cnpg-operator`, in each team namespace. It lets the CloudNativePG
+   - A second NetworkPolicy, `anchor-cnpg-operator`, in each team namespace. It lets the CloudNativePG
      operator (namespace from the `cnpgNamespace` value, default `cnpg-system`) reach pods labelled
      `cnpg.io/cluster` on TCP 8000. Port 5432 is not opened; a live test on 2026-12-22 showed 8000 is enough.
    - A ServiceAccount in `byo-<team>-build` for Argo Workflows.
@@ -83,7 +83,7 @@ gates it.
    in-cluster server URL only.
 5. Team names cannot start with `byo-`.
 6. The config repo defaults to this repo (the `teams/` folder, at its tracked revision).
-   `install.forgeConfigRepo` overrides it.
+   `install.anchorConfigRepo` overrides it.
 7. The Argo CD repository credentials are Secrets in the `argocd` namespace, labelled with
    `project: byo-<team>`. Only that team's project can use them. Values are entered through the
    secrets endpoint, not written by a scaffolder action ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)).
@@ -97,7 +97,7 @@ Checks on team files, run by `scripts/lib/check-teams.py` in `make lint`:
 Tenancy rules are in [ADR 0018](../adr/0018-team-tenancy-and-onboarding.md) and
 [Security](security.md).
 
-## 3. Shared chart `charts/forge-app/`
+## 3. Shared chart `charts/anchor-app/`
 
 One chart in the Anchorlane repo serves every brought-in app. Behaviour comes from values, not from
 a copied chart per app.
@@ -114,9 +114,9 @@ a copied chart per app.
 | `probes.readinessPath` | Readiness path. Defaults to the liveness path. |
 | `env` | Plain environment values. The names `PORT`, `NODE_EXTRA_CA_CERTS`, `DATABASE_URL`, `OIDC_ISSUER_URL` and `OIDC_AUDIENCE` are reserved and rejected. |
 | `envFromSecret` | Names of Kubernetes Secrets to load as environment. `ghcr-pull` is denied. |
-| `configFiles` | Path and content pairs, mounted from a ConfigMap (used for gateway route tables). Paths cannot be under `/tmp` or `/etc/forge-ca`, and `..` is rejected. |
+| `configFiles` | Path and content pairs, mounted from a ConfigMap (used for gateway route tables). Paths cannot be under `/tmp` or `/etc/anchor-ca`, and `..` is rejected. |
 | `ingress` | Host and path rules on the team's API host, as a Traefik IngressRoute |
-| `migration.command` | Without CNPG: an Argo CD PreSync Job. With CNPG: a Sync hook in wave 0, after the Cluster is healthy (see below). It mounts only `/tmp`, `forge-ca` and the writable paths. |
+| `migration.command` | Without CNPG: an Argo CD PreSync Job. With CNPG: a Sync hook in wave 0, after the Cluster is healthy (see below). It mounts only `/tmp`, `anchor-ca` and the writable paths. |
 | `database.cnpg.enabled` | Creates a CloudNativePG cluster (opt-in). The Cluster is never an Argo CD hook. It has sync-wave -1 and `Prune=false,Delete=false`, so a deploy cannot delete the database. With CNPG, the migration Job is a Sync hook in wave 0 (`BeforeHookCreation`, `backoffLimit: 3`), after the Cluster is healthy. The Rollout is wave 1. |
 | `oidc` | Keycloak client settings (opt-in). Setting it adds `OIDC_ISSUER_URL` and `OIDC_AUDIENCE`. |
 | `metrics.path` | Optional ServiceMonitor, only if the app declares `/metrics` |
@@ -125,9 +125,9 @@ a copied chart per app.
 The ServiceMonitor is skipped in the same way when its CRD is absent.
 
 The chart uses a Rollout with a canary. `rollout.analysis.template` is limited to
-`forge-http-health` or `forge-ingress-health`. The analysis arguments are limited to `interval`,
+`anchor-http-health` or `anchor-ingress-health`. The analysis arguments are limited to `interval`,
 `rate-window` (durations), `count` and `failure-limit` (integers), and `max-error-ratio` and
-`max-p95-seconds` (numbers). `forge-ingress-health` is built on Traefik's
+`max-p95-seconds` (numbers). `anchor-ingress-health` is built on Traefik's
 `traefik_service_requests_total` and duration metrics. It judges the whole Service. It does not
 split by path, so there is no traffic router and no per-path strip-prefix Middleware. It runs only
 when the app has an ingress.
@@ -136,8 +136,8 @@ when the app has an ingress.
 
 - `ingress.host` must equal `<team>.<domain>` or end with `.<team>.<domain>`.
 - `ingress.tls.clusterIssuer` is not configurable. It is pinned to the platform issuer
-  (`forge-local-ca` locally).
-- A Kyverno ValidatingPolicy, `forge-byo-hosts` (`infra/platform/kyverno/byo-hosts.yaml`), denies
+  (`anchor-local-ca` locally).
+- A Kyverno ValidatingPolicy, `anchor-byo-hosts` (`infra/platform/kyverno/byo-hosts.yaml`), denies
   IngressRoute, IngressRouteTCP, Ingress, Gateway API HTTPRoute and TLSRoute, and Certificate objects
   in byo namespaces whose hosts fall outside `<team>.<domain>`. An IngressRouteTCP `HostSNI` must be
   inside `<team>.<domain>`, and `HostSNI(`*`)` is rejected. An HTTPRoute or TLSRoute must set
@@ -149,7 +149,7 @@ when the app has an ingress.
 
 The security defaults match the [service contract](../architecture/service-contract.md):
 non-root, read-only root filesystem, `/tmp` as an emptyDir, and resource limits. `NODE_EXTRA_CA_CERTS`
-is set from the `forge-ca` bundle.
+is set from the `anchor-ca` bundle.
 
 `values.schema.json` is strict (`additionalProperties: false`). It requires `kind`,
 `image.repository`, `port` and a `tag` or `digest`. Helm enforces it on `lint`, `template` and
@@ -175,12 +175,12 @@ The custom field extensions live in `portal/packages/app/src/modules/`.
 
 ### Secrets endpoint
 
-A backend plugin, `portal/plugins/forge-secrets-backend`, with two routes:
+A backend plugin, `portal/plugins/anchor-secrets-backend`, with two routes:
 
 | Route | Does |
 |---|---|
-| `POST /api/forge-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. |
-| `GET /api/forge-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
+| `POST /api/anchor-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. |
+| `GET /api/anchor-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
 
 The POST response is `{reference, keys, namespace}`. Key names come back. No values are returned.
 The namespace is `byo-<team>-<env>`, and the Secret is named `<name>`.
@@ -191,10 +191,10 @@ The body is parsed by hand, so a parse error cannot echo the input. A canary tes
 values never reach logs, errors or responses.
 
 The values go straight to a K8s Secret (local) or AWS Secrets Manager (cloud), chosen by
-`forge.secrets.store`. The template receives only the reference. Details are in
+`anchor.secrets.store`. The template receives only the reference. Details are in
 [Security](security.md) and [ADR 0017](../adr/0017-byo-secrets-intake.md).
 
-Argo CD repository credentials use a separate route, `POST /api/forge-secrets/:team/repo-credentials`,
+Argo CD repository credentials use a separate route, `POST /api/anchor-secrets/:team/repo-credentials`,
 with body `{url, username, token}` (HTTPS) or `{url, sshPrivateKey}` (SSH). It always writes a K8s Secret
 in `argocd`. A status route (POST with `{url}`) and a platform-only `DELETE` exist too. The URL must match
 the team's `sourceRepos`. See [Security](security.md#argo-cd-repository-credentials) and
@@ -202,20 +202,20 @@ the team's `sourceRepos`. See [Security](security.md#argo-cd-repository-credenti
 
 ### Actions
 
-New actions live in `portal/plugins/scaffolder-forge-actions/src/actions/byo/`. Each has zod
+New actions live in `portal/plugins/scaffolder-anchor-actions/src/actions/byo/`. Each has zod
 inputs, is idempotent, supports dry-run, and never logs secret inputs.
 
 | Action | What it does |
 |---|---|
-| `forge:repo:analyze` | Detects the stack (Dockerfile, `package.json` dependencies such as `vite` and `@module-federation/*`, `pyproject.toml`, workspace markers). Prefills port, Dockerfile and kind. |
-| `forge:byo:secret-refs` | Checks that the referenced Secrets exist. In cloud mode, adds the ExternalSecret. |
-| `forge:byo:repo-credentials` | Checks that the team's Argo CD repository credential exists, from the team's index ConfigMap. Takes no values. Returns `secretName` and `project` ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
-| `forge:byo:build` | Submits a Workflow from the `forge-build` WorkflowTemplate and returns a UI link |
-| `forge:byo:sign-image` | For "use my image": pulls by digest, runs Trivy and Syft, and signs |
-| `forge:byo:catalog-entity` | Adds or updates the catalog entity in the Anchorlane-side catalog file (PR) |
-| `forge:byo:remove-app` | Offboarding: deletes the GitOps folder (PR), Secrets, dashboard and catalog entity |
+| `anchor:repo:analyze` | Detects the stack (Dockerfile, `package.json` dependencies such as `vite` and `@module-federation/*`, `pyproject.toml`, workspace markers). Prefills port, Dockerfile and kind. |
+| `anchor:byo:secret-refs` | Checks that the referenced Secrets exist. In cloud mode, adds the ExternalSecret. |
+| `anchor:byo:repo-credentials` | Checks that the team's Argo CD repository credential exists, from the team's index ConfigMap. Takes no values. Returns `secretName` and `project` ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
+| `anchor:byo:build` | Submits a Workflow from the `anchor-build` WorkflowTemplate and returns a UI link |
+| `anchor:byo:sign-image` | For "use my image": pulls by digest, runs Trivy and Syft, and signs |
+| `anchor:byo:catalog-entity` | Adds or updates the catalog entity in the Anchorlane-side catalog file (PR) |
+| `anchor:byo:remove-app` | Offboarding: deletes the GitOps folder (PR), Secrets, dashboard and catalog entity |
 
-`forge:gitops:add-app` is generalised. It gets a git-host driver:
+`anchor:gitops:add-app` is generalised. It gets a git-host driver:
 
 | Host | Driver |
 |---|---|
@@ -227,8 +227,8 @@ inputs, is idempotent, supports dry-run, and never logs secret inputs.
 
 Two existing pieces are reused:
 
-- `forge:grafana:create-dashboard`, with a new template `observability/dashboards/byo-service.json` (Traefik RED, pod resources, Loki logs, probe status)
-- `forge:keycloak:create-client`, when the Keycloak fallback is ticked
+- `anchor:grafana:create-dashboard`, with a new template `observability/dashboards/byo-service.json` (Traefik RED, pod resources, Loki logs, probe status)
+- `anchor:keycloak:create-client`, when the Keycloak fallback is ticked
 
 ## 5. Builds
 
@@ -238,21 +238,21 @@ Brought-in repos are built in the cluster, with no CI in the team's repo. See
 ```mermaid
 flowchart LR
   user["Portal user"] --> form["Portal form: byo-app template"]
-  form --> secrets["Secrets endpoint POST /api/forge-secrets/#lt;team#gt;/#lt;name#gt;?env=#lt;env#gt;"]
+  form --> secrets["Secrets endpoint POST /api/anchor-secrets/#lt;team#gt;/#lt;name#gt;?env=#lt;env#gt;"]
   secrets --> k8s["K8s Secret #lt;name#gt; in byo-#lt;team#gt;-#lt;env#gt; (local)"]
   secrets --> sm["Secrets Manager entry + ExternalSecret (cloud)"]
   form --> gitops["Team GitOps repo: PR or branch"]
   gitops --> appset["ApplicationSet #lt;team#gt;-apps"]
   appset --> dev["byo-#lt;team#gt;-dev namespace"]
-  form --> build["forge-build Workflow (Build and deploy button)"]
-  poll["CronWorkflow forge-poll (git ls-remote every 5 min)"] --> build
+  form --> build["anchor-build Workflow (Build and deploy button)"]
+  poll["CronWorkflow anchor-poll (git ls-remote every 5 min)"] --> build
   build --> registry["Team registry"]
   build --> cosign["Cosign signature (Anchorlane key)"]
   registry --> kyverno["Kyverno admission in byo-#lt;team#gt;-prod"]
   cosign --> kyverno
 ```
 
-The `forge-build` WorkflowTemplate runs these steps:
+The `anchor-build` WorkflowTemplate runs these steps:
 
 1. Clone the repo with the team's token or SSH key
 2. Build with rootless BuildKit. If the repo has no Dockerfile, use the Anchorlane stack Dockerfile. Frontends are built once per environment, with that environment's `VITE_*` build args.
@@ -264,7 +264,7 @@ The `forge-build` WorkflowTemplate runs these steps:
 
 Other parts of the build design:
 
-- **Triggers.** A "Build & deploy" button in the portal, and a CronWorkflow `forge-poll` every 5 minutes. It runs `git ls-remote` per registered app and submits `forge-build` when the head changes. A webhook trigger is a stretch item.
+- **Triggers.** A "Build & deploy" button in the portal, and a CronWorkflow `anchor-poll` every 5 minutes. It runs `git ls-remote` per registered app and submits `anchor-build` when the head changes. A webhook trigger is a stretch item.
 - **Stack Dockerfiles.** Kept in `infra/platform/builds/dockerfiles/`: `node-service`, `python-service` and `static-spa`. They are used only at build time. They are never added to the team's repo.
 - **Signing key.** A key pair in a Secret, generated by `scripts/bootstrap.sh` (local), or an AWS KMS key (cloud).
 - **Kyverno.** `infra/platform/kyverno/verify-images.yaml` gains a key-based attestor for BYO namespaces, next to the keyless one for golden paths.
@@ -277,7 +277,7 @@ they can never hold secrets. See [Security](security.md).
 
 ## 6. Promotion to prod
 
-1. On the entity page, the "Promote" button runs `forge:byo:sign-image` if the image is "use my image" and not yet signed.
+1. On the entity page, the "Promote" button runs `anchor:byo:sign-image` if the image is "use my image" and not yet signed.
 2. Frontends get a prod build first.
 3. The portal opens a PR or branch that adds `prod/<name>/` to the team's GitOps repo.
 4. The team merges it. That merge is the manual gate.

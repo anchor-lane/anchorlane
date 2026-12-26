@@ -1,6 +1,6 @@
 import { SignJWT, createLocalJWKSet, exportJWK, generateKeyPair, type JWTPayload } from 'jose';
 
-export const issuerUrl = 'https://keycloak.test/realms/forge';
+export const issuerUrl = 'https://keycloak.test/realms/anchor';
 export const audience = 'test-client';
 
 /** A local signing key and JWKS standing in for Keycloak. */

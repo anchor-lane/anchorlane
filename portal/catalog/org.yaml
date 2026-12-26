@@ -1,4 +1,4 @@
-# Users and groups, baked into the portal image. They mirror the Keycloak realm "forge"
+# Users and groups, baked into the portal image. They mirror the Keycloak realm "anchor"
 # (infra/platform/keycloak/templates/realm.yaml): sign-in matches on email.
 apiVersion: backstage.io/v1alpha1
 kind: Group
@@ -34,5 +34,5 @@ metadata:
 spec:
   profile:
     displayName: Demo Developer
-    email: demo@forge.localtest.me
+    email: demo@anchor.localtest.me
   memberOf: [platform]

@@ -1,6 +1,6 @@
 # The one pipeline every generated service calls (v2: v1 plus Trivy, Syft, Cosign; ADR 0011;
 # v2.2: release branches, ADR 0013).
-# Callers pin a tag:  uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-v2.3
+# Callers pin a tag:  uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-v2.4
 # and grant         permissions: { contents: read, packages: write, id-token: write }
 #
 # Every run:     lint, test, build, image build, Trivy scan of that image. The scan fails the run
@@ -23,7 +23,7 @@
 #   subject ^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$
 # Cosign 3 stores signatures and attestations as Sigstore bundles in OCI referring artifacts.
 #
-# Org secrets FORGE_APP_CLIENT_ID and FORGE_APP_PRIVATE_KEY: the forge-ci GitHub App, which needs
+# Org secrets ANCHOR_APP_CLIENT_ID and ANCHOR_APP_PRIVATE_KEY: the anchor-ci GitHub App, which needs
 # Contents: write on the GitOps repo (ADR 0007). Callers pass them by name,
 # not with `secrets: inherit`, so this workflow receives nothing it does not use.
 name: reusable-service-ci
@@ -73,10 +73,10 @@ on:
         type: string
         default: release/*
     secrets:
-      FORGE_APP_CLIENT_ID:
+      ANCHOR_APP_CLIENT_ID:
         description: Client ID of the GitHub App that may write to the GitOps repo
         required: false
-      FORGE_APP_PRIVATE_KEY:
+      ANCHOR_APP_PRIVATE_KEY:
         description: Private key of that GitHub App
         required: false
     outputs:
@@ -430,8 +430,8 @@ jobs:
       - id: app-token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ secrets.FORGE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.FORGE_APP_PRIVATE_KEY }}
+          client-id: ${{ secrets.ANCHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ANCHOR_APP_PRIVATE_KEY }}
           owner: ${{ steps.repo.outputs.owner }}
           repositories: ${{ steps.repo.outputs.name }}
           permission-contents: write

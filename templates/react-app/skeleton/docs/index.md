@@ -2,7 +2,7 @@
 
 ${{ values.description }}
 
-Created from the Forge `react-app` golden path: a React 19 + Vite single-page app, built to
+Created from the Anchorlane `react-app` golden path: a React 19 + Vite single-page app, built to
 static files and served by nginx. Owned by `${{ values.team }}`, part of the `${{ values.system }}`
 system.
 
@@ -27,7 +27,7 @@ Rollouts canary: half of the pods first, a 30 s pause, then all of them.
 
 ## Sign-in
 
-Users log in with Keycloak (realm `forge`) using the authorization code flow with PKCE (S256).
+Users log in with Keycloak (realm `anchor`) using the authorization code flow with PKCE (S256).
 The Keycloak client `${{ values.name }}` is public (no secret in the browser) and allows the
 redirect URIs `https://${{ values.name }}.dev.${{ values.domain }}/auth/callback` (login) and
 `https://${{ values.name }}.dev.${{ values.domain }}/` (after logout). Tokens are kept in

@@ -5,7 +5,7 @@
  */
 export interface AppConfig {
   oidc: {
-    /** Keycloak realm URL, e.g. https://keycloak.forge.localtest.me/realms/forge */
+    /** Keycloak realm URL, e.g. https://keycloak.anchor.localtest.me/realms/anchor */
     issuerUrl: string;
     /** Public Keycloak client the browser logs in with (the app name). */
     clientId: string;

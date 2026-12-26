@@ -2,8 +2,7 @@
 
 # Anchorlane
 
-**A steady path to production.** Formerly Forge: commands, URLs and cluster
-resources keep the `forge` name ([why](docs/adr/0023-rename-to-anchorlane.md)).
+**A steady path to production.**
 
 A self-hosted internal developer portal on Backstage with golden-path templates. One form
 creates a production-ready service: repo, CI pipeline, signed container image, Helm chart,
@@ -59,8 +58,8 @@ make up       # kind cluster, portal image, Argo CD, the whole platform
 make down     # delete the cluster
 ```
 
-Then open https://portal.forge.localtest.me (trust the local CA at
-`~/.local/share/forge/ca/ca.crt` to avoid certificate warnings). Settings, the GitHub App and
+Then open https://portal.anchor.localtest.me (trust the local CA at
+`~/.local/share/anchor/ca/ca.crt` to avoid certificate warnings). Settings, the GitHub App and
 the GHCR pull token: [infra/bootstrap/README.md](infra/bootstrap/README.md).
 
 ### Cloud (AWS EKS)
@@ -88,7 +87,7 @@ Details and trade-offs: [ADR 0014](docs/adr/0014-cloud-mode-eks.md).
 
 | Path | What lives there |
 |---|---|
-| `portal/` | Backstage app and the `forge:*` scaffolder actions |
+| `portal/` | Backstage app and the `anchor:*` scaffolder actions |
 | `templates/` | Golden-path templates (`template.yaml` + `skeleton/`) |
 | `.github/workflows/` | Reusable service CI and promotion workflows |
 | `infra/kind/`, `infra/bootstrap/`, `infra/platform/` | Local cluster, Argo CD app-of-apps, in-repo platform charts |

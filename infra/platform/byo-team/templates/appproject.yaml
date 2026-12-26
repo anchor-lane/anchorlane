@@ -13,7 +13,7 @@ metadata:
 spec:
   description: Bring Your Own apps of team {{ .Values.team }}
   sourceRepos:
-    - {{ .Values.forge.repoURL | quote }}
+    - {{ .Values.anchor.repoURL | quote }}
     - {{ .Values.gitopsRepoURL | quote }}
     {{- range .Values.sourcePatterns }}
     - {{ . | quote }}

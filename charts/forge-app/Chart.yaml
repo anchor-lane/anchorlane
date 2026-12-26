@@ -1,6 +1,0 @@
-apiVersion: v2
-name: forge-app
-description: One chart for every Bring Your Own app (service or static frontend). Behaviour comes from values; values.schema.json is the contract (docs/byo/design.md section 3).
-type: application
-version: 0.1.0
-appVersion: "0.1.0"

@@ -1,7 +1,7 @@
 # Wave 0: certificates for every ingress, issued by the local CA (ClusterIssuer in wave 1).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "cert-manager" "0") }}
+{{ include "anchor.meta" (list "cert-manager" "0") }}
 spec:
   project: default
   destination:
@@ -21,4 +21,4 @@ spec:
         resources:
           requests: { cpu: 25m, memory: 64Mi }
           limits: { memory: 256Mi }
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

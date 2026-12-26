@@ -18,7 +18,7 @@ difference is FastAPI's error shape: `{"detail": ...}`, and 422 for an invalid b
 | `pyproject.toml`, `uv.lock`, `.python-version` | uv project (no build backend), Python 3.12, ruff config |
 | `Dockerfile` | `python:3.12-slim-trixie` + uv, venv compiled to bytecode, pip removed from the runtime image, UID 10001, read-only rootfs friendly; digests pinned |
 | `charts/<name>/` | Same chart as the Node templates (Argo Rollouts canary, Service, Ingress, HPA, ServiceMonitor, CloudNativePG `Cluster`, `ghcr-pull`), except the `migrate` init container (`python -m alembic upgrade head`) and `SSL_CERT_FILE` instead of `NODE_EXTRA_CA_CERTS` |
-| `.github/workflows/ci.yml`, `promote.yml` | Thin callers of `reusable-service-ci.yml@ci-v2.3` (`language: python`) and `reusable-promote.yml@ci-v2.3` |
+| `.github/workflows/ci.yml`, `promote.yml` | Thin callers of `reusable-service-ci.yml@ci-v2.4` (`language: python`) and `reusable-promote.yml@ci-v2.4` |
 | `catalog-info.yaml` | Component + API `<name>-api` (definition from the committed `openapi.json`) |
 | `docs/`, `mkdocs.yml` | TechDocs |
 
@@ -45,7 +45,7 @@ cd /tmp/out
 uv sync --frozen && uv run ruff check . && uv run ruff format --check . && uv run pytest
 docker build -t my-svc .
 docker run --rm --read-only --tmpfs /tmp --user 10001:10001 --cap-drop ALL -p 8080:8080 \
-  -e OIDC_ISSUER_URL=https://keycloak.forge.localtest.me/realms/forge -e OIDC_AUDIENCE=my-svc my-svc
+  -e OIDC_ISSUER_URL=https://keycloak.anchor.localtest.me/realms/anchor -e OIDC_AUDIENCE=my-svc my-svc
 curl http://127.0.0.1:8080/healthz
 helm lint charts/my-svc
 helm template my-svc charts/my-svc \

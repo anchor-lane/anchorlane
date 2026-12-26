@@ -1,4 +1,4 @@
-# Forge: local platform entry points. Run `make help`.
+# Anchorlane: local platform entry points. Run `make help`.
 SHELL := /usr/bin/env bash
 .SHELLFLAGS := -euo pipefail -c
 .DEFAULT_GOAL := help
@@ -42,7 +42,7 @@ portal-image: ## Build the portal image and load it into kind (restarts the port
 	@scripts/portal-image.sh '$(CLUSTER_NAME)'
 
 .PHONY: bootstrap
-bootstrap: ## Install Argo CD and sync the platform (FORGE_REVISION=<branch> to test a branch)
+bootstrap: ## Install Argo CD and sync the platform (ANCHOR_REVISION=<branch> to test a branch)
 	@scripts/bootstrap.sh '$(KUBE_CONTEXT)'
 
 .PHONY: lint

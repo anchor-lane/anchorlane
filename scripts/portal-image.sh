@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Builds the Forge portal image and loads it into the kind cluster. Run by `make portal-image`
+# Builds the Anchorlane portal image and loads it into the kind cluster. Run by `make portal-image`
 # (and by `make up` before bootstrap, since the Deployment never pulls: pullPolicy Never).
 #   scripts/portal-image.sh [cluster-name] [image]
-# With FORGE_PORTAL_PUSH=<registry/repo:tag> it pushes the image there instead of loading it into
+# With ANCHOR_PORTAL_PUSH=<registry/repo:tag> it pushes the image there instead of loading it into
 # kind (cloud mode, ADR 0014; scripts/cloud.sh logs in to ECR first).
 set -euo pipefail
 
 CLUSTER=${1:-anchorlane}
-IMAGE=${2:-localhost/forge-portal:dev}
+IMAGE=${2:-localhost/anchor-portal:dev}
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 ENGINE=$("$ROOT/scripts/container-engine.sh")
 # kind must use the same engine when this script runs outside make.
@@ -23,11 +23,11 @@ yarn build:backend >/dev/null
 echo "==> $ENGINE build $IMAGE"
 "$ENGINE" build -f packages/backend/Dockerfile -t "$IMAGE" .
 
-if [[ -n ${FORGE_PORTAL_PUSH:-} ]]; then
-  echo "==> push $FORGE_PORTAL_PUSH"
-  "$ENGINE" tag "$IMAGE" "$FORGE_PORTAL_PUSH"
-  "$ENGINE" push --quiet "$FORGE_PORTAL_PUSH"
-  echo "Done: $FORGE_PORTAL_PUSH"
+if [[ -n ${ANCHOR_PORTAL_PUSH:-} ]]; then
+  echo "==> push $ANCHOR_PORTAL_PUSH"
+  "$ENGINE" tag "$IMAGE" "$ANCHOR_PORTAL_PUSH"
+  "$ENGINE" push --quiet "$ANCHOR_PORTAL_PUSH"
+  echo "Done: $ANCHOR_PORTAL_PUSH"
   exit 0
 fi
 
@@ -38,7 +38,7 @@ trap 'rm -f "$archive"' EXIT
 kind load image-archive "$archive" --name "$CLUSTER"
 
 # Same tag, new content: restart so the running pod picks it up (no-op on a fresh cluster).
-if kubectl --context "kind-$CLUSTER" -n portal get deployment forge-portal >/dev/null 2>&1; then
-  kubectl --context "kind-$CLUSTER" -n portal rollout restart deployment forge-portal
+if kubectl --context "kind-$CLUSTER" -n portal get deployment anchor-portal >/dev/null 2>&1; then
+  kubectl --context "kind-$CLUSTER" -n portal rollout restart deployment anchor-portal
 fi
 echo "Done: $IMAGE"

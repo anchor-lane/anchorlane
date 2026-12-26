@@ -1,6 +1,6 @@
 # Promotes a service's dev image to prod by pull request (ADR 0012). Called from the service repo's
 # promote.yml (workflow_dispatch); ships with the service pipeline under the same tags:
-#   uses: anchor-lane/anchorlane/.github/workflows/reusable-promote.yml@ci-v2.3
+#   uses: anchor-lane/anchorlane/.github/workflows/reusable-promote.yml@ci-v2.4
 # Callers grant  permissions: { contents: read, packages: read }
 #
 # 1. What to promote (ADR 0013): the `ref` input, a git tag (v1.4.0), branch (release/1.4) or
@@ -17,7 +17,7 @@
 # 4. Opens or updates the pull request from branch promote-<service>-prod. Merging it is the
 #    production release; an open PR is updated in place, so edits made on it are kept.
 #
-# Org secrets FORGE_APP_CLIENT_ID / FORGE_APP_PRIVATE_KEY: the forge-ci GitHub App, which needs
+# Org secrets ANCHOR_APP_CLIENT_ID / ANCHOR_APP_PRIVATE_KEY: the anchor-ci GitHub App, which needs
 # Contents: write and Pull requests: write on the GitOps repo.
 name: reusable-promote
 
@@ -52,17 +52,17 @@ on:
         description: Base domain; the prod ingress host is <service>.prod.<domain>
         required: false
         type: string
-        default: forge.localtest.me
+        default: anchor.localtest.me
       prod-values:
         description: YAML merged over the prod values on the first promotion only (after PROD_DEFAULTS)
         required: false
         type: string
         default: ""
     secrets:
-      FORGE_APP_CLIENT_ID:
+      ANCHOR_APP_CLIENT_ID:
         description: Client ID of the GitHub App that may write to the GitOps repo
         required: true
-      FORGE_APP_PRIVATE_KEY:
+      ANCHOR_APP_PRIVATE_KEY:
         description: Private key of that GitHub App
         required: true
     outputs:
@@ -155,8 +155,8 @@ jobs:
       - id: app-token
         uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
-          client-id: ${{ secrets.FORGE_APP_CLIENT_ID }}
-          private-key: ${{ secrets.FORGE_APP_PRIVATE_KEY }}
+          client-id: ${{ secrets.ANCHOR_APP_CLIENT_ID }}
+          private-key: ${{ secrets.ANCHOR_APP_PRIVATE_KEY }}
           owner: ${{ steps.repo.outputs.owner }}
           repositories: ${{ steps.repo.outputs.name }}
           permission-contents: write

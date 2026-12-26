@@ -11,12 +11,12 @@ on:
 
 jobs:
   ci:
-    uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-v2.3
+    uses: anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml@ci-v2.4
     with:
       service-name: ${{ values.name }}
       language: node
       gitops-repo: anchor-lane/gitops
     secrets:
-      FORGE_APP_CLIENT_ID: ${{ '${{' }} secrets.FORGE_APP_CLIENT_ID }}
-      FORGE_APP_PRIVATE_KEY: ${{ '${{' }} secrets.FORGE_APP_PRIVATE_KEY }}
+      ANCHOR_APP_CLIENT_ID: ${{ '${{' }} secrets.ANCHOR_APP_CLIENT_ID }}
+      ANCHOR_APP_PRIVATE_KEY: ${{ '${{' }} secrets.ANCHOR_APP_PRIVATE_KEY }}
     permissions: { contents: read, packages: write, id-token: write }

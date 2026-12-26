@@ -1,9 +1,9 @@
-# Issues certificates for every *.forge.localtest.me ingress from the local CA.
+# Issues certificates for every *.anchor.localtest.me ingress from the local CA.
 # The CA key pair lives outside the repo; scripts/bootstrap.sh loads it into this secret.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: forge-local-ca
+  name: anchor-local-ca
 spec:
   ca:
-    secretName: forge-local-ca
+    secretName: anchor-local-ca

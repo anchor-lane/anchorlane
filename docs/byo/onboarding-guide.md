@@ -43,7 +43,7 @@ domain `<domain>`.
 
 1. Create the entity as in step 2. Set **Kind** to `service`.
 2. **Source:** Git URL `https://git.example.com/acme/config.git`, with its token.
-3. **Image:** `build from repo`. **Dockerfile path** is empty, so `forge:repo:analyze` detects the
+3. **Image:** `build from repo`. **Dockerfile path** is empty, so `anchor:repo:analyze` detects the
    stack and uses the Anchorlane stack Dockerfile if the repo has none. **Registry** is
    `registry.example.com/acme`, with a push credential.
 4. **Runtime** and **Env** as in step 2.

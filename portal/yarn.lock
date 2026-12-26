@@ -5703,9 +5703,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@internal/plugin-forge-secrets-backend@workspace:^, @internal/plugin-forge-secrets-backend@workspace:plugins/forge-secrets-backend":
+"@internal/plugin-anchor-secrets-backend@workspace:^, @internal/plugin-anchor-secrets-backend@workspace:plugins/anchor-secrets-backend":
   version: 0.0.0-use.local
-  resolution: "@internal/plugin-forge-secrets-backend@workspace:plugins/forge-secrets-backend"
+  resolution: "@internal/plugin-anchor-secrets-backend@workspace:plugins/anchor-secrets-backend"
   dependencies:
     "@aws-sdk/client-secrets-manager": "npm:^3.0.0"
     "@backstage/backend-plugin-api": "npm:^1.12.1"
@@ -5721,9 +5721,9 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@internal/plugin-scaffolder-backend-module-forge-actions@workspace:^, @internal/plugin-scaffolder-backend-module-forge-actions@workspace:plugins/scaffolder-forge-actions":
+"@internal/plugin-scaffolder-backend-module-anchor-actions@workspace:^, @internal/plugin-scaffolder-backend-module-anchor-actions@workspace:plugins/scaffolder-anchor-actions":
   version: 0.0.0-use.local
-  resolution: "@internal/plugin-scaffolder-backend-module-forge-actions@workspace:plugins/scaffolder-forge-actions"
+  resolution: "@internal/plugin-scaffolder-backend-module-anchor-actions@workspace:plugins/scaffolder-anchor-actions"
   dependencies:
     "@backstage/backend-plugin-api": "npm:^1.12.1"
     "@backstage/backend-test-utils": "npm:^1.13.0"
@@ -14403,8 +14403,8 @@ __metadata:
     "@backstage/plugin-signals-backend": "npm:^0.3.22"
     "@backstage/plugin-techdocs-backend": "npm:^2.5.0"
     "@backstage/plugin-user-settings-backend": "npm:^0.4.10"
-    "@internal/plugin-forge-secrets-backend": "workspace:^"
-    "@internal/plugin-scaffolder-backend-module-forge-actions": "workspace:^"
+    "@internal/plugin-anchor-secrets-backend": "workspace:^"
+    "@internal/plugin-scaffolder-backend-module-anchor-actions": "workspace:^"
     app: "link:../app"
     better-sqlite3: "npm:^12.0.0"
     node-gyp: "npm:^10.0.0"

@@ -1,4 +1,4 @@
 {{- define "byo.labels" -}}
-app.kubernetes.io/managed-by: forge-byo-team
-forge.dev/team: {{ .Values.team | quote }}
+app.kubernetes.io/managed-by: anchor-byo-team
+anchor.dev/team: {{ .Values.team | quote }}
 {{- end -}}

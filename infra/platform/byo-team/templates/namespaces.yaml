@@ -7,13 +7,13 @@ metadata:
   name: byo-{{ $.Values.team }}-{{ $env }}
   labels:
     {{- include "byo.labels" $ | nindent 4 }}
-    forge.dev/env: {{ $env }}
+    anchor.dev/env: {{ $env }}
   annotations:
-    # Read by the forge-byo-hosts admission policy (infra/platform/kyverno).
-    forge.dev/domain: {{ $.Values.domain | quote }}
+    # Read by the anchor-byo-hosts admission policy (infra/platform/kyverno).
+    anchor.dev/domain: {{ $.Values.domain | quote }}
     argocd.argoproj.io/sync-wave: "-2"
     argocd.argoproj.io/sync-options: Delete=false
     {{- with $.Values.registry }}
-    forge.dev/registry: {{ . | quote }}
+    anchor.dev/registry: {{ . | quote }}
     {{- end }}
 {{- end }}

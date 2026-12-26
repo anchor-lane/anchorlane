@@ -1,5 +1,5 @@
 # <team>-apps: every <env>/<name>/config.yaml in the team's GitOps repo becomes the Application
-# <team>--<name>-<env> (a double dash: team names cannot contain one, so the split is unambiguous). The chart is the shared charts/forge-app from the Forge repo; the values
+# <team>--<name>-<env> (a double dash: team names cannot contain one, so the split is unambiguous). The chart is the shared charts/anchor-app from the Anchorlane repo; the values
 # come from <env>/<name>/values.yaml in the team's repo. Unlike "services", the chart repo is fixed
 # and not named in config.yaml.
 apiVersion: argoproj.io/v1alpha1
@@ -25,22 +25,22 @@ spec:
     metadata:
       name: '{{ .Values.team }}--{{`{{ .name }}`}}-{{`{{ index .path.segments 0 }}`}}'
       labels:
-        forge.dev/team: {{ .Values.team | quote }}
-        forge.dev/service: {{`'{{ .name }}'`}}
-        forge.dev/env: {{`'{{ index .path.segments 0 }}'`}}
+        anchor.dev/team: {{ .Values.team | quote }}
+        anchor.dev/service: {{`'{{ .name }}'`}}
+        anchor.dev/env: {{`'{{ index .path.segments 0 }}'`}}
       finalizers:
         - resources-finalizer.argocd.argoproj.io/foreground
     spec:
       project: byo-{{ .Values.team }}
       sources:
-        - repoURL: {{ .Values.forge.repoURL | quote }}
-          targetRevision: {{ .Values.forge.revision | quote }}
-          path: {{ .Values.forge.chartPath | quote }}
+        - repoURL: {{ .Values.anchor.repoURL | quote }}
+          targetRevision: {{ .Values.anchor.revision | quote }}
+          path: {{ .Values.anchor.chartPath | quote }}
           helm:
             releaseName: {{`'{{ .name }}'`}}
             parameters:
               # Parameters beat every values file, so a team cannot change its own team or
-              # domain; forge-app checks its ingress host against them.
+              # domain; anchor-app checks its ingress host against them.
               - name: team
                 value: {{ .Values.team | quote }}
               - name: domain

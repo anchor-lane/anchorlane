@@ -32,7 +32,7 @@ follows the port and probes, Kubernetes, chart and catalog parts. Both use catal
 - `route` is the route template (`/orders/:id`), never the raw path
 
 ## Auth
-- Bearer JWT from Keycloak realm `forge`, validated against the realm JWKS
+- Bearer JWT from Keycloak realm `anchor`, validated against the realm JWKS
   (`${OIDC_ISSUER_URL}/protocol/openid-connect/certs`), checking `iss`, `aud`/`azp` = client ID, `exp`
 - Env: `OIDC_ISSUER_URL`, `OIDC_AUDIENCE`
 - `/healthz`, `/readyz`, `/metrics`, `/openapi.json`, `/docs` are unauthenticated
@@ -48,7 +48,7 @@ Kubernetes Secret), plus service-specific vars documented in the service README.
 - Workload: an Argo Rollouts `Rollout` (`argoproj.io/v1alpha1`), not a Deployment; same pod
   template. Canary strategy without a traffic router (the Service balances over stable and canary
   pods, so the weight is a share of replicas): `setWeight` -> optional `pause` -> analysis with the
-  platform `ClusterAnalysisTemplate` `forge-http-health` -> 100 %. The chart passes the args
+  platform `ClusterAnalysisTemplate` `anchor-http-health` -> 100 %. The chart passes the args
   `service-name` (the chart name), `namespace` (the Rollout's namespace) and `canary-hash`
   (`podTemplateHashValue: Latest`, so only canary pods are judged). A failed analysis aborts the
   rollout and scales the stable version back up. The first release skips the steps
@@ -57,12 +57,12 @@ Kubernetes Secret), plus service-specific vars documented in the service README.
   signed by the platform CI (ADR 0011); `*-dev` audits
 - Labels: `app.kubernetes.io/name`, `app.kubernetes.io/part-of: <system>`,
   `app.kubernetes.io/version`, `backstage.io/kubernetes-id: <name>`
-- Ingress: class `traefik`, host `<name>.<env>.forge.localtest.me` locally (`<name>.dev.<domain>`,
+- Ingress: class `traefik`, host `<name>.<env>.anchor.localtest.me` locally (`<name>.dev.<domain>`,
   `<name>.prod.<domain>`) ([ADR 0002](../adr/0002-local-ingress-domain.md)), TLS via cert-manager; no controller-specific annotations except Traefik's
 - Resources: requests and limits always set; HPA on CPU (min 1, max 3 by default), targeting the
   `Rollout`
 - ServiceMonitor selects the Service by `app.kubernetes.io/name`, port name `http`
-- Trust: the chart mounts the ConfigMap `forge-ca` (key `ca.crt`, distributed to every
+- Trust: the chart mounts the ConfigMap `anchor-ca` (key `ca.crt`, distributed to every
   namespace by trust-manager, optional) and points the runtime at it (Node:
   `NODE_EXTRA_CA_CERTS`; Python: `SSL_CERT_FILE`), so JWKS calls to Keycloak work with the local CA.
   `SSL_CERT_FILE` replaces Python's default trust store and the ConfigMap holds only the local CA,
@@ -76,9 +76,9 @@ image:
   repository: ghcr.io/<org>/<name>
   tag: <git sha>            # CI bumps this in the GitOps repo
 ingress:
-  host: <name>.<env>.forge.localtest.me
+  host: <name>.<env>.anchor.localtest.me
 oidc:
-  issuerUrl: https://keycloak.forge.localtest.me/realms/forge
+  issuerUrl: https://keycloak.anchor.localtest.me/realms/anchor
   audience: <name>          # Keycloak client ID
 database:
   enabled: true             # CloudNativePG Cluster <name>-db; DATABASE_URL from Secret <name>-db-app, key uri
@@ -90,7 +90,7 @@ rollout:
   pause: 30s                # wait before the analysis; "" = none. Prod: 5m (written on first promotion)
   analysis:
     enabled: true
-    template: forge-http-health   # ClusterAnalysisTemplate
+    template: anchor-http-health   # ClusterAnalysisTemplate
     args: {}                # other template args as strings: interval, count, failure-limit,
                             # rate-window, max-error-ratio, max-p95-seconds
 ```
@@ -111,7 +111,7 @@ creates the folder from the dev entry with host `<name>.prod.<domain>` and `roll
 later ones change `image.tag` only.
 
 ## CI callers ([ADR 0011](../adr/0011-supply-chain-signing-and-admission.md), [ADR 0012](../adr/0012-promotion-and-canary-rollouts.md), [ADR 0013](../adr/0013-release-models-tags-and-release-branches.md))
-Every service repo has two thin callers of this repo's reusable workflows at tag `ci-v2.3`:
+Every service repo has two thin callers of this repo's reusable workflows at tag `ci-v2.4`:
 - `.github/workflows/ci.yml` (`push` to `main` and `release/**`, `pull_request`) -> `reusable-service-ci.yml` with `service-name`, `language`
   (`node` | `python`), `gitops-repo`; grants `permissions: { contents: read, packages: write,
   id-token: write }` (`id-token` for the Cosign keyless signature). Images must pass the Trivy
@@ -121,7 +121,7 @@ Every service repo has two thin callers of this repo's reusable workflows at tag
   published`) -> `reusable-promote.yml` with `service-name`, `ref` (git tag, branch or commit;
   empty = what runs in dev), `gitops-repo`, `domain`; grants `permissions: { contents: read,
   packages: read }`. Only images signed by CI on `main` or `release/*` can be promoted.
-Both pass the org secrets `FORGE_APP_CLIENT_ID` and `FORGE_APP_PRIVATE_KEY`.
+Both pass the org secrets `ANCHOR_APP_CLIENT_ID` and `ANCHOR_APP_PRIVATE_KEY`.
 An ApplicationSet turns each folder into the Argo CD Application `<name>-<env>` in
 namespace `<team>-<env>`, project `services`.
 

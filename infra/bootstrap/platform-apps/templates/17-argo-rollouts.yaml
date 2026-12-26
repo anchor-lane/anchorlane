@@ -1,10 +1,10 @@
 # Wave 1: Argo Rollouts (ADR 0012). Service charts render a Rollout (canary by replica count,
-# no traffic router) whose analysis step uses the ClusterAnalysisTemplate forge-http-health
+# no traffic router) whose analysis step uses the ClusterAnalysisTemplate anchor-http-health
 # from infra/platform/rollouts (wave 2, 23-rollout-analysis.yaml). Argo CD has built-in health
 # checks for Rollout and AnalysisRun, so a failed canary shows the service app Degraded.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "argo-rollouts" "1") }}
+{{ include "anchor.meta" (list "argo-rollouts" "1") }}
 spec:
   project: default
   destination:
@@ -44,4 +44,4 @@ spec:
             contour: false
             glooPlatform: false
             gatewayAPI: false
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

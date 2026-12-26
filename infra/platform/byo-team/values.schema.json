@@ -52,7 +52,7 @@
         "large"
       ]
     },
-    "forge": {
+    "anchor": {
       "type": "object",
       "additionalProperties": false,
       "properties": {

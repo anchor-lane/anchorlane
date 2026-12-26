@@ -4,7 +4,7 @@
 # Kubernetes Secrets, never from this file.
 app:
   title: Anchorlane
-  baseUrl: https://portal.${FORGE_DOMAIN}
+  baseUrl: https://portal.${ANCHOR_DOMAIN}
   # The new frontend system discovers plugin packages from this key at runtime,
   # in the browser. Without it no plugin pages (home, catalog nav, notifications) load.
   packages: all
@@ -16,10 +16,10 @@ organization:
   name: Anchorlane
 
 backend:
-  baseUrl: https://portal.${FORGE_DOMAIN}
+  baseUrl: https://portal.${ANCHOR_DOMAIN}
   listen: ':7007'
   cors:
-    origin: https://portal.${FORGE_DOMAIN}
+    origin: https://portal.${ANCHOR_DOMAIN}
   actions:
     pluginSources: [auth, catalog, scaffolder]
   database:
@@ -44,7 +44,7 @@ auth:
   providers:
     oidc:
       production:
-        metadataUrl: https://keycloak.${FORGE_DOMAIN}/realms/forge/.well-known/openid-configuration
+        metadataUrl: https://keycloak.${ANCHOR_DOMAIN}/realms/anchor/.well-known/openid-configuration
         clientId: portal
         clientSecret: ${KEYCLOAK_CLIENT_SECRET}
         prompt: auto
@@ -78,7 +78,7 @@ catalog:
     - allow: [Template]
       locations:
         - type: url
-          pattern: ${FORGE_REPO_BLOB_URL}/templates/*/template.yaml
+          pattern: ${ANCHOR_REPO_BLOB_URL}/templates/*/template.yaml
   locations:
     - type: file
       target: ./catalog/org.yaml
@@ -86,31 +86,31 @@ catalog:
         - allow: [User, Group]
     # The Anchorlane system itself, read from GitHub at the revision Argo CD tracks.
     - type: url
-      target: ${FORGE_REPO_BLOB_URL}/catalog-info.yaml
+      target: ${ANCHOR_REPO_BLOB_URL}/catalog-info.yaml
       rules:
         - allow: [System, Component, API, Resource, Location]
     # Golden-path templates (allowed by the Template rule above)
     - type: url
-      target: ${FORGE_REPO_BLOB_URL}/templates/*/template.yaml
+      target: ${ANCHOR_REPO_BLOB_URL}/templates/*/template.yaml
 
-# Anchorlane scaffolder actions (plugins/scaffolder-forge-actions). Secrets come from Kubernetes
+# Anchorlane scaffolder actions (plugins/scaffolder-anchor-actions). Secrets come from Kubernetes
 # Secrets through env vars set by infra/platform/portal.
-forge:
+anchor:
   keycloak:
-    baseUrl: https://keycloak.${FORGE_DOMAIN}
-    realm: forge
-    clientId: forge-scaffolder # service account: manage/view/query clients, query groups
+    baseUrl: https://keycloak.${ANCHOR_DOMAIN}
+    realm: anchor
+    clientId: anchor-scaffolder # service account: manage/view/query clients, query groups
     clientSecret: ${KEYCLOAK_SCAFFOLDER_CLIENT_SECRET}
   grafana:
-    baseUrl: https://grafana.${FORGE_DOMAIN}
+    baseUrl: https://grafana.${ANCHOR_DOMAIN}
     token: ${GRAFANA_SCAFFOLDER_TOKEN} # Grafana service account, role Editor
     folder: Services
   gitops:
-    repoUrl: ${FORGE_GITOPS_REPO_URL}
+    repoUrl: ${ANCHOR_GITOPS_REPO_URL}
     defaultBranch: main
-  # Secrets intake (plugins/forge-secrets-backend, ADR 0017). kubernetes (local) or aws (cloud).
+  # Secrets intake (plugins/anchor-secrets-backend, ADR 0017). kubernetes (local) or aws (cloud).
   secrets:
-    store: ${FORGE_SECRETS_STORE:-kubernetes}
+    store: ${ANCHOR_SECRETS_STORE:-kubernetes}
     platformGroup: platform
     aws:
-      prefix: ${FORGE_SECRETS_PREFIX:-forge}
+      prefix: ${ANCHOR_SECRETS_PREFIX:-anchor}

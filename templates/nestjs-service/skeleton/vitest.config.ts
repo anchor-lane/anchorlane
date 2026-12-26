@@ -8,7 +8,7 @@ export default defineConfig({
     include: ['test/**/*.test.ts'],
     env: {
       LOG_LEVEL: 'silent',
-      OIDC_ISSUER_URL: 'https://keycloak.test/realms/forge',
+      OIDC_ISSUER_URL: 'https://keycloak.test/realms/anchor',
       OIDC_AUDIENCE: 'test-client',
     },
   },

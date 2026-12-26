@@ -1,7 +1,7 @@
 # Wave 1: ClusterIssuer backed by the local CA secret that scripts/bootstrap.sh creates.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "cluster-issuer" "1") }}
+{{ include "anchor.meta" (list "cluster-issuer" "1") }}
 spec:
   project: default
   destination:
@@ -11,4 +11,4 @@ spec:
     repoURL: {{ .Values.repoURL }}
     targetRevision: {{ .Values.targetRevision }}
     path: infra/platform/cert-manager
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

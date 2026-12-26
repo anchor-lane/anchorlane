@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { CALLBACK_PATH, oidcSettings } from '../src/auth';
 
 const config = {
-  oidc: { issuerUrl: 'https://keycloak.test/realms/forge', clientId: 'web' },
+  oidc: { issuerUrl: 'https://keycloak.test/realms/anchor', clientId: 'web' },
   apiBaseUrl: '',
 };
 
@@ -23,7 +23,7 @@ describe('oidcSettings', () => {
     const url = new URL(request.url);
 
     expect(url.origin + url.pathname).toBe(
-      'https://keycloak.test/realms/forge/protocol/openid-connect/auth',
+      'https://keycloak.test/realms/anchor/protocol/openid-connect/auth',
     );
     expect(Object.fromEntries(url.searchParams)).toMatchObject({
       client_id: 'web',

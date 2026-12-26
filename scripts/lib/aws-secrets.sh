@@ -7,16 +7,16 @@
 # Values never reach argv or output: JSON is built by Python and handed to the AWS CLI as a
 # file:// path inside a private temporary directory, removed straight after.
 #
-# Requires: FORGE_SECRETS_PREFIX, FORGE_AWS_REGION.
+# Requires: ANCHOR_SECRETS_PREFIX, ANCHOR_AWS_REGION.
 
-_sm_id() { printf '%s/%s/%s' "$FORGE_SECRETS_PREFIX" "$1" "$2"; }
+_sm_id() { printf '%s/%s/%s' "$ANCHOR_SECRETS_PREFIX" "$1" "$2"; }
 
 # _sm_read <ns> <name> <file> : write the entry's JSON (or {} if it has no value yet) to <file>.
 # Any other error (expired login, missing entry, no permission) stops the bootstrap, so an
 # unreadable secret is never mistaken for an empty one and regenerated.
 _sm_read() {
   local err
-  if ! aws secretsmanager get-secret-value --region "$FORGE_AWS_REGION" --secret-id "$(_sm_id "$1" "$2")" \
+  if ! aws secretsmanager get-secret-value --region "$ANCHOR_AWS_REGION" --secret-id "$(_sm_id "$1" "$2")" \
       --query SecretString --output text > "$3" 2> "$3.err"; then
     err=$(cat "$3.err")
     if [[ $err == *ResourceNotFoundException* && $err == *AWSCURRENT* ]]; then
@@ -62,7 +62,7 @@ else:
 PY
   ) || { rm -rf "$dir"; return 1; }
   if [[ $result == changed ]]; then
-    aws secretsmanager put-secret-value --region "$FORGE_AWS_REGION" --secret-id "$(_sm_id "$ns" "$name")" \
+    aws secretsmanager put-secret-value --region "$ANCHOR_AWS_REGION" --secret-id "$(_sm_id "$ns" "$name")" \
       --secret-string "file://$dir/new.json" > /dev/null || { rm -rf "$dir"; return 1; }
   fi
   rm -rf "$dir"

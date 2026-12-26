@@ -7,7 +7,7 @@ import { App } from '../src/App';
 vi.mock('react-oidc-context', () => ({ useAuth: vi.fn() }));
 
 const config = {
-  oidc: { issuerUrl: 'https://keycloak.test/realms/forge', clientId: 'web' },
+  oidc: { issuerUrl: 'https://keycloak.test/realms/anchor', clientId: 'web' },
   apiBaseUrl: 'https://orders-api.dev.test',
 };
 

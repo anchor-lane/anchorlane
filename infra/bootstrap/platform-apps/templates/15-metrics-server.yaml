@@ -3,7 +3,7 @@
 # and Argo CD marks the service Degraded.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "metrics-server" "1") }}
+{{ include "anchor.meta" (list "metrics-server" "1") }}
 spec:
   project: default
   destination:
@@ -21,4 +21,4 @@ spec:
         resources:
           requests: { cpu: 10m, memory: 32Mi }
           limits: { memory: 128Mi }
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

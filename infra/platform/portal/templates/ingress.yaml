@@ -1,9 +1,9 @@
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: forge-portal
+  name: anchor-portal
   annotations:
-    cert-manager.io/cluster-issuer: forge-local-ca
+    cert-manager.io/cluster-issuer: anchor-local-ca
 spec:
   ingressClassName: traefik
   tls:
@@ -17,6 +17,6 @@ spec:
             pathType: Prefix
             backend:
               service:
-                name: forge-portal
+                name: anchor-portal
                 port:
                   name: http

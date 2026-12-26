@@ -1,4 +1,4 @@
-"""RED metrics with the names and labels all Forge services share (service contract, "Metrics")."""
+"""RED metrics with the names and labels all Anchorlane services share (service contract, "Metrics")."""
 
 import re
 import time

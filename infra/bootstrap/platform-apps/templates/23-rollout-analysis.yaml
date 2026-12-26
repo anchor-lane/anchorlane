@@ -1,8 +1,8 @@
 # Wave 2: platform-owned Argo Rollouts analysis (ADR 0012), once the Argo Rollouts CRDs from
-# wave 1 exist. Service charts reference forge-http-health (golden paths) or forge-ingress-health (charts/forge-app) with clusterScope: true.
+# wave 1 exist. Service charts reference anchor-http-health (golden paths) or anchor-ingress-health (charts/anchor-app) with clusterScope: true.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "rollout-analysis" "2") }}
+{{ include "anchor.meta" (list "rollout-analysis" "2") }}
 spec:
   project: default
   destination:
@@ -12,4 +12,4 @@ spec:
     repoURL: {{ .Values.repoURL }}
     targetRevision: {{ .Values.targetRevision }}
     path: infra/platform/rollouts
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

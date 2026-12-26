@@ -2,14 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 import { loadConfig, parseConfig } from '../src/config';
 
 const valid = {
-  oidc: { issuerUrl: 'https://keycloak.test/realms/forge/', clientId: 'web' },
+  oidc: { issuerUrl: 'https://keycloak.test/realms/anchor/', clientId: 'web' },
   apiBaseUrl: 'https://orders-api.dev.test/',
 };
 
 describe('parseConfig', () => {
   it('accepts a valid config and trims trailing slashes', () => {
     expect(parseConfig(valid)).toEqual({
-      oidc: { issuerUrl: 'https://keycloak.test/realms/forge', clientId: 'web' },
+      oidc: { issuerUrl: 'https://keycloak.test/realms/anchor', clientId: 'web' },
       apiBaseUrl: 'https://orders-api.dev.test',
     });
   });
@@ -23,7 +23,7 @@ describe('parseConfig', () => {
     ['no oidc', { apiBaseUrl: '' }, /oidc must be an object/],
     ['empty clientId', { oidc: { ...valid.oidc, clientId: '' } }, /oidc.clientId/],
     ['a non-URL issuer', { oidc: { ...valid.oidc, issuerUrl: 'keycloak' } }, /oidc.issuerUrl must be a URL/],
-    ['a plain-http issuer', { oidc: { ...valid.oidc, issuerUrl: 'http://kc.test/realms/forge' } }, /https/],
+    ['a plain-http issuer', { oidc: { ...valid.oidc, issuerUrl: 'http://kc.test/realms/anchor' } }, /https/],
     ['a plain-http API', { ...valid, apiBaseUrl: 'http://api.test' }, /apiBaseUrl must use https/],
   ])('rejects %s', (_, value, message) => {
     expect(() => parseConfig(value)).toThrow(message);

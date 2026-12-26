@@ -27,7 +27,7 @@ spec:
     enabled: true
     className: traefik
     annotations:
-      cert-manager.io/cluster-issuer: forge-local-ca
+      cert-manager.io/cluster-issuer: anchor-local-ca
     tlsSecret: keycloak-tls
   additionalOptions:
     - name: metrics-enabled

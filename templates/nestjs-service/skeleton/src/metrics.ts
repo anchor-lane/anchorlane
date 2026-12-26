@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import { Counter, Histogram, Registry, collectDefaultMetrics } from '@prometheus-io/client';
 
-/** RED metrics with the names and labels every Forge service shares (service contract, "Metrics"). */
+/** RED metrics with the names and labels every Anchorlane service shares (service contract, "Metrics"). */
 export const registry = new Registry();
 collectDefaultMetrics({ register: registry });
 

@@ -16,18 +16,18 @@ database or OpenAPI.
 | `test/` | Vitest + Testing Library (jsdom): config validation, the real login request URL (PKCE S256, redirect URI), sign-in/out, API call with the bearer token, error states |
 | `nginx/` | nginx config: `/healthz`, `/readyz`, SPA fallback, `/config.json` from `/etc/app`, cache headers (assets immutable, `index.html` revalidated, config never cached), CSP and other security headers, JSON access logs with `trace_id` |
 | `Dockerfile` | node:22 slim build, `nginxinc/nginx-unprivileged` alpine-slim runtime as UID 10001, port 8080, read-only rootfs friendly; digests pinned |
-| `charts/<name>/` | Argo Rollouts `Rollout` (canary, no analysis by default), Service (`http`), Ingress (traefik, cert-manager `forge-local-ca`, TLS), HPA (targets the Rollout), ConfigMap `<name>-config` (`config.json`); `imagePullSecrets: [ghcr-pull]` |
-| `.github/workflows/ci.yml`, `promote.yml` | Only call `reusable-service-ci.yml@ci-v2.3` (language node) and `reusable-promote.yml@ci-v2.3` |
+| `charts/<name>/` | Argo Rollouts `Rollout` (canary, no analysis by default), Service (`http`), Ingress (traefik, cert-manager `anchor-local-ca`, TLS), HPA (targets the Rollout), ConfigMap `<name>-config` (`config.json`); `imagePullSecrets: [ghcr-pull]` |
+| `.github/workflows/ci.yml`, `promote.yml` | Only call `reusable-service-ci.yml@ci-v2.4` (language node) and `reusable-promote.yml@ci-v2.4` |
 | `catalog-info.yaml` | Component, `spec.type: website`, `consumesApis` when a backend was picked |
 | `docs/`, `mkdocs.yml` | TechDocs |
 | `package.json`, `pnpm-lock.yaml` | pnpm 12 (pinned via `packageManager`), exact versions, committed lockfile |
 
-**Keycloak client** `<name>` (`forge:keycloak:create-client` with `redirectPaths: [/auth/callback, /]`):
-public client with PKCE, redirect URIs `https://<name>.dev.forge.localtest.me/auth/callback`
+**Keycloak client** `<name>` (`anchor:keycloak:create-client` with `redirectPaths: [/auth/callback, /]`):
+public client with PKCE, redirect URIs `https://<name>.dev.anchor.localtest.me/auth/callback`
 and `/`, web origin, post-logout redirects allowed to those URIs, client roles
 `<name>:read` / `<name>:write` mapped to the owning team's group.
 
-**GitOps pull request** (`forge:gitops:add-app`): `dev/<name>/{config,values}.yaml` with
+**GitOps pull request** (`anchor:gitops:add-app`): `dev/<name>/{config,values}.yaml` with
 `oidc.issuerUrl`, `oidc.clientId`, `api.baseUrl`, `database.enabled: false`.
 
 **Catalog registration** of `catalog-info.yaml`. No Grafana dashboard (see below).
@@ -59,7 +59,7 @@ and `/`, web origin, post-logout redirects allowed to those URIs, client roles
   root filesystem stays read-only), and a checksum annotation rolls config changes out through
   the canary like a new image. The image carries `public/config.json` as a default for
   `docker run`.
-- **Canary without analysis.** The platform's `forge-http-health` reads the contract metrics
+- **Canary without analysis.** The platform's `anchor-http-health` reads the contract metrics
   (`http_requests_total`, `http_request_duration_seconds`), which a static site does not emit;
   with "no data counts as a pass" it would always pass and give false confidence. Traefik's
   per-service metrics cannot help either: without a traffic router the stable and canary pods

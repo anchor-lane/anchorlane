@@ -1,6 +1,6 @@
 ---
 name: new-golden-path-template
-description: Create or change a Forge golden-path template under templates/ (nestjs-service, express-service, fastapi-service, react-app, nextjs-app, ts-library or a new one). Use when adding a template, editing a template.yaml or skeleton, or when a generated repo fails to build, deploy or appear in the catalog.
+description: Create or change a Anchorlane golden-path template under templates/ (nestjs-service, express-service, fastapi-service, react-app, nextjs-app, ts-library or a new one). Use when adding a template, editing a template.yaml or skeleton, or when a generated repo fails to build, deploy or appear in the catalog.
 ---
 
 # Golden-path template workflow
@@ -20,9 +20,9 @@ work to the `template-author` agent if you're running as the main session.
 steps:
   - id: fetch            # fetch:template, url: ./skeleton, values: name, owner, system, ...
   - id: publish          # publish:github, protectDefaultBranch: true, defaultBranch: main
-  - id: keycloak         # forge:keycloak:create-client -> output clientId, issuerUrl
-  - id: gitops           # forge:gitops:add-app -> output pullRequestUrl
-  - id: dashboard        # forge:grafana:create-dashboard -> output dashboardUrl
+  - id: keycloak         # anchor:keycloak:create-client -> output clientId, issuerUrl
+  - id: gitops           # anchor:gitops:add-app -> output pullRequestUrl
+  - id: dashboard        # anchor:grafana:create-dashboard -> output dashboardUrl
   - id: register         # catalog:register, catalogInfoPath: /catalog-info.yaml
 output:
   links: [repo, GitOps PR, Grafana dashboard, catalog entity]

@@ -3,7 +3,7 @@
 # ClusterSecretStore and the ExternalSecrets for the platform's credentials.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "aws-platform" "0") }}
+{{ include "anchor.meta" (list "aws-platform" "0") }}
 spec:
   project: default
   destination:
@@ -17,5 +17,5 @@ spec:
       valuesObject:
         region: {{ required "cloud.region" .Values.cloud.region }}
         secretsPrefix: {{ .Values.cloud.secretsPrefix }}
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}
 {{- end }}

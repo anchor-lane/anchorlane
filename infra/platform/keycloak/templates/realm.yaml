@@ -1,10 +1,10 @@
-# The "forge" realm. Imported once when it does not exist yet (the operator never updates
+# The "anchor" realm. Imported once when it does not exist yet (the operator never updates
 # an existing realm). Secrets come from placeholders, never from git: scripts/bootstrap.sh
-# creates "forge-realm-secrets" and copies each client secret into the consuming app's namespace.
+# creates "anchor-realm-secrets" and copies each client secret into the consuming app's namespace.
 apiVersion: k8s.keycloak.org/v2beta1
 kind: KeycloakRealmImport
 metadata:
-  name: forge
+  name: anchor
   annotations:
     argocd.argoproj.io/sync-wave: "2"
 spec:
@@ -12,26 +12,26 @@ spec:
   placeholders:
     DEMO_USER_PASSWORD:
       secret:
-        name: forge-realm-secrets
+        name: anchor-realm-secrets
         key: demo-user-password
     PORTAL_CLIENT_SECRET:
       secret:
-        name: forge-realm-secrets
+        name: anchor-realm-secrets
         key: portal-client-secret
     ARGOCD_CLIENT_SECRET:
       secret:
-        name: forge-realm-secrets
+        name: anchor-realm-secrets
         key: argocd-client-secret
     GRAFANA_CLIENT_SECRET:
       secret:
-        name: forge-realm-secrets
+        name: anchor-realm-secrets
         key: grafana-client-secret
     SCAFFOLDER_CLIENT_SECRET:
       secret:
-        name: forge-realm-secrets
+        name: anchor-realm-secrets
         key: scaffolder-client-secret
   realm:
-    realm: forge
+    realm: anchor
     displayName: Anchorlane
     enabled: true
     sslRequired: external
@@ -45,7 +45,7 @@ spec:
       - username: demo
         # Fixed, not demo@<domain>: the portal signs in by matching this email to the User
         # entity in portal/catalog/org.yaml, which is baked into the image (ADR 0014).
-        email: demo@forge.localtest.me
+        email: demo@anchor.localtest.me
         firstName: Demo
         lastName: Developer
         enabled: true
@@ -56,11 +56,11 @@ spec:
           - type: password
             value: ${DEMO_USER_PASSWORD}
             temporary: false
-      # Service account of forge-scaffolder: may manage clients and read groups, nothing else
-      # (no realm or user administration). Used by forge:keycloak:create-client (ADR 0008).
-      - username: service-account-forge-scaffolder
+      # Service account of anchor-scaffolder: may manage clients and read groups, nothing else
+      # (no realm or user administration). Used by anchor:keycloak:create-client (ADR 0008).
+      - username: service-account-anchor-scaffolder
         enabled: true
-        serviceAccountClientId: forge-scaffolder
+        serviceAccountClientId: anchor-scaffolder
         clientRoles:
           realm-management:
             - manage-clients
@@ -105,8 +105,8 @@ spec:
               userinfo.token.claim: "true"
 {{- end }}
       # Machine client for the portal's scaffolder actions: client credentials only.
-      - clientId: forge-scaffolder
-        name: Forge scaffolder
+      - clientId: anchor-scaffolder
+        name: Anchorlane scaffolder
         enabled: true
         protocol: openid-connect
         publicClient: false

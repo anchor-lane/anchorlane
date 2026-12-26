@@ -1,5 +1,5 @@
 apiVersion: v2
-name: forge-keycloak
-description: Keycloak for Forge (operator-managed), its CloudNativePG database and the "forge" realm.
+name: anchor-keycloak
+description: Keycloak for Anchorlane (operator-managed), its CloudNativePG database and the "anchor" realm.
 type: application
 version: 0.1.0

@@ -1,6 +1,6 @@
 # Anchorlane architecture overview
 
-What Anchorlane is and how it works, as built. It started from the Forge design doc (Dec 16, 2026);
+What Anchorlane is and how it works, as built. It started from the Anchorlane design doc (Dec 16, 2026);
 every place where the build differs from the design is an [ADR](../adr/README.md).
 
 ## Overview
@@ -38,13 +38,13 @@ flowchart TB
 
   subgraph portal["Portal: Backstage"]
     ui["UI: catalog, TechDocs,<br/>Argo CD, Kubernetes, Grafana views"]
-    scaf["Scaffolder + forge:* actions"]
+    scaf["Scaffolder + anchor:* actions"]
     pdb[("PostgreSQL")]
   end
 
   subgraph source["Source and CI: GitHub"]
     repo["Service repo<br/>(one per service)"]
-    ci["Reusable workflows<br/>ci-v2.3"]
+    ci["Reusable workflows<br/>ci-v2.4"]
     ghcr[("GHCR: signed images<br/>+ SBOM attestations")]
     gitops["gitops<br/>#lt;env#gt;/#lt;name#gt;/{config,values}.yaml"]
   end
@@ -113,11 +113,11 @@ Every service template ships what the [service contract](service-contract.md) re
 
 ### Custom scaffolder actions ([ADR 0008](../adr/0008-scaffolder-actions-credentials.md))
 Each action is idempotent and supports dry-run:
-- `forge:keycloak:create-client`: creates the OIDC client and the roles `<name>:read` and
+- `anchor:keycloak:create-client`: creates the OIDC client and the roles `<name>:read` and
   `<name>:write`, grants them to the owning team's group, and returns the client ID and issuer.
-- `forge:grafana:create-dashboard`: renders the RED dashboard for the service and creates it in
+- `anchor:grafana:create-dashboard`: renders the RED dashboard for the service and creates it in
   the `Services` folder.
-- `forge:gitops:add-app`: writes `dev/<name>/config.yaml` and `values.yaml` in gitops and
+- `anchor:gitops:add-app`: writes `dev/<name>/config.yaml` and `values.yaml` in gitops and
   opens the pull request; the ApplicationSet turns the folder into an Argo CD Application.
 
 ## Scaffolding flow
@@ -196,7 +196,7 @@ flowchart LR
 | | Local (`make up`) | Cloud (`make cloud-up`, [ADR 0014](../adr/0014-cloud-mode-eks.md)) |
 |---|---|---|
 | Cluster | kind (Docker or Podman), one node | EKS with Terraform: VPC over 2 AZs, 2 spot nodes |
-| Hosts | `*.forge.localtest.me` | `*.<elastic-ip>.sslip.io` |
+| Hosts | `*.anchor.localtest.me` | `*.<elastic-ip>.sslip.io` |
 | Ingress | Traefik on host ports 80/443 | Traefik behind an NLB on reserved Elastic IPs |
 | TLS | Local CA (trusted by the developer's machine) | Separate cloud CA, valid for `*.sslip.io` only |
 | Platform secrets | Kubernetes Secrets from the bootstrap script | Secrets Manager, synced by External Secrets |

@@ -28,12 +28,12 @@
 ## Secrets endpoint
 
 Secret values never go through the scaffolder task. The portal has a separate backend plugin
-(`portal/plugins/forge-secrets-backend`) with two routes:
+(`portal/plugins/anchor-secrets-backend`) with two routes:
 
 | Route | Does |
 |---|---|
-| `POST /api/forge-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. |
-| `GET /api/forge-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
+| `POST /api/anchor-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. |
+| `GET /api/anchor-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
 
 1. The caller must be a direct member of the catalog group `group:default/<team>` (no inheritance
    from child groups). Members of the platform group may write for any team.
@@ -52,14 +52,14 @@ Secret there, in local and cloud mode ([ADR 0020](../adr/0020-byo-repo-credentia
 
 | Route | Does |
 |---|---|
-| `POST /api/forge-secrets/:team/repo-credentials` | Body `{url, username, token}` (HTTPS) or `{url, sshPrivateKey}` (SSH). Writes the Secret. |
-| `POST /api/forge-secrets/:team/repo-credentials/status` | Body `{url}`. Returns whether the credential exists. A POST keeps URLs out of request logs. |
-| `DELETE /api/forge-secrets/:team/repo-credentials` | Body `{url}`. Platform group only. Idempotent. |
+| `POST /api/anchor-secrets/:team/repo-credentials` | Body `{url, username, token}` (HTTPS) or `{url, sshPrivateKey}` (SSH). Writes the Secret. |
+| `POST /api/anchor-secrets/:team/repo-credentials/status` | Body `{url}`. Returns whether the credential exists. A POST keeps URLs out of request logs. |
+| `DELETE /api/anchor-secrets/:team/repo-credentials` | Body `{url}`. Platform group only. Idempotent. |
 
 - The URL must match the team's `sourceRepos`. The SSH user must be `git`, and the host must be in
   Argo CD's known hosts. Passwords are refused.
-- A team may hold at most 20 credentials (`forge.secrets.repoCredentials.maxPerTeam`). Above that, 409.
-- The portal keeps a non-secret index ConfigMap per team, `forge-repo-credentials-<team>`, in its own
+- A team may hold at most 20 credentials (`anchor.secrets.repoCredentials.maxPerTeam`). Above that, 409.
+- The portal keeps a non-secret index ConfigMap per team, `anchor-repo-credentials-<team>`, in its own
   namespace. The scaffolder action reads only that index.
 - Errors and logs never contain the URL or the credential.
 
@@ -71,7 +71,7 @@ Secret there, in local and cloud mode ([ADR 0020](../adr/0020-byo-repo-credentia
 | Cloud (EKS) | One Secrets Manager entry, id `<prefix>/byo-<team>-<env>/<name>`, holding the whole secret as one JSON object (KMS-encrypted) | An ExternalSecret with `dataFrom.extract` syncs it into a K8s Secret |
 
 **Local.** The store refuses (409) to overwrite a Secret that lacks the label
-`app.kubernetes.io/managed-by: forge-secrets`. A Secret that another tool owns is never replaced.
+`app.kubernetes.io/managed-by: anchor-secrets`. A Secret that another tool owns is never replaced.
 A ValidatingAdmissionPolicy (`infra/platform/kyverno/portal-secrets-vap.yaml`) limits the portal
 ServiceAccount's Secret writes in byo namespaces to Anchorlane-labelled Opaque Secrets:
 
@@ -81,8 +81,8 @@ ServiceAccount's Secret writes in byo namespaces to Anchorlane-labelled Opaque S
 **Cloud.**
 
 - The AWS store describes the secret first and refuses (409) unless it carries the tag
-  `app.kubernetes.io/managed-by=forge-secrets`. The two tag keys `app.kubernetes.io/managed-by`
-  and `forge.dev/team` are set when the secret is created. The create race is handled.
+  `app.kubernetes.io/managed-by=anchor-secrets`. The two tag keys `app.kubernetes.io/managed-by`
+  and `anchor.dev/team` are set when the secret is created. The create race is handled.
 - The pod identity has these permissions, all scoped to `<prefix>/byo-*/*`:
   - `DescribeSecret` on `<prefix>/byo-*/*`, without a tag condition. A name that does not exist then
     returns "not found" rather than "access denied", so the store can tell create from update without
@@ -91,13 +91,13 @@ ServiceAccount's Secret writes in byo namespaces to Anchorlane-labelled Opaque S
   - `CreateSecret` and `TagResource`, only when the request carries the `managed-by` tag
     (`aws:RequestTag`), limited to the two tag keys (`aws:TagKeys`) and to the `secretsmanager:Name` condition
   - `TagResource` also requires that the secret's existing `managed-by` tag, if any, is
-    `forge-secrets` (`StringEqualsIfExists` on `aws:ResourceTag`), so the portal cannot re-tag a secret
+    `anchor-secrets` (`StringEqualsIfExists` on `aws:ResourceTag`), so the portal cannot re-tag a secret
     that another tool owns and then overwrite it
   - No `GetSecretValue`, so the portal cannot read values back.
   - KMS permissions only when a key variable is set.
-- The config keys are under `forge.secrets.*`: `store`, `platformGroup`, `teamPattern`, `maxKeys`,
-  `maxBytes` and `aws.prefix`. The environment variables are `FORGE_SECRETS_STORE` and
-  `FORGE_SECRETS_PREFIX`.
+- The config keys are under `anchor.secrets.*`: `store`, `platformGroup`, `teamPattern`, `maxKeys`,
+  `maxBytes` and `aws.prefix`. The environment variables are `ANCHOR_SECRETS_STORE` and
+  `ANCHOR_SECRETS_PREFIX`.
 
 Values are never read back. The status route shows only whether a value exists and when it was
 set. Key names are shown; values never are. To change a value, the user enters it again (rotation).
@@ -140,10 +140,10 @@ brought images use a key.
 |---|---|
 | AppProject per team | Named `byo-<team>`, so a team file cannot overwrite `default` or `services`. A team's apps can use only its own repos and namespaces. The cluster-scoped whitelist is empty. It blacklists NetworkPolicy, ResourceQuota, LimitRange, Role and RoleBinding, so a team cannot remove its own default deny or quota, and cannot create RBAC. |
 | Golden-path `services` project | Denies the `!byo-*` namespaces and blacklists NetworkPolicy, Role and RoleBinding. The deny covers the in-cluster server URL only. |
-| Namespaces `byo-<team>-dev`, `byo-<team>-prod`, `byo-<team>-build` | Separate per team and per environment. Labelled `app.kubernetes.io/managed-by: forge-byo-team` and `forge.dev/team`. |
+| Namespaces `byo-<team>-dev`, `byo-<team>-prod`, `byo-<team>-build` | Separate per team and per environment. Labelled `app.kubernetes.io/managed-by: anchor-byo-team` and `anchor.dev/team`. |
 | Team names | Cannot start with `byo-` or contain `--`. The chart fails if a release name contains `--`. |
-| Hosts | `ingress.host` must be `<team>.<domain>` or end with `.<team>.<domain>`. The issuer is pinned by the platform. The Kyverno policy `forge-byo-hosts` covers IngressRoute, IngressRouteTCP (`HostSNI` inside the team domain; `HostSNI(`*`)` rejected), Ingress, Gateway API HTTPRoute and TLSRoute (`spec.hostnames` required, inside the team domain), and Certificate. Tested live except HTTPRoute and TLSRoute ([known limits](#known-limits)). |
-| NetworkPolicy | Ingress is denied by default. It is allowed from Traefik, monitoring and the same namespace. A second policy, `forge-cnpg-operator`, lets the CloudNativePG operator reach `cnpg.io/cluster` pods on TCP 8000 (5432 is not opened; 8000 is enough, tested live). Egress is open, so apps can reach their databases and the internet. |
+| Hosts | `ingress.host` must be `<team>.<domain>` or end with `.<team>.<domain>`. The issuer is pinned by the platform. The Kyverno policy `anchor-byo-hosts` covers IngressRoute, IngressRouteTCP (`HostSNI` inside the team domain; `HostSNI(`*`)` rejected), Ingress, Gateway API HTTPRoute and TLSRoute (`spec.hostnames` required, inside the team domain), and Certificate. Tested live except HTTPRoute and TLSRoute ([known limits](#known-limits)). |
+| NetworkPolicy | Ingress is denied by default. It is allowed from Traefik, monitoring and the same namespace. A second policy, `anchor-cnpg-operator`, lets the CloudNativePG operator reach `cnpg.io/cluster` pods on TCP 8000 (5432 is not opened; 8000 is enough, tested live). Egress is open, so apps can reach their databases and the internet. |
 | Teams and RBAC | Teams cannot create Role or RoleBinding (blacklisted in the team project). The portal's own Role comes from the platform's `byo-team-<team>` Application. |
 | ResourceQuota and LimitRange | Caps CPU, memory and object counts per team |
 | Chart hardening | `ghcr-pull` is denied in `envFromSecret` and `imagePullSecrets`. The `ghcr-pull` copy policy skips byo namespaces. Analysis templates and arguments are restricted. `..` is rejected in paths. |
@@ -192,7 +192,7 @@ are accepted or tracked, not solved.
 | Item | Status | Result |
 |---|---|---|
 | `services` project `!byo-*` deny | Verified | Argo CD rejects a `services` Application aimed at `byo-<team>-dev` ("do not match any of the allowed destinations"); a control aimed at another `*-dev` namespace gets no destination error, so the deny wins over the `*-dev` glob. |
-| `forge-byo-hosts` policy | Verified, partly | 13 of 13 cases correct: platform hosts, another team's host, a look-alike suffix (`evil<team>`), an `\|\|` clause, `HostSNI(*)`, and Certificates or Ingresses for platform hosts are denied; the team's own hosts are allowed. `HTTPRoute` and `TLSRoute` are untested because the Gateway API CRDs are not installed. |
+| `anchor-byo-hosts` policy | Verified, partly | 13 of 13 cases correct: platform hosts, another team's host, a look-alike suffix (`evil<team>`), an `\|\|` clause, `HostSNI(*)`, and Certificates or Ingresses for platform hosts are denied; the team's own hosts are allowed. `HTTPRoute` and `TLSRoute` are untested because the Gateway API CRDs are not installed. |
 | Portal Secret VAP | Verified | As the portal ServiceAccount: unlabelled create, non-Opaque type, taking over a foreign Secret and dropping the label are denied; a labelled create and a replace that keeps the label are allowed. RBAC denies `patch`, `delete`, `list` and every non-team namespace. |
 | Portal read gap | Open, accepted | Confirmed: the portal can `get` any Secret in a byo namespace (RBAC cannot filter by label) but cannot `list` them. The VAP limits writes, not reads. |
 | `ghcr-pull` exclusion | Verified | Not copied into `byo-*` namespaces; still present in golden-path namespaces. |
@@ -202,11 +202,11 @@ are accepted or tracked, not solved.
 | Secrets endpoint in a running portal | Verified | A signed-in member of `platform` wrote `byo-acme-dev/week7-demo`; the values were found nowhere else (portal logs, events, other Secrets and ConfigMaps, the portal database, and the git history of the Anchorlane and GitOps repos). Unauthenticated calls get 401. |
 | No per-run prod gate | Open, planned | Until weeks 9 to 11, the prod ApplicationSet tracks the team's HEAD, and BYO images are not verified in prod. |
 | Negation covers one URL | Open, accepted | The `!byo-*` deny covers the in-cluster server URL only. Only that server is registered today; another cluster added to Argo CD would need its own deny entry. |
-| Index can drift from the Secret if it is deleted by hand | Open, accepted | The index ConfigMap `forge-repo-credentials-<team>` is not updated, so the action may report that the credential exists. |
+| Index can drift from the Secret if it is deleted by hand | Open, accepted | The index ConfigMap `anchor-repo-credentials-<team>` is not updated, so the action may report that the credential exists. |
 | Repo credentials are not removed on offboarding | Open, accepted | A platform-only delete endpoint exists. Nothing deletes a team's credentials automatically. Team offboarding (week 12) must call the delete endpoint for each of the team's credentials ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
 | Repo credential cap is not atomic | Open, accepted | The per-team cap (20) is checked before the write. Concurrent requests can overshoot it by a few. |
 | The portal cannot read back or verify a repo credential | Open, accepted | Argo CD's repository connection status is the check. |
-| Repo credential endpoint live test | Verified | On kind, as the portal service account: no get, list, watch or patch on `argocd` Secrets; 3 valid shapes admitted; 18 bad ones refused, each by its own rule (cluster type, project `default` or `platform`, `insecure`, a `stringData` bypass, `file://` and `http://` URLs, finalizers, ownerReferences, `immutable`, a tracking annotation, another team's name, replacing or deleting `argocd-secret`, a team takeover); planting `forge-local-ca` refused. Through the portal: store, status, 403 for a URL outside `sourceRepos`, 400 for a token in the URL, platform-only delete (idempotent). Argo CD used the credential for `byo-acme` only: with a dummy token for the Anchorlane repo under `byo-acme`, the platform's `default` apps kept syncing. The dummy token was found nowhere else. |
+| Repo credential endpoint live test | Verified | On kind, as the portal service account: no get, list, watch or patch on `argocd` Secrets; 3 valid shapes admitted; 18 bad ones refused, each by its own rule (cluster type, project `default` or `platform`, `insecure`, a `stringData` bypass, `file://` and `http://` URLs, finalizers, ownerReferences, `immutable`, a tracking annotation, another team's name, replacing or deleting `argocd-secret`, a team takeover); planting `anchor-local-ca` refused. Through the portal: store, status, 403 for a URL outside `sourceRepos`, 400 for a token in the URL, platform-only delete (idempotent). Argo CD used the credential for `byo-acme` only: with a dummy token for the Anchorlane repo under `byo-acme`, the platform's `default` apps kept syncing. The dummy token was found nowhere else. |
 | Repo credential policy checks the project prefix only | Open, accepted | Admission sees Secret data as base64 text and Kubernetes CEL has no decoder, so the policy compares encoded prefixes: `type` is `git`, `project` starts with `byo-`, and `url` starts with `https:/`, `ssh://` or `git@`. It keeps out `default` and other non-team projects. The exact `byo-<team>` is checked by the portal; a compromised portal could still point a credential at another team's project. |
 
 ## Related

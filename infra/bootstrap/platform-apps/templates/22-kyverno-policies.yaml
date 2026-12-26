@@ -2,7 +2,7 @@
 # Argo CD reports each policy Healthy only when Kyverno has configured its webhook.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "kyverno-policies" "2") }}
+{{ include "anchor.meta" (list "kyverno-policies" "2") }}
 spec:
   project: default
   destination:
@@ -12,4 +12,4 @@ spec:
     repoURL: {{ .Values.repoURL }}
     targetRevision: {{ .Values.targetRevision }}
     path: infra/platform/kyverno
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

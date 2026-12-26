@@ -75,7 +75,7 @@ spec:
           system: ${{ parameters.system | parseEntityRef | pick('name') }}
           repoOwner: ${{ (parameters.repoUrl | parseRepoUrl).owner }}
           repoName: ${{ (parameters.repoUrl | parseRepoUrl).repo }}
-          domain: forge.localtest.me
+          domain: anchor.localtest.me
 
     - id: publish
       name: Create the GitHub repository
@@ -91,15 +91,15 @@ spec:
 
     - id: keycloak
       name: Create the Keycloak client
-      action: forge:keycloak:create-client
+      action: anchor:keycloak:create-client
       input:
         name: ${{ parameters.name }}
         team: ${{ parameters.owner | parseEntityRef | pick('name') }}
-        redirectBaseUrl: https://${{ parameters.name }}.dev.forge.localtest.me
+        redirectBaseUrl: https://${{ parameters.name }}.dev.anchor.localtest.me
 
     - id: gitops
       name: Add the service to dev (GitOps pull request)
-      action: forge:gitops:add-app
+      action: anchor:gitops:add-app
       input:
         name: ${{ parameters.name }}
         team: ${{ parameters.owner | parseEntityRef | pick('name') }}
@@ -112,7 +112,7 @@ spec:
 
     - id: dashboard
       name: Create the Grafana dashboard
-      action: forge:grafana:create-dashboard
+      action: anchor:grafana:create-dashboard
       input:
         name: ${{ parameters.name }}
         namespace: ${{ parameters.owner | parseEntityRef | pick('name') }}-dev

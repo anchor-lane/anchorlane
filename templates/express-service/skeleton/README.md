@@ -2,7 +2,7 @@
 
 ${{ values.description }}
 
-An Express 5 service on Node.js 22 and PostgreSQL, created from the Forge `express-service` golden path.
+An Express 5 service on Node.js 22 and PostgreSQL, created from the Anchorlane `express-service` golden path.
 Owner: `${{ values.team }}`. Docs: TechDocs in the portal (`docs/`).
 
 ## Run locally
@@ -14,7 +14,7 @@ Needs Node.js 22.12+, corepack and a PostgreSQL you can reach (e.g. `docker run 
 corepack enable
 pnpm install                 # also generates the Prisma client
 export DATABASE_URL=postgresql://postgres:dev@localhost:5432/postgres
-export OIDC_ISSUER_URL=https://keycloak.${{ values.domain }}/realms/forge
+export OIDC_ISSUER_URL=https://keycloak.${{ values.domain }}/realms/anchor
 export OIDC_AUDIENCE=${{ values.name }}
 pnpm exec prisma migrate deploy
 pnpm dev                     # tsx watch on :8080
@@ -65,5 +65,5 @@ merge the pull request it opens in the GitOps repo.
 | `charts/${{ values.name }}/` | Helm chart: Argo Rollouts canary, Service, Ingress, HPA, ServiceMonitor, CloudNativePG cluster |
 | `test/` | Vitest + Supertest |
 
-The service follows the Forge service contract (ports, probes, metrics, auth, labels); keep
+The service follows the Anchorlane service contract (ports, probes, metrics, auth, labels); keep
 those parts as they are so the platform's dashboards, probes and SSO keep working.
