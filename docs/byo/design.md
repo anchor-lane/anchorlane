@@ -227,7 +227,7 @@ inputs, is idempotent, supports dry-run, and never logs secret inputs.
 
 Two existing pieces are reused:
 
-- `anchor:grafana:create-dashboard`, with a new template `observability/dashboards/byo-service.json` (Traefik RED, pod resources, Loki logs, probe status)
+- `anchor:grafana:create-dashboard`, with a new template `observability/dashboards/byo-app.json` (Traefik RED, pod resources, Loki logs, probe status, alerts)
 - `anchor:keycloak:create-client`, when the Keycloak fallback is ticked
 
 ## 5. Builds
@@ -300,7 +300,10 @@ The app's code does not change. The baseline is the same for every brought-in ap
 | Health probe | New `prometheus-blackbox-exporter` (`32-blackbox-exporter.yaml`), with one `Probe` per app from the chart | None |
 | App `/metrics` | ServiceMonitor, only if the app declares `metrics.path` | Optional |
 
-Alerts are PrometheusRules per team: probe down, 5xx ratio, p95 latency and restart loop.
+Alerts are one PrometheusRule for all teams, `observability/alerts/byo-apps.yaml`: health check down,
+app cannot start, restart loop, 5xx ratio and p95 latency. They show in Grafana and send no messages
+([ADR 0029](../adr/0029-register-a-ready-made-image.md)). Error ratio and latency need an ingress and some
+traffic.
 
 Before each new platform add-on is added, its memory use is measured on the laptop.
 
