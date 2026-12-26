@@ -15,7 +15,8 @@ There is no DNS zone for the project.
 creates: a VPC over two AZs with one NAT gateway; EKS with a managed node group of two spot
 `xlarge` nodes and the EKS add-ons (VPC CNI, CoreDNS, kube-proxy, Pod Identity agent, EBS CSI);
 IAM roles through EKS Pod Identity for the EBS CSI driver, the AWS Load Balancer Controller and
-External Secrets (read only, on the platform's entries alone); two Elastic IPs for the ingress;
+External Secrets (read only, on the platform's entries alone), each trusting one service account of
+this cluster; two Elastic IPs for the ingress;
 an ECR repository for the portal image; and empty Secrets Manager entries
 `anchor/<namespace>/<name>`. Public modules from `terraform-aws-modules`, pinned.
 
