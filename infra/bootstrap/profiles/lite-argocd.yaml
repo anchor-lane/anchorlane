@@ -1,0 +1,9 @@
+# Lite profile (ADR 0021): Helm values for the Argo CD install, applied over ../argocd-values.yaml.
+# Measured: application-controller 530Mi with the sample apps, loki and alloy still present.
+controller:
+  env:
+    - name: GOMEMLIMIT
+      value: 800MiB # soft limit: collect harder before the container limit
+  resources:
+    requests: { memory: 384Mi } # 512Mi in full
+    limits: { memory: 1Gi } # 1536Mi in full

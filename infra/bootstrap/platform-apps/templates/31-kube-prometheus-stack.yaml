@@ -27,17 +27,26 @@ spec:
           enabled: false
         kubeProxy:
           enabled: false
+        {{- if not .Values.prometheus.scrapeApiServer }}
+        kubeApiServer:
+          enabled: false
+        defaultRules:
+          rules:
+            kubeApiserverAvailability: false
+            kubeApiserverBurnrate: false
+            kubeApiserverHistogram: false
+            kubeApiserverSlos: false
+        {{- end }}
         prometheus:
           prometheusSpec:
-            retention: 2d
+            retention: {{ .Values.prometheus.retention }}
             serviceMonitorSelectorNilUsesHelmValues: false
             podMonitorSelectorNilUsesHelmValues: false
             ruleSelectorNilUsesHelmValues: false
             probeSelectorNilUsesHelmValues: false
             scrapeConfigSelectorNilUsesHelmValues: false
             resources:
-              requests: { cpu: 100m, memory: 400Mi }
-              limits: { memory: 1536Mi }
+              {{- toYaml .Values.prometheus.resources | nindent 14 }}
         grafana:
           sidecar:
             datasources:
@@ -74,12 +83,20 @@ spec:
           # Keycloak SSO. Client secret: monitoring/grafana-oidc; CA: monitoring/anchor-local-ca
           # (both created by scripts/bootstrap.sh). Group "platform" -> Grafana Admin.
           envFromSecret: grafana-oidc
+          {{- with .Values.grafana.env }}
+          env:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           extraConfigmapMounts:
             - name: anchor-local-ca
               mountPath: /etc/anchor-ca
               configMap: anchor-local-ca
               readOnly: true
           grafana.ini:
+            {{- if not .Values.grafana.preinstallPlugins }}
+            plugins:
+              preinstall_disabled: true
+            {{- end }}
             server:
               root_url: https://grafana.{{ include "anchor.domain" . }}
             dashboards:
@@ -99,12 +116,14 @@ spec:
               login_attribute_path: preferred_username
               role_attribute_path: contains(groups[*], 'platform') && 'Admin' || 'Viewer'
               use_pkce: true
+          {{- if .Values.logs.enabled }}
           additionalDataSources:
             - name: Loki
               type: loki
               uid: loki
               access: proxy
               url: http://loki.monitoring.svc:3100
+          {{- end }}
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { memory: 512Mi }

@@ -13,6 +13,16 @@ KIND_EXPERIMENTAL_PROVIDER := $(shell scripts/container-engine.sh)
 endif
 export KIND_EXPERIMENTAL_PROVIDER
 
+# Platform profile for `up` and `bootstrap` (ADR 0021): empty or full, or lite (less memory, local).
+PROFILE ?=
+ifneq ($(PROFILE),)
+ifneq ($(PROFILE),full)
+ifneq ($(PROFILE),lite)
+$(error unknown PROFILE '$(PROFILE)': use full (the default) or lite)
+endif
+endif
+endif
+
 .PHONY: help
 help: ## Show targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-12s\033[0m %s\n",$$1,$$2}'
@@ -26,7 +36,7 @@ tools: ## Install missing CLIs into ~/.local/bin (pinned, checksum-verified)
 	@scripts/install-tools.sh
 
 .PHONY: up
-up: doctor cluster portal-image bootstrap ## Create the kind cluster, build the portal, bootstrap the platform
+up: doctor cluster portal-image bootstrap ## Create the kind cluster, build the portal, bootstrap the platform (PROFILE=lite)
 
 .PHONY: cluster
 cluster: ## Create the kind cluster (idempotent)
@@ -43,8 +53,8 @@ portal-image: ## Build the portal image and load it into kind (restarts the port
 	@scripts/portal-image.sh '$(CLUSTER_NAME)'
 
 .PHONY: bootstrap
-bootstrap: ## Install Argo CD and sync the platform (ANCHOR_REVISION=<branch> to test a branch)
-	@scripts/bootstrap.sh '$(KUBE_CONTEXT)'
+bootstrap: ## Install Argo CD and sync the platform (PROFILE=lite; ANCHOR_REVISION=<branch>)
+	@ANCHOR_PROFILE='$(PROFILE)' scripts/bootstrap.sh '$(KUBE_CONTEXT)'
 
 .PHONY: lint
 lint: ## Offline checks: helm lint, render every platform chart, kubeconform

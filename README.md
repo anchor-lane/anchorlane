@@ -72,6 +72,22 @@ Then open https://portal.anchor.localtest.me (trust the local CA at
 `~/.local/share/anchor/ca/ca.crt` to avoid certificate warnings). Settings, the GitHub App and
 the GHCR pull token: [infra/bootstrap/README.md](infra/bootstrap/README.md).
 
+#### Lite profile (smaller machines)
+
+```bash
+make up PROFILE=lite          # or, on an existing cluster: make bootstrap PROFILE=lite
+```
+
+Lite leaves out log search (Loki, Alloy), the API server metrics and the services already in the
+GitOps repo, and gives Keycloak, Prometheus, Grafana and Argo CD less memory. Sign-in, Kyverno,
+GitOps, metrics and golden paths stay. The saving has not been measured yet. See
+[ADR 0021](docs/adr/0021-lite-platform-profile.md).
+
+- On a cluster running the full platform, lite **deletes** those services with their databases,
+  and the stored logs.
+- The profile is not remembered. `make bootstrap` (or `make up`) without `PROFILE=lite` returns
+  to the full platform.
+
 ### Cloud (AWS EKS)
 
 ```bash
@@ -88,7 +104,7 @@ Details and trade-offs: [ADR 0014](docs/adr/0014-cloud-mode-eks.md).
 
 - [Architecture overview](docs/architecture/overview.md): components, flows, environments, security
 - [Service contract](docs/architecture/service-contract.md): what every template guarantees
-- [Architecture decisions](docs/adr/README.md): 19 ADRs, including every change from the original design (0015 to 0019 are proposed)
+- [Architecture decisions](docs/adr/README.md): every change from the original design, with the reasons
 - [Metrics](docs/metrics.md) and the [manual baseline](docs/manual-baseline.md)
 - [Demo script](docs/demo-script.md) · [Roadmap](docs/roadmap.md)
 - [Bring your own apps](docs/byo/index.md): planned for weeks 7 to 12 of the [roadmap](docs/roadmap.md)

@@ -1,3 +1,4 @@
+{{- if .Values.logs.enabled }}
 # Wave 3: Loki in single-binary mode on the local filesystem (no object store, no caches).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -55,3 +56,4 @@ spec:
         minio:
           enabled: false
   {{- include "anchor.syncPolicy" . | nindent 2 }}
+{{- end }}

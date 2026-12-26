@@ -10,6 +10,8 @@
 #   6. Wait for all apps to be Synced/Healthy, then print URLs
 #
 # Environment:
+#   ANCHOR_PROFILE    full or lite (ADR 0021; `make bootstrap PROFILE=lite`)  default: full
+#                    Not remembered: a run without it returns the cluster to full.
 #   ANCHOR_DOMAIN     base domain (ADR 0002)             default anchor.localtest.me
 #   ANCHOR_REPO_URL   git repo Argo CD pulls from         default: origin remote, as https
 #   ANCHOR_REVISION   branch/tag/SHA Argo CD tracks       default: main
@@ -32,6 +34,17 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 
 ARGOCD_CHART_VERSION=10.20.12
 
+# Checked before anything touches the cluster.
+ANCHOR_PROFILE=${ANCHOR_PROFILE:-full}
+platform_profile=() argocd_profile=()
+case $ANCHOR_PROFILE in
+  full) ;;
+  lite)
+    platform_profile=(--profile "$ROOT/infra/bootstrap/profiles/lite.yaml")
+    argocd_profile=(-f "$ROOT/infra/bootstrap/profiles/lite-argocd.yaml")
+    ;;
+  *) echo "unknown profile '$ANCHOR_PROFILE': use full (the default) or lite" >&2; exit 1 ;;
+esac
 ANCHOR_DOMAIN=${ANCHOR_DOMAIN:-anchor.localtest.me}
 ANCHOR_REVISION=${ANCHOR_REVISION:-main}
 ANCHOR_WAIT=${ANCHOR_WAIT:-1200}
@@ -109,6 +122,11 @@ copy_secret() {
   echo "  secret $ns/$name applied"
 }
 
+log "Profile: $ANCHOR_PROFILE"
+if [[ $ANCHOR_PROFILE == lite ]]; then
+  echo "  no Loki or Alloy; sample services listed in infra/bootstrap/profiles/lite.yaml are not deployed."
+  echo "  On a cluster that runs the full profile this DELETES them, their databases and the stored logs."
+fi
 log "Cluster: $CONTEXT  domain: $ANCHOR_DOMAIN  repo: $ANCHOR_REPO_URL@$ANCHOR_REVISION${ANCHOR_CLOUD:+  cloud: $ANCHOR_CLOUD}"
 k get nodes >/dev/null
 
@@ -329,14 +347,14 @@ trap 'rm -f "$oidc_values"' EXIT
 source "$ROOT/scripts/lib/charts.sh"
 argocd_chart=$(fetch_chart https://argoproj.github.io/argo-helm argo-cd "$ARGOCD_CHART_VERSION")
 helm --kube-context "$CONTEXT" upgrade --install argocd "$argocd_chart" \
-  --namespace argocd -f "$ROOT/infra/bootstrap/argocd-values.yaml" -f "$oidc_values" \
+  --namespace argocd -f "$ROOT/infra/bootstrap/argocd-values.yaml" "${argocd_profile[@]}" -f "$oidc_values" \
   --set global.domain="argocd.$ANCHOR_DOMAIN" \
   --wait --timeout 10m >/dev/null
 echo "  argocd ready"
 
 log "Root application -> infra/bootstrap/platform-apps"
 # Generated values deep-merged with ANCHOR_PLATFORM_VALUES (one key each, even for install: or cloud:).
-platform_values=$(python3 -I "$ROOT/scripts/lib/merge-values.py" "${ANCHOR_PLATFORM_VALUES:-}" \
+platform_values=$(python3 -I "$ROOT/scripts/lib/merge-values.py" "${platform_profile[@]}" "${ANCHOR_PLATFORM_VALUES:-}" \
   repoURL="$ANCHOR_REPO_URL" targetRevision="$ANCHOR_REVISION" domain="$ANCHOR_DOMAIN" install.anchorOrg="$ANCHOR_GITHUB_ORG")
 k apply -f - >/dev/null <<EOF
 apiVersion: argoproj.io/v1alpha1
@@ -512,7 +530,7 @@ fi
 
 cat <<EOF
 
-Anchorlane platform is up.
+Anchorlane platform is up (profile: $ANCHOR_PROFILE).
 
   Argo CD   https://argocd.$ANCHOR_DOMAIN    $argocd_login$argocd_pw_hint
   Portal    https://portal.$ANCHOR_DOMAIN    sign in with Keycloak (realm "anchor", user demo)
