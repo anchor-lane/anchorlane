@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { renderRedDashboard } from './dashboardTemplate';
+import {
+  byoDashboardUid,
+  renderByoDashboard,
+  renderRedDashboard,
+} from './dashboardTemplate';
 
 const canonical = resolve(
   __dirname,
@@ -62,5 +66,52 @@ describe('RED dashboard template', () => {
     for (const panel of panels) {
       expect(panel.datasource?.uid).toBe('prometheus');
     }
+  });
+});
+
+describe('Bring Your Own dashboard template', () => {
+  it('bundled copy matches observability/dashboards/byo-app.json', () => {
+    const copy = (path: string) =>
+      readFileSync(resolve(__dirname, path), 'utf8');
+    expect(copy('../../assets/byo-app.json')).toBe(
+      copy('../../../../../../observability/dashboards/byo-app.json'),
+    );
+  });
+
+  it('fills every placeholder and offers the dev and prod namespaces', () => {
+    const dashboard = renderByoDashboard({
+      name: 'users',
+      team: 'acme',
+      title: 'users (acme)',
+    });
+    expect(JSON.stringify(dashboard)).not.toContain('__ANCHOR_');
+    const vars = (
+      dashboard.templating as { list: { name: string; query: string }[] }
+    ).list;
+    expect(Object.fromEntries(vars.map(v => [v.name, v.query]))).toEqual({
+      namespace: 'byo-acme-dev,byo-acme-prod',
+      app: 'users',
+    });
+  });
+
+  it('needs no metric from the app itself', () => {
+    const panels = renderByoDashboard({ name: 'a', team: 'b', title: 'c' })
+      .panels as Panel[];
+    const exprs = panels.flatMap(p => p.targets ?? []).map(t => t.expr);
+    expect(exprs.length).toBeGreaterThan(15);
+    for (const expr of exprs) {
+      expect(expr).toContain('$namespace');
+      expect(expr).toContain('$app');
+      expect(expr).not.toMatch(/\bhttp_request/);
+    }
+  });
+
+  it('gives every team and app its own uid of at most 40 characters', () => {
+    expect(byoDashboardUid('acme', 'b-c')).not.toBe(
+      byoDashboardUid('acme-b', 'c'),
+    );
+    expect(
+      byoDashboardUid('t'.repeat(30), 'n'.repeat(40)).length,
+    ).toBeLessThanOrEqual(40);
   });
 });

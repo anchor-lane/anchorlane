@@ -113,6 +113,39 @@ describe('anchor:grafana:create-dashboard', () => {
     expect(logged()).not.toContain(TOKEN);
   });
 
+  it('creates the dashboard of a Bring Your Own app', async () => {
+    const byo = {
+      name: 'users',
+      namespace: 'byo-acme-dev',
+      template: 'byo-app' as const,
+    };
+    const { ctx, outputs } = mockContext(byo);
+    await action().handler(ctx);
+
+    const uid = String(outputs().uid);
+    expect(uid).toMatch(/^byo-users-[0-9a-f]{10}$/);
+    expect(outputs().dashboardUrl).toBe(`https://grafana.test/d/${uid}`);
+    expect(grafana.state.dashboards.get(uid)?.dashboard).toMatchObject({
+      uid,
+      title: 'users (acme)',
+      tags: expect.arrayContaining(['anchor', 'byo', 'acme', 'users']),
+    });
+
+    // Another team may use the same app name.
+    const other = mockContext({ ...byo, namespace: 'byo-other-dev' });
+    await action().handler(other.ctx);
+    expect(other.outputs().uid).not.toBe(uid);
+    expect(grafana.state.dashboards.size).toBe(2);
+  });
+
+  it('refuses the Bring Your Own template outside a team namespace', async () => {
+    const { ctx } = mockContext({ ...input, template: 'byo-app' as const });
+    await expect(action().handler(ctx)).rejects.toThrow(
+      'not a Bring Your Own namespace',
+    );
+    expect(requests).toHaveLength(0);
+  });
+
   it('reuses an existing folder and honours a custom title', async () => {
     grafana.state.folders.push({ uid: 'svc', title: 'Services' });
     const { ctx } = mockContext({ ...input, title: 'Orders API' });
