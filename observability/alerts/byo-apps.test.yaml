@@ -1,0 +1,97 @@
+# Unit tests for byo-apps.yaml: `make alerts-test`.
+rule_files: [byo-apps.rules.yaml] # the spec of byo-apps.yaml, written by scripts/test-alerts.sh
+evaluation_interval: 30s
+tests:
+  - name: a failing health check
+    interval: 30s
+    input_series:
+      - series: 'probe_success{job="probe/byo-acme-dev/users", namespace="byo-acme-dev", app="users", team="acme"}'
+        values: "1x10 0x20"
+      - series: 'probe_success{job="probe/byo-acme-dev/config", namespace="byo-acme-dev", app="config", team="acme"}'
+        values: "1x30"
+    alert_rule_test:
+      - { eval_time: 6m, alertname: ByoAppDown, exp_alerts: [] }
+      - eval_time: 9m
+        alertname: ByoAppDown
+        exp_alerts:
+          - exp_labels: { severity: critical, namespace: byo-acme-dev, app: users }
+            exp_annotations:
+              summary: users fails its health check in byo-acme-dev
+              description: The health path has not answered with a 2xx status for 2 minutes.
+
+  - name: errors, with dashes in the team and app names, and a quiet app
+    interval: 30s
+    input_series:
+      - series: 'kube_replicaset_owner{namespace="byo-big-shop-dev", replicaset="user-api-6c9", owner_kind="Rollout", owner_name="user-api"}'
+        values: "1x60"
+      - series: 'kube_replicaset_owner{namespace="byo-acme-dev", replicaset="quiet-6c9", owner_kind="Rollout", owner_name="quiet"}'
+        values: "1x60"
+      - series: 'traefik_service_requests_total{exported_service="byo-big-shop-dev-user-api-0123456789abcdef0123@kubernetescrd", code="200"}'
+        values: "0+27x60"
+      - series: 'traefik_service_requests_total{exported_service="byo-big-shop-dev-user-api-0123456789abcdef0123@kubernetescrd", code="500"}'
+        values: "0+3x60"
+      # One failed request in 25 minutes: too little traffic to judge.
+      - series: 'traefik_service_requests_total{exported_service="byo-acme-dev-quiet-0123456789abcdef0123@kubernetescrd", code="500"}'
+        values: "0x40 1x20"
+    promql_expr_test:
+      - expr: sum by (namespace, app) (anchor:byo_app:requests:rate5m)
+        eval_time: 10m
+        exp_samples:
+          - { labels: '{namespace="byo-big-shop-dev", app="user-api"}', value: 1 }
+          - { labels: '{namespace="byo-acme-dev", app="quiet"}', value: 0 }
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: ByoAppErrors
+        exp_alerts:
+          - exp_labels: { severity: warning, namespace: byo-big-shop-dev, app: user-api }
+            exp_annotations:
+              summary: user-api fails 10% of requests in byo-big-shop-dev
+              description: More than 5% of requests got a 5xx answer for 5 minutes.
+
+  - name: slow answers
+    interval: 30s
+    input_series:
+      - series: 'kube_replicaset_owner{namespace="byo-acme-dev", replicaset="users-6c9", owner_kind="Rollout", owner_name="users"}'
+        values: "1x60"
+      - series: 'traefik_service_requests_total{exported_service="byo-acme-dev-users-0123456789abcdef0123@kubernetescrd", code="200"}'
+        values: "0+30x60"
+      - series: 'traefik_service_request_duration_seconds_bucket{exported_service="byo-acme-dev-users-0123456789abcdef0123@kubernetescrd", le="1"}'
+        values: "0x60"
+      - series: 'traefik_service_request_duration_seconds_bucket{exported_service="byo-acme-dev-users-0123456789abcdef0123@kubernetescrd", le="3"}'
+        values: "0+30x60"
+      - series: 'traefik_service_request_duration_seconds_bucket{exported_service="byo-acme-dev-users-0123456789abcdef0123@kubernetescrd", le="+Inf"}'
+        values: "0+30x60"
+    alert_rule_test:
+      - { eval_time: 8m, alertname: ByoAppSlow, exp_alerts: [] }
+      - eval_time: 20m
+        alertname: ByoAppSlow
+        exp_alerts:
+          - exp_labels: { severity: warning, namespace: byo-acme-dev, app: users }
+            exp_annotations:
+              summary: users is slow in byo-acme-dev
+              description: 5% of requests take longer than 2.9s, for 10 minutes.
+
+  - name: an image that cannot be pulled, and a crash loop
+    interval: 30s
+    input_series:
+      - series: 'kube_pod_container_status_waiting_reason{namespace="byo-acme-dev", pod="users-6c9f8d7b5-x2x4z", container="app", reason="ImagePullBackOff"}'
+        values: "1x40"
+      - series: 'kube_pod_container_status_restarts_total{namespace="byo-acme-dev", pod="config-6c9f8d7b5-abcde", container="app"}'
+        values: "0 1 1 2 2 2 3 3 3 3 4x30"
+      - series: 'kube_pod_container_status_restarts_total{namespace="team-orders-dev", pod="orders-6c9f8d7b5-abcde", container="app"}'
+        values: "0+1x40"
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: ByoAppNotStarting
+        exp_alerts:
+          - exp_labels: { severity: critical, namespace: byo-acme-dev, app: users, reason: ImagePullBackOff }
+            exp_annotations:
+              summary: "users cannot start in byo-acme-dev: ImagePullBackOff"
+              description: Check the image name, its version and the registry login, or a missing Secret.
+      - eval_time: 10m
+        alertname: ByoAppRestarting
+        exp_alerts:
+          - exp_labels: { severity: warning, namespace: byo-acme-dev, app: config }
+            exp_annotations:
+              summary: config keeps restarting in byo-acme-dev
+              description: Its containers restarted 3 times or more in 15 minutes.

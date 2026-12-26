@@ -73,6 +73,7 @@ versions:
   cloudnativePg: 0.30.0
   keycloakOperator: 26.8.3
   kubePrometheusStack: 96.5.0
+  blackboxExporter: 12.1.1 # app v0.30.0
   loki: 7.7.0
   alloy: 1.17.0
   awsLoadBalancerController: 3.8.0 # cloud mode only

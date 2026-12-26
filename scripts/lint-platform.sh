@@ -250,9 +250,10 @@ echo "==> Grafana dashboards (observability/)"
 kubectl kustomize "$ROOT/observability" > "$OUT/dashboards.yaml"
 "${KUBECONFORM[@]}" "$OUT/dashboards.yaml"
 # The sidecar finds dashboards by label, and Grafana's home page is one of the files.
-python3 -I - "$OUT/dashboards.yaml" "$OUT/platform-apps.yaml" <<'PY'
+python3 -I - "$OUT/dashboards.yaml" "$OUT/platform-apps.yaml" "$ROOT/charts/anchor-app/templates/_helpers.tpl" <<'PY'
 import json, sys, yaml
-cm = yaml.safe_load(open(sys.argv[1]))
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+cm = next(d for d in docs if d["kind"] == "ConfigMap")
 assert cm["metadata"]["labels"]["grafana_dashboard"] == "1" and cm["metadata"]["namespace"] == "monitoring", cm["metadata"]
 for name, text in cm["data"].items():
     assert json.loads(text)["uid"] == name.removesuffix(".json"), f"{name}: the uid must be the file name"
@@ -260,6 +261,13 @@ app = next(d for d in yaml.safe_load_all(open(sys.argv[2])) if d and d["kind"] =
 home = app["spec"]["source"]["helm"]["valuesObject"]["grafana"]["grafana.ini"]["dashboards"]["default_home_dashboard_path"]
 assert home.rsplit("/", 1)[1] in cm["data"], f"home dashboard {home} is not in observability/"
 print("  dashboards: label, uids and Grafana home page agree")
+# The shared chart names the prober; a mismatch would leave every app without a health probe.
+apps = {d["metadata"]["name"]: d for d in yaml.safe_load_all(open(sys.argv[2])) if d and d["kind"] == "Application"}
+probe = apps["blackbox-exporter"]["spec"]
+want = f'{probe["source"]["helm"]["valuesObject"]["fullnameOverride"]}.{probe["destination"]["namespace"]}.svc.cluster.local:9115'
+assert want in open(sys.argv[3]).read(), f"charts/anchor-app does not probe through {want}"
+assert probe["source"]["helm"]["valuesObject"]["networkPolicy"]["enabled"], "the prober must not be open to every namespace"
+print("  probes: charts/anchor-app uses the deployed blackbox exporter")
 PY
 
 echo "==> render upstream charts with their Application values"
@@ -353,7 +361,7 @@ EOF
 kubeconform -strict -summary -schema-location default \
   -schema-location "$OUT/schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
   "$ROOT/infra/platform/kyverno" "$ROOT/infra/platform/rollouts" "$ROOT/infra/platform/trust" \
-  "$OUT/aws-platform.yaml" | sed 's/^/    /'
+  "$ROOT/observability/alerts/byo-apps.yaml" "$OUT/aws-platform.yaml" | sed 's/^/    /'
 
 # Golden-path "services" project must deny byo-* namespaces and RBAC/NetworkPolicy kinds.
 python3 -I - "$OUT/platform-apps.yaml" "$ROOT/infra/platform/kyverno" <<'PY'
