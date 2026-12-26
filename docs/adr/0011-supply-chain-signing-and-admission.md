@@ -21,7 +21,8 @@ Callers grant `id-token: write` in addition to `contents: read` and `packages: w
 
 **Signing identity.** Issuer `https://token.actions.githubusercontent.com`; the certificate
 subject is the reusable workflow, so verifiers match
-`^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$`.
+`anchor-lane/anchorlane/.github/workflows/reusable-service-ci.yml` at a trusted `ci-v*` tag. The exact
+pattern is in `infra/platform/kyverno/verify-images.yaml` ([ADR 0023](0023-rename-to-anchorlane.md)).
 A service repo cannot produce that identity with its own workflow.
 
 **Admission (Kyverno, platform app).** Kyverno 1.20 no longer runs the legacy `kyverno.io`
