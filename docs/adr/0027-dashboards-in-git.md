@@ -18,8 +18,9 @@ never had a dashboard: they have no metrics of their own.
    Grafana's sidecar loads it. It is Grafana's home page.
 2. Requests and errors come from Traefik, so they work for every app. Latency comes from the
    service's own metrics, or from Traefik for apps without any. Traefik gets finer latency buckets.
-3. Grafana stores its data on a 1 GiB volume. The pod is replaced with `Recreate`, because the volume
-   has one writer.
+3. Grafana stores its data on a 1 GiB volume. The volume has one writer, so an update stops the old pod
+   before it starts the new one (`maxSurge: 0`). `Recreate` would do the same, but Kubernetes refuses
+   to switch an existing Deployment to it with server-side apply.
 4. The portal still creates the detailed dashboard per service, because its link works at once.
 
 ## Alternatives considered

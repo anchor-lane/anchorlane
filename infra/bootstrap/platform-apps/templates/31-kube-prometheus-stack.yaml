@@ -44,12 +44,16 @@ spec:
               alertmanager:
                 enabled: false # Alertmanager is disabled above
           # Keeps the dashboards and the scaffolder's service account when the pod is replaced
-          # (ADR 0027). One writer per volume, so the old pod stops before the new one starts.
+          # (ADR 0027). One writer per volume, so replace instead of surge. Not `Recreate`: the API
+          # server refuses that change on a Deployment that already has rollingUpdate settings.
           persistence:
             enabled: true
             size: 1Gi
           deploymentStrategy:
-            type: Recreate
+            type: RollingUpdate
+            rollingUpdate:
+              maxUnavailable: 1
+              maxSurge: 0
           initChownData:
             enabled: false # needs root; fsGroup already makes the volume writable
           admin:
