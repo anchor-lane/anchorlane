@@ -210,7 +210,7 @@ export function EnvField(
                   <TableCell style={{ wordBreak: 'break-all' }}>
                     {row.secret ? '••••••' : row.value}
                   </TableCell>
-                  <TableCell padding="checkbox">
+                  <TableCell padding="none">
                     <Checkbox
                       color="primary"
                       checked={row.secret}

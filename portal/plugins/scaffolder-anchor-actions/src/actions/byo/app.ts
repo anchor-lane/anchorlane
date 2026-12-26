@@ -14,6 +14,9 @@ import { z } from 'zod/v3';
 import { ZodImpl } from '../../lib/input';
 
 const PATH = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/;
+/** `shop` or `system:default/shop`. */
+const SYSTEM =
+  /^(system:)?(default\/)?([A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?)$/i;
 const KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 const envSettings = (zod: ZodImpl) =>
@@ -51,8 +54,9 @@ export const appShape = (zod: ZodImpl) =>
       description: zod.string().trim().min(1).max(200),
       system: zod
         .string()
-        .regex(/^[A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?$/)
-        .nullish(),
+        .regex(SYSTEM)
+        .nullish()
+        .describe('Name or entity reference of a system in the catalog'),
       sourceUrl: zod
         .string()
         .max(500)
@@ -123,6 +127,8 @@ export function appHost(app: ByoApp, env: AppEnv, domain: string): string {
   return `${app.name}${env === 'dev' ? '.dev' : ''}.${app.team}.${domain}`;
 }
 
+const systemName = (app: ByoApp) => app.system?.match(SYSTEM)?.[3];
+
 export const appFolder = (app: ByoApp, env: AppEnv) => `${env}/${app.name}`;
 export const appBranch = (app: ByoApp) => `add-${app.name}`;
 
@@ -131,7 +137,7 @@ export function buildByoValues(app: ByoApp, env: AppEnv, domain: string) {
   const { plain = {}, secretKeys = [] } = app[env] ?? {};
   return {
     kind: 'service',
-    ...(app.system && { system: app.system }),
+    ...(systemName(app) && { system: systemName(app) }),
     image: { repository: app.image.repository, tag: app.image.tag },
     ...(app.image.registry && {
       imagePullSecrets: [{ name: pullSecretName(app.image.registry) }],
@@ -200,7 +206,7 @@ export function buildByoFiles(
             type: 'service',
             lifecycle: 'experimental',
             owner: app.team,
-            ...(app.system && { system: app.system }),
+            ...(systemName(app) && { system: systemName(app) }),
           },
         },
         { lineWidth: 0 },

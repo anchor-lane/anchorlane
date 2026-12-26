@@ -112,7 +112,7 @@ spec:
           team: ${{ parameters.owner | parseEntityRef | pick('name') }}
           name: ${{ parameters.name }}
           description: ${{ parameters.description }}
-          system: "${{ (parameters.system | parseEntityRef | pick('name')) if parameters.system else '' }}"
+          system: ${{ parameters.system }}
           sourceUrl: ${{ parameters.sourceUrl }}
           image: ${{ parameters.image }}
           port: ${{ parameters.port }}
