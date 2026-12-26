@@ -80,8 +80,9 @@ make up PROFILE=lite          # or, on an existing cluster: make bootstrap PROFI
 
 Lite leaves out log search (Loki, Alloy), the API server metrics and the services already in the
 GitOps repo, and gives Keycloak, Prometheus, Grafana and Argo CD less memory. Sign-in, Kyverno,
-GitOps, metrics and golden paths stay. The saving has not been measured yet. See
-[ADR 0021](docs/adr/0021-lite-platform-profile.md).
+GitOps, metrics and golden paths stay. It used
+about 5.4 GiB instead of 7.2 GiB when measured
+([ADR 0021](docs/adr/0021-lite-platform-profile.md)).
 
 - On a cluster running the full platform, lite would **delete** those services with their
   databases, and the stored logs. It stops and lists them unless you set `ANCHOR_CONFIRM_LITE=yes`.

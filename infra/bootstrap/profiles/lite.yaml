@@ -1,7 +1,7 @@
 # Lite profile (ADR 0021): `make up PROFILE=lite` / `make bootstrap PROFILE=lite`, for a local
 # kind cluster on a small machine. scripts/bootstrap.sh merges this over the defaults in
 # ../platform-apps/values.yaml; ANCHOR_PLATFORM_VALUES wins over it. Sizes were chosen from
-# `kubectl top` readings of the full platform; the resulting saving has not been measured.
+# `kubectl top` readings of the full platform; the measured saving is in the ADR.
 
 # No Loki, Alloy or Grafana Loki datasource: read logs with `kubectl logs`.
 logs:

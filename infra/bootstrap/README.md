@@ -30,7 +30,7 @@ for `Application` resources that Argo CD leaves out by default.
 |---|---|---|
 | `ANCHOR_DOMAIN` | `anchor.localtest.me` | Base domain (ADR 0002) |
 | `ANCHOR_REPO_URL` | `origin` remote as https | Repo Argo CD pulls from |
-| `ANCHOR_REVISION` | `main` | Branch/tag Argo CD tracks. Test a branch: `ANCHOR_REVISION=my-branch make bootstrap` (push it first) |
+| `ANCHOR_REVISION` | `main` | Branch/tag Argo CD tracks. Test a branch: `ANCHOR_REVISION=my-branch make bootstrap` (push it first). For a branch with a slash, such as `fix/x`, give its full commit ID instead, or the portal can't load the templates |
 | `ANCHOR_WAIT` | `1200` | Seconds to wait for Synced/Healthy (0 = don't wait) |
 | `ANCHOR_GITHUB_APP_CREDENTIALS` | found automatically | GitHub App credentials file (see below) |
 | `ANCHOR_GITHUB_ORG` | `anchor-lane` | Org that catalog discovery reads (ADR 0005) |
