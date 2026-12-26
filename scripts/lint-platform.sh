@@ -512,4 +512,20 @@ if helm template bad "$ROOT/infra/platform/portal" --set gitopsRepoURL=git@githu
 fi
 echo "  portal: malformed gitopsRepoURL fails the render"
 
+echo "==> templates check the target before they create a repository"
+python3 -I - "$ROOT"/templates/*/template.yaml <<'PY'
+import sys, yaml
+# The owner allowlist lives in anchor:scaffolder:preflight, so it only protects templates that call
+# it first, on the same repository that the later steps use.
+for path in sys.argv[1:]:
+    steps = yaml.safe_load(open(path))["spec"]["steps"]
+    if not any(s["action"].startswith("publish:") for s in steps):
+        continue
+    first = steps[0]
+    assert first["action"] == "anchor:scaffolder:preflight" and "if" not in first, f"{path}: preflight must be the first step, without a condition"
+    urls = {s["input"]["repoUrl"] for s in steps if "repoUrl" in s.get("input", {})}
+    assert urls == {first["input"].get("repoUrl")}, f"{path}: steps use different repoUrl values: {urls}"
+print(f"  {len(sys.argv) - 1} templates: preflight first, one repoUrl")
+PY
+
 echo "OK"
