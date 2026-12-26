@@ -21,11 +21,15 @@ import {
 
 /**
  * Keycloak sign-in for Anchorlane. The backend side is the generic OIDC provider
- * (`auth.providers.oidc`), pointed at the Keycloak realm "forge".
+ * (`auth.providers.oidc`), pointed at the Keycloak realm "anchor".
  */
 export const keycloakAuthApiRef = createApiRef<
-  OAuthApi & OpenIdConnectApi & ProfileInfoApi & BackstageIdentityApi & SessionApi
->().with({ id: 'forge.auth.keycloak' });
+  OAuthApi &
+    OpenIdConnectApi &
+    ProfileInfoApi &
+    BackstageIdentityApi &
+    SessionApi
+>().with({ id: 'anchor.auth.keycloak' });
 
 const keycloakAuthApi = ApiBlueprint.make({
   name: 'keycloak',
@@ -61,7 +65,7 @@ const keycloakProvider = {
  * the frontend, so the switch is app.baseUrl. The in-cluster backend never loads the guest
  * provider config (it starts with app-config.production.yaml only).
  */
-function ForgeSignInPage(props: SignInPageProps) {
+function AnchorSignInPage(props: SignInPageProps) {
   const config = useApi(configApiRef);
   const guest = config.getString('app.baseUrl').startsWith('http://localhost');
   return (
@@ -73,7 +77,7 @@ function ForgeSignInPage(props: SignInPageProps) {
 }
 
 const signInPage = SignInPageBlueprint.make({
-  params: { loader: async () => ForgeSignInPage },
+  params: { loader: async () => AnchorSignInPage },
 });
 
 export const authModule = createFrontendModule({

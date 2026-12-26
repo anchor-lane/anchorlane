@@ -40,7 +40,7 @@ server:
     enabled: true
     ingressClassName: traefik
     annotations:
-      cert-manager.io/cluster-issuer: forge-local-ca
+      cert-manager.io/cluster-issuer: anchor-local-ca
     tls: true
   resources:
     requests: { cpu: 50m, memory: 128Mi }

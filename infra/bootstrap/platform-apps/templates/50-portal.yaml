@@ -1,7 +1,7 @@
-# Wave 4: the Forge portal (Backstage) and its PostgreSQL 16, after Keycloak is up.
+# Wave 4: the Anchorlane portal (Backstage) and its PostgreSQL 16, after Keycloak is up.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "portal" "4") }}
+{{ include "anchor.meta" (list "portal" "4") }}
 spec:
   project: default
   destination:
@@ -13,9 +13,9 @@ spec:
     path: infra/platform/portal
     helm:
       valuesObject:
-        domain: {{ include "forge.domain" . }}
+        domain: {{ include "anchor.domain" . }}
         gitopsRepoURL: {{ .Values.gitopsRepoURL | quote }}
-        forgeOrg: {{ .Values.install.forgeOrg | quote }}
+        anchorOrg: {{ .Values.install.anchorOrg | quote }}
         repoBlobUrl: {{ printf "%s/blob/%s" (trimSuffix ".git" .Values.repoURL) .Values.targetRevision }}
         {{- if eq .Values.cloud.provider "aws" }}
         secrets:
@@ -29,4 +29,4 @@ spec:
           tag: {{ required "portal.image.tag" $.Values.portal.image.tag | quote }}
           pullPolicy: IfNotPresent
         {{- end }}
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

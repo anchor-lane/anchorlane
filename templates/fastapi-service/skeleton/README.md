@@ -2,7 +2,7 @@
 
 ${{ values.description }}
 
-A FastAPI service on Python 3.12 and PostgreSQL, created from the Forge `fastapi-service` golden
+A FastAPI service on Python 3.12 and PostgreSQL, created from the Anchorlane `fastapi-service` golden
 path. Owner: `${{ values.team }}`. Docs: TechDocs in the portal (`docs/`).
 
 ## Run locally
@@ -13,7 +13,7 @@ can reach (e.g. `docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=dev postgres:18
 ```sh
 uv sync                      # creates .venv from uv.lock
 export DATABASE_URL=postgresql://postgres:dev@localhost:5432/postgres
-export OIDC_ISSUER_URL=https://keycloak.${{ values.domain }}/realms/forge
+export OIDC_ISSUER_URL=https://keycloak.${{ values.domain }}/realms/anchor
 export OIDC_AUDIENCE=${{ values.name }}
 uv run alembic upgrade head
 uv run uvicorn app.main:create_app --factory --reload --port 8080
@@ -70,5 +70,5 @@ merge the pull request it opens in the GitOps repo.
 | `charts/${{ values.name }}/` | Helm chart: Argo Rollouts canary, Service, Ingress, HPA, ServiceMonitor, CloudNativePG cluster |
 | `tests/` | pytest with FastAPI's TestClient |
 
-The service follows the Forge service contract (ports, probes, metrics, auth, labels); keep
+The service follows the Anchorlane service contract (ports, probes, metrics, auth, labels); keep
 those parts as they are so the platform's dashboards, probes, canary checks and SSO keep working.

@@ -1,7 +1,7 @@
 import type { AuthProviderNoUserManagerProps } from 'react-oidc-context';
 import type { AppConfig } from './config';
 
-/** Keycloak redirects here after login; registered on the client by the Forge scaffolder. */
+/** Keycloak redirects here after login; registered on the client by the Anchorlane scaffolder. */
 export const CALLBACK_PATH = '/auth/callback';
 
 /**

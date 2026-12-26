@@ -1,0 +1,42 @@
+export interface Config {
+  /**
+   * Settings for the Anchorlane scaffolder actions (anchor:*). Every key is optional so the portal
+   * starts without them; an action that needs a missing key fails with a clear error when it
+   * runs (dry-runs fall back to the local defaults).
+   */
+  anchor?: {
+    /** Used by anchor:keycloak:create-client. */
+    keycloak?: {
+      /** Keycloak base URL, e.g. https://keycloak.anchor.localtest.me */
+      baseUrl?: string;
+      /** Realm the service clients are created in. Default: anchor */
+      realm?: string;
+      /** Confidential client whose service account manages clients. Default: anchor-scaffolder */
+      clientId?: string;
+      /**
+       * Secret of that client (from a Kubernetes Secret).
+       * @visibility secret
+       */
+      clientSecret?: string;
+    };
+    /** Used by anchor:grafana:create-dashboard. */
+    grafana?: {
+      /** Grafana base URL, e.g. https://grafana.anchor.localtest.me */
+      baseUrl?: string;
+      /**
+       * Grafana service account token (role Editor).
+       * @visibility secret
+       */
+      token?: string;
+      /** Folder dashboards are created in, created if missing. Default: Services */
+      folder?: string;
+    };
+    /** Used by anchor:gitops:add-app. */
+    gitops?: {
+      /** GitOps repository in scaffolder repoUrl form: github.com?owner=<org>&repo=<repo> */
+      repoUrl?: string;
+      /** Branch Argo CD reads from. Default: main */
+      defaultBranch?: string;
+    };
+  };
+}

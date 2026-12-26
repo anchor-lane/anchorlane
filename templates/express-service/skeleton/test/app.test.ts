@@ -58,7 +58,7 @@ describe('auth', () => {
   });
 
   it('rejects a token from another issuer', async () => {
-    const token = await ctx.issuer.sign([roles.read], { iss: 'https://evil.test/realms/forge' });
+    const token = await ctx.issuer.sign([roles.read], { iss: 'https://evil.test/realms/anchor' });
     await request(ctx.server).get('/items').set(bearer(token)).expect(401);
   });
 

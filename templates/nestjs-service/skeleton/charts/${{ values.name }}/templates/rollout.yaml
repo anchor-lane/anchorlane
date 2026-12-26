@@ -103,9 +103,9 @@ spec:
               value: {{ required "oidc.issuerUrl is required" .Values.oidc.issuerUrl | quote }}
             - name: OIDC_AUDIENCE
               value: {{ required "oidc.audience is required" .Values.oidc.audience | quote }}
-            # Trust the platform CA (ConfigMap forge-ca from trust-manager) for JWKS calls.
+            # Trust the platform CA (ConfigMap anchor-ca from trust-manager) for JWKS calls.
             - name: NODE_EXTRA_CA_CERTS
-              value: /etc/forge-ca/ca.crt
+              value: /etc/anchor-ca/ca.crt
             {{- include "service.databaseEnv" . | nindent 12 }}
           livenessProbe:
             httpGet: { path: /healthz, port: http }
@@ -121,11 +121,11 @@ spec:
             {{- include "service.containerSecurityContext" . | nindent 12 }}
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
-            - { name: forge-ca, mountPath: /etc/forge-ca, readOnly: true }
+            - { name: anchor-ca, mountPath: /etc/anchor-ca, readOnly: true }
       volumes:
         - name: tmp
           emptyDir: {}
-        - name: forge-ca
+        - name: anchor-ca
           configMap:
-            name: forge-ca
+            name: anchor-ca
             optional: true

@@ -1,22 +1,22 @@
 # Rendered once per teams/<team>.yaml by the byo-teams ApplicationSet
 # (infra/bootstrap/platform-apps/templates/61-byo-teams.yaml), which passes team, gitopsRepoURL,
-# sourcePatterns, registry and quota from the team file and forge.* from the platform install.
+# sourcePatterns, registry and quota from the team file and anchor.* from the platform install.
 
 team: "" # DNS label, required
 gitopsRepoURL: "" # the team's GitOps repo (https URL), required
 sourcePatterns: [] # repo URL patterns the team's Applications may use as sources
-domain: forge.localtest.me # base domain; a team may only use hosts under <team>.<domain>
+domain: anchor.localtest.me # base domain; a team may only use hosts under <team>.<domain>
 registry: "" # the team's OCI registry (recorded as a namespace annotation)
 quota: small # small | medium | large
 
-forge:
-  repoURL: https://github.com/anchor-lane/anchorlane.git # Anchorlane repo with charts/forge-app
+anchor:
+  repoURL: https://github.com/anchor-lane/anchorlane.git # Anchorlane repo with charts/anchor-app
   revision: main
-  chartPath: charts/forge-app
+  chartPath: charts/anchor-app
 
 # The portal's ServiceAccount (infra/platform/portal), allowed to write Secrets in <team>-dev/-prod.
 portal:
-  serviceAccount: forge-portal
+  serviceAccount: anchor-portal
   namespace: portal
 
 # Namespaces that may reach every team namespace (NetworkPolicy ingress allow-list).

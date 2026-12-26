@@ -1,8 +1,0 @@
-kind: service
-team: acme
-domain: forge.localtest.me
-image: { repository: registry.example.com/acme/users, tag: "0.9.0" }
-port: 3000
-database: { cnpg: { enabled: true, instances: 1, storage: 2Gi } }
-migration: { command: [node, migrate.js] }
-oidc: { enabled: true, issuerUrl: https://keycloak.forge.localtest.me/realms/forge, audience: users }

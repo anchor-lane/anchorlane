@@ -9,16 +9,16 @@ evidence (`/milestone-check`).
 - [x] Makefile skeleton, kind config, prerequisite check
 - [x] Install missing CLIs (kind, kubectl, helm, terraform, trivy, cosign, syft, kubeconform, actionlint, argocd): `make tools`
 - [x] Allow rootless Podman to bind ports 80/443 (sysctl, persisted in /etc/sysctl.d)
-- [x] Decide ADR 0002 (local domain: `forge.localtest.me`) and ADR 0003 (Traefik)
-- [x] Create the GitHub repo and push ([MohitSG96/forge](https://github.com/MohitSG96/forge), public; now [anchor-lane/anchorlane](https://github.com/anchor-lane/anchorlane), ADR 0023)
+- [x] Decide ADR 0002 (local domain: `anchor.localtest.me`) and ADR 0003 (Traefik)
+- [x] Create the GitHub repo and push ([MohitSG96/anchorlane](https://github.com/MohitSG96/anchorlane), public; now [anchor-lane/anchorlane](https://github.com/anchor-lane/anchorlane), ADR 0023)
 
 ## Week 1: Local platform bootstrap
 Done when `make up` creates a kind cluster with Argo CD, Traefik (ADR 0003), Keycloak and kube-prometheus-stack.
-- [x] `make up` creates the `forge` kind cluster (idempotent: re-run converges in ~15s)
+- [x] `make up` creates the `anchor` kind cluster (idempotent: re-run converges in ~15s)
 - [x] Argo CD installed and root app-of-apps applied from `infra/bootstrap/` (11 apps Synced/Healthy)
-- [x] Traefik + cert-manager (local CA) serving `*.forge.localtest.me` over HTTPS
-- [x] CoreDNS rewrite so pods reach `*.forge.localtest.me` via Traefik
-- [x] Keycloak with realm `forge` imported from git
+- [x] Traefik + cert-manager (local CA) serving `*.anchor.localtest.me` over HTTPS
+- [x] CoreDNS rewrite so pods reach `*.anchor.localtest.me` via Traefik
+- [x] Keycloak with realm `anchor` imported from git
 - [x] kube-prometheus-stack + Grafana + Loki (17/17 targets up, logs from all namespaces)
 - [x] `make down` cleans up
 
@@ -26,7 +26,7 @@ Done when `make up` creates a kind cluster with Argo CD, Traefik (ADR 0003), Key
 Done when the portal is deployed by Argo CD, login goes through Keycloak and GitHub discovery fills the catalog.
 - [x] `portal/` created with `@backstage/create-app` (Backstage 1.58, new frontend + backend systems)
 - [x] Keycloak OIDC sign-in + resolver (portal, Argo CD, Grafana; group `platform` = admin)
-- [x] GitHub App integration and catalog discovery (App `backstage-forge` in org `dev-forge-tiger`, ADR 0005)
+- [x] GitHub App integration and catalog discovery (App `backstage-anchor` in org `anchor-lane`, ADR 0005)
 - [x] Portal image built and deployed by Argo CD with PostgreSQL 16 (16.16, schema per plugin)
 - [x] TechDocs rendering (the Anchorlane docs, from this repo)
 
@@ -40,16 +40,16 @@ Done when each template creates a repo with Dockerfile, Helm chart, CI and catal
 
 ## Week 4: Custom scaffolder actions
 Done when the Keycloak client, Grafana dashboard and GitOps PR are created automatically by the template.
-- [x] `forge:keycloak:create-client` (live-checked: `scripts/check-forge-actions.sh`)
-- [x] `forge:grafana:create-dashboard` + RED dashboard template (live-checked)
-- [x] `forge:gitops:add-app` (opened forge-gitops PRs for both services)
+- [x] `anchor:keycloak:create-client` (live-checked: `scripts/check-anchor-actions.sh`)
+- [x] `anchor:grafana:create-dashboard` + RED dashboard template (live-checked)
+- [x] `anchor:gitops:add-app` (opened anchor-gitops PRs for both services)
 - [x] Unit tests + dry-run for all three (37 tests, msw; template dry-runs)
 
 ## Week 5: More templates + supply chain
 Done when FastAPI, React (Vite) and library templates exist and Trivy, Cosign and SBOM run in the reusable workflow.
 - [x] `fastapi-service` (`inventory-api` created from the portal, live through Argo CD)
 - [x] `react-app` (React + Vite single-page app; [ADR 0009](adr/0009-react-vite-and-nextjs-frontend-templates.md); `web` live)
-- [x] `ts-library` + private npm registry (GitHub Packages, [ADR 0010](adr/0010-library-registry-github-packages.md); `@dev-forge-tiger/forge-utils@1.0.0`)
+- [x] `ts-library` + private npm registry (GitHub Packages, [ADR 0010](adr/0010-library-registry-github-packages.md); `@anchor-lane/anchor-utils@1.0.0`)
 - [x] Trivy gate, Cosign keyless signing, Syft SBOM (`ci-v2`; Kyverno rejects unsigned images in prod, verified live)
 - [x] Promotion PR to prod + automatic rollback ([ADR 0012](adr/0012-promotion-and-canary-rollouts.md); `product` promoted to prod; a broken release aborted automatically in dev, see [metrics](metrics.md))
 
@@ -70,12 +70,12 @@ Done when a team is onboarded through a merged PR and a secret entered in the po
 Kubernetes Secret and nothing else.
 - [x] BYO docs (`docs/byo/`) and ADRs 0015 to 0019 accepted
   - Accepted on 2026-12-22 once Week 7 was built and tested; ADR 0020 (repo credentials) was added and accepted the same day.
-- [x] Install config: org, domain, GitOps repos, registry and Cosign key are values, not hardcoded `dev-forge-tiger`
+- [x] Install config: org, domain, GitOps repos, registry and Cosign key are values, not hardcoded `anchor-lane`
   - The portal's GitOps repo and org follow `install` since PR #20; `registry` and `cosign` are defined now and used from week 9. Golden-path templates keep the current values.
 - [x] Team onboarding: `teams/<team>.yaml` PR → namespaces, AppProject, NetworkPolicy, ResourceQuota, Argo CD repo credentials ([ADR 0018](adr/0018-team-tenancy-and-onboarding.md))
   - Team `acme` onboarded through PR #17 (sync order fixed in #18). Repo credentials go through the portal secrets endpoint (PR #21, [ADR 0020](adr/0020-byo-repo-credentials-via-secrets-endpoint.md)); tested on kind, Argo CD uses them for `byo-acme` only.
-- [x] Shared `forge-app` chart with `values.schema.json` (passes `helm lint` and kubeconform)
-  - All four `charts/forge-app/ci/*.yaml` permutations pass in `make lint`.
+- [x] Shared `anchor-app` chart with `values.schema.json` (passes `helm lint` and kubeconform)
+  - All four `charts/anchor-app/ci/*.yaml` permutations pass in `make lint`.
 - [x] Portal secrets endpoint: values go to a K8s Secret (local) or Secrets Manager (cloud), never to the scaffolder task, logs or git ([ADR 0017](adr/0017-byo-secrets-intake.md))
   - Verified locally on 2026-12-22, no copies found in logs, database, events or git. The Secrets Manager path has been checked only with the IAM policy simulator.
 
@@ -83,14 +83,14 @@ Kubernetes Secret and nothing else.
 Done when a prebuilt image from a team registry runs in `byo-<team>-dev` with RED metrics, logs and
 a health probe in Grafana, with no change to the app's code.
 - [ ] `byo-app` template (service kind): git URL, image, port, health paths, `.env` intake per environment
-- [ ] `forge:gitops:add-app` works with any git host (PR on GitHub, GitLab and Bitbucket; branch push elsewhere)
+- [ ] `anchor:gitops:add-app` works with any git host (PR on GitHub, GitLab and Bitbucket; branch push elsewhere)
 - [ ] Monitoring baseline: Traefik RED per app, Loki logs, blackbox probe on the health path, alerts, BYO dashboard
 
 ## Week 9: Build from repo
 Done when a push to a team repo is built, scanned, signed and deployed to dev without a manual
 step, and a Module Federation shell and one remote run in dev.
-- [ ] Argo Workflows + BuildKit `forge-build` workflow: clone, build, Trivy, Syft, Cosign, push ([ADR 0016](adr/0016-in-cluster-builds-argo-workflows-buildkit.md))
-- [ ] `forge:repo:analyze` stack detection and Anchorlane stack Dockerfiles for repos without one
+- [ ] Argo Workflows + BuildKit `anchor-build` workflow: clone, build, Trivy, Syft, Cosign, push ([ADR 0016](adr/0016-in-cluster-builds-argo-workflows-buildkit.md))
+- [ ] `anchor:repo:analyze` stack detection and Anchorlane stack Dockerfiles for repos without one
 - [ ] Polling CronWorkflow and a "Build & deploy" button in the portal
 - [ ] Frontends built per environment with that environment's `VITE_*` values
 

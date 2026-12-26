@@ -19,11 +19,13 @@ backend.add(import('@backstage/plugin-scaffolder-backend-module-github'));
 backend.add(
   import('@backstage/plugin-scaffolder-backend-module-notifications'),
 );
-// Forge actions: forge:keycloak:create-client, forge:grafana:create-dashboard, forge:gitops:add-app
-backend.add(import('@internal/plugin-scaffolder-backend-module-forge-actions'));
+// Anchorlane actions: anchor:keycloak:create-client, anchor:grafana:create-dashboard, anchor:gitops:add-app
+backend.add(
+  import('@internal/plugin-scaffolder-backend-module-anchor-actions'),
+);
 
-// Forge secrets intake: POST /api/forge-secrets/:team/:name (ADR 0017)
-backend.add(import('@internal/plugin-forge-secrets-backend'));
+// Anchorlane secrets intake: POST /api/anchor-secrets/:team/:name (ADR 0017)
+backend.add(import('@internal/plugin-anchor-secrets-backend'));
 
 // techdocs plugin
 backend.add(import('@backstage/plugin-techdocs-backend'));

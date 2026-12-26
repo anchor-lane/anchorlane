@@ -1,5 +1,5 @@
 apiVersion: v2
-name: forge-portal
-description: The Forge Backstage portal, its PostgreSQL 16 database (CloudNativePG) and ingress.
+name: anchor-portal
+description: The Anchorlane Backstage portal, its PostgreSQL 16 database (CloudNativePG) and ingress.
 type: application
 version: 0.1.0

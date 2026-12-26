@@ -60,7 +60,7 @@ class TestAuth:
         assert client.get("/items", headers=bearer("not-a-jwt")).status_code == 401
 
     def test_401_for_another_issuer(self, client: TestClient, issuer: LocalIssuer) -> None:
-        token = issuer.sign([Roles.read], iss="https://evil.test/realms/forge")
+        token = issuer.sign([Roles.read], iss="https://evil.test/realms/anchor")
         assert client.get("/items", headers=bearer(token)).status_code == 401
 
     def test_401_for_another_client(self, client: TestClient, issuer: LocalIssuer) -> None:

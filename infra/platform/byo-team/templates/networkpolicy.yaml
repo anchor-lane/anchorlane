@@ -4,7 +4,7 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: forge-default
+  name: anchor-default
   namespace: byo-{{ $.Values.team }}-{{ $env }}
   labels:
     {{- include "byo.labels" $ | nindent 4 }}
@@ -29,7 +29,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: forge-cnpg-operator
+  name: anchor-cnpg-operator
   namespace: byo-{{ $.Values.team }}-{{ $env }}
   labels:
     {{- include "byo.labels" $ | nindent 4 }}

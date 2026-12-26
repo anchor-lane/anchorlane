@@ -11,7 +11,7 @@
 apiVersion: policies.kyverno.io/v1
 kind: GeneratingPolicy
 metadata:
-  name: forge-ghcr-pull
+  name: anchor-ghcr-pull
   annotations:
     policies.kyverno.io/title: GHCR pull secret for service namespaces
 spec:
@@ -35,11 +35,11 @@ spec:
     - name: service-namespace
       expression: object.metadata.name.endsWith('-dev') || object.metadata.name.endsWith('-prod')
     # Bring Your Own team namespaces (byo-<team>-dev/-prod) are not golden-path services: the pull
-    # token is Forge's own and must not reach a team's pods.
+    # token is Anchorlane's own and must not reach a team's pods.
     - name: not-byo-team
       expression: >-
         !(has(object.metadata.labels) && 'app.kubernetes.io/managed-by' in object.metadata.labels
-        && object.metadata.labels['app.kubernetes.io/managed-by'] == 'forge-byo-team')
+        && object.metadata.labels['app.kubernetes.io/managed-by'] == 'anchor-byo-team')
   variables:
     - name: nsName
       expression: object.metadata.name

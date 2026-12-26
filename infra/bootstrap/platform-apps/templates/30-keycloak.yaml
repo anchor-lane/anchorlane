@@ -1,7 +1,7 @@
-# Wave 2: Keycloak instance, its PostgreSQL cluster and the "forge" realm.
+# Wave 2: Keycloak instance, its PostgreSQL cluster and the "anchor" realm.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "keycloak" "2") }}
+{{ include "anchor.meta" (list "keycloak" "2") }}
 spec:
   project: default
   destination:
@@ -13,5 +13,5 @@ spec:
     path: infra/platform/keycloak
     helm:
       valuesObject:
-        domain: {{ include "forge.domain" . }}
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+        domain: {{ include "anchor.domain" . }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

@@ -1,7 +1,0 @@
-kind: static
-team: acme
-domain: forge.localtest.me
-image: { repository: registry.example.com/acme/web, digest: "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" }
-imagePullSecrets: [{ name: acme-registry }]
-port: 8080
-ingress: { host: web.acme.forge.localtest.me, paths: [{ path: / }] }

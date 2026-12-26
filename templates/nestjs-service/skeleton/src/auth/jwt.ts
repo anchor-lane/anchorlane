@@ -11,7 +11,7 @@ export type TokenVerifier = (token: string) => Promise<AccessToken>;
 export class InvalidTokenError extends Error {}
 
 export interface TokenVerifierOptions {
-  /** Keycloak realm URL, e.g. https://keycloak.forge.localtest.me/realms/forge */
+  /** Keycloak realm URL, e.g. https://keycloak.anchor.localtest.me/realms/anchor */
   issuerUrl: string;
   /** Keycloak client ID of this service; must be in `aud` or be the `azp`. */
   audience: string;

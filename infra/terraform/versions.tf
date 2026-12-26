@@ -11,7 +11,7 @@ terraform {
   # Partial configuration: bucket and region come from scripts/cloud.sh (`terraform init
   # -backend-config=...`), because the bucket name contains the AWS account ID.
   backend "s3" {
-    key          = "forge/eks.tfstate"
+    key          = "anchor/eks.tfstate"
     encrypt      = true
     use_lockfile = true
   }

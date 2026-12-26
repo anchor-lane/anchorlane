@@ -1,4 +1,4 @@
-# Forge cloud mode (ADR 0014): VPC, EKS, IAM for the add-ons, a fixed public address for the
+# Anchorlane cloud mode (ADR 0014): VPC, EKS, IAM for the add-ons, a fixed public address for the
 # ingress load balancer, an ECR repository for the portal image and the Secrets Manager
 # entries External Secrets reads. The platform itself is installed by scripts/bootstrap.sh and
 # Argo CD, exactly as on kind.
@@ -6,7 +6,7 @@ provider "aws" {
   region = var.region
   default_tags {
     tags = {
-      Project   = "forge"
+      Project   = "anchor"
       ManagedBy = "terraform"
     }
   }
@@ -136,7 +136,7 @@ module "external_secrets_pod_identity" {
 # The portal secrets endpoint (ADR 0017) writes BYO team secrets to Secrets Manager as
 # <name>/byo-<team>-<env>/<secret>. Write-only: there is no GetSecretValue, so a value can never
 # be read back. The portal tags every secret it creates with app.kubernetes.io/managed-by =
-# forge-secrets (and forge.dev/team), and may only write secrets that carry that tag, so it can
+# anchor-secrets (and anchor.dev/team), and may only write secrets that carry that tag, so it can
 # never touch a secret it did not create. CreateSecret cannot be limited by resource ARN, so it is
 # limited by the requested name and tags instead. KMS rights are added only when a customer-managed
 # key is set.
@@ -145,8 +145,8 @@ data "aws_caller_identity" "current" {}
 locals {
   byo_secret_arn   = "arn:aws:secretsmanager:${var.region}:${data.aws_caller_identity.current.account_id}:secret:${var.name}/byo-*/*"
   byo_secret_name  = "${var.name}/byo-*/*"
-  byo_managed_by   = "forge-secrets"
-  byo_allowed_tags = ["app.kubernetes.io/managed-by", "forge.dev/team"] # the tags stores/aws.ts sets
+  byo_managed_by   = "anchor-secrets"
+  byo_allowed_tags = ["app.kubernetes.io/managed-by", "anchor.dev/team"] # the tags stores/aws.ts sets
 }
 
 module "portal_pod_identity" {
@@ -245,7 +245,7 @@ module "portal_pod_identity" {
     this = {
       cluster_name    = module.eks.cluster_name
       namespace       = "portal"
-      service_account = "forge-portal"
+      service_account = "anchor-portal"
     }
   }
 }
@@ -274,6 +274,6 @@ resource "aws_ecr_repository" "portal" {
 resource "aws_secretsmanager_secret" "platform" {
   for_each                = toset(var.platform_secrets)
   name                    = "${var.name}/${each.value}"
-  description             = "Forge platform secret ${each.value} (External Secrets, ADR 0014)"
+  description             = "Anchorlane platform secret ${each.value} (External Secrets, ADR 0014)"
   recovery_window_in_days = 0 # destroy deletes it at once, so a new apply can reuse the name
 }

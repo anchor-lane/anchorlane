@@ -369,7 +369,7 @@
     "securitySchemes": {
       "HTTPBearer": {
         "type": "http",
-        "description": "Keycloak access token (realm forge)",
+        "description": "Keycloak access token (realm anchor)",
         "scheme": "bearer"
       }
     }

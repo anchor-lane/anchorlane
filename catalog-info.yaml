@@ -2,37 +2,37 @@
 apiVersion: backstage.io/v1alpha1
 kind: System
 metadata:
-  name: forge
+  name: anchor
   title: Anchorlane
   description: Internal developer portal with golden-path templates, GitOps delivery and SSO.
   annotations:
     github.com/project-slug: anchor-lane/anchorlane
     backstage.io/techdocs-ref: dir:.
   links:
-    - url: https://argocd.forge.localtest.me
+    - url: https://argocd.anchor.localtest.me
       title: Argo CD
-    - url: https://grafana.forge.localtest.me
+    - url: https://grafana.anchor.localtest.me
       title: Grafana
-    - url: https://keycloak.forge.localtest.me/admin/forge/console/
-      title: Keycloak (realm forge)
+    - url: https://keycloak.anchor.localtest.me/admin/anchor/console/
+      title: Keycloak (realm anchor)
 spec:
   owner: group:platform
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
-  name: forge-portal
+  name: anchor-portal
   title: Anchorlane portal
   description: Backstage app (new frontend and backend systems).
   annotations:
     github.com/project-slug: anchor-lane/anchorlane
     backstage.io/techdocs-ref: dir:.
-    backstage.io/kubernetes-id: forge-portal
+    backstage.io/kubernetes-id: anchor-portal
 spec:
   type: website
   lifecycle: experimental
   owner: group:platform
-  system: forge
+  system: anchor
   dependsOn:
     - resource:keycloak
     - resource:portal-db
@@ -41,11 +41,11 @@ apiVersion: backstage.io/v1alpha1
 kind: Resource
 metadata:
   name: keycloak
-  description: Identity provider, realm "forge" (OIDC for portal, Argo CD, Grafana, services).
+  description: Identity provider, realm "anchor" (OIDC for portal, Argo CD, Grafana, services).
 spec:
   type: identity-provider
   owner: group:platform
-  system: forge
+  system: anchor
 ---
 apiVersion: backstage.io/v1alpha1
 kind: Resource
@@ -55,4 +55,4 @@ metadata:
 spec:
   type: database
   owner: group:platform
-  system: forge
+  system: anchor

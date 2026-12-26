@@ -4,7 +4,7 @@ export interface ApiResult {
 }
 
 /**
- * Calls a Forge service with the user's access token. Services validate it against the
+ * Calls a Anchorlane service with the user's access token. Services validate it against the
  * Keycloak realm (service contract, "Auth") and check their own client roles in it.
  */
 export async function callApi(

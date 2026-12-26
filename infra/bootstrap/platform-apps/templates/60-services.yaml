@@ -12,7 +12,7 @@ metadata:
 spec:
   description: Services created from golden-path templates
   sourceRepos:
-    - https://github.com/{{ .Values.install.forgeOrg }}/*
+    - https://github.com/{{ .Values.install.anchorOrg }}/*
     # Never the platform repo, which lives in the same org (ADR 0023)
     - {{ printf "!%s" .Values.repoURL | quote }}
   destinations:
@@ -29,7 +29,7 @@ spec:
   # namespaced kind except those blacklisted below is allowed, which covers the Argo Rollouts
   # Rollout (and AnalysisTemplate, if a chart ships its own) of ADR 0012; AnalysisRuns are
   # created by the Rollouts controller, not by Argo CD. The ClusterAnalysisTemplate
-  # forge-http-health is cluster-scoped and stays platform-owned (rollout-analysis app).
+  # anchor-http-health is cluster-scoped and stays platform-owned (rollout-analysis app).
   clusterResourceWhitelist:
     - group: ""
       kind: Namespace
@@ -65,8 +65,8 @@ spec:
     metadata:
       name: {{`'{{ .name }}-{{ index .path.segments 0 }}'`}}
       labels:
-        forge.dev/service: {{`'{{ .name }}'`}}
-        forge.dev/env: {{`'{{ index .path.segments 0 }}'`}}
+        anchor.dev/service: {{`'{{ .name }}'`}}
+        anchor.dev/env: {{`'{{ index .path.segments 0 }}'`}}
       finalizers:
         - resources-finalizer.argocd.argoproj.io/foreground
     spec:

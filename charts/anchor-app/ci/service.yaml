@@ -1,0 +1,8 @@
+kind: service
+team: acme
+domain: anchor.localtest.me
+image: { repository: registry.example.com/acme/api, tag: "1.4.2" }
+port: 3000
+env: { LOG_LEVEL: info }
+envFromSecret: [acme-api-dev-env]
+metrics: { path: /metrics }

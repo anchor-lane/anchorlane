@@ -1,7 +1,7 @@
 # Wave 3: Loki in single-binary mode on the local filesystem (no object store, no caches).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "loki" "3") }}
+{{ include "anchor.meta" (list "loki" "3") }}
 spec:
   project: default
   destination:
@@ -54,4 +54,4 @@ spec:
           enabled: false
         minio:
           enabled: false
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

@@ -1,6 +1,6 @@
 ---
 name: milestone-check
-description: Check progress against the Forge implementation roadmap. Use when the user asks "where are we", "is week N done", "what's next", or before declaring a milestone complete. Verifies each "done when" criterion in docs/roadmap.md against the repo and the live cluster.
+description: Check progress against the Anchorlane implementation roadmap. Use when the user asks "where are we", "is week N done", "what's next", or before declaring a milestone complete. Verifies each "done when" criterion in docs/roadmap.md against the repo and the live cluster.
 ---
 
 # Milestone check

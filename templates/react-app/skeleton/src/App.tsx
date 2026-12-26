@@ -3,7 +3,7 @@ import { useAuth } from 'react-oidc-context';
 import { callApi, type ApiResult } from './api';
 import type { AppConfig } from './config';
 
-/** Example request: GET /items, the example resource of the Forge service templates. */
+/** Example request: GET /items, the example resource of the Anchorlane service templates. */
 const EXAMPLE_PATH = '/items';
 
 export function App({ config }: { config: AppConfig }) {
@@ -41,7 +41,7 @@ export function App({ config }: { config: AppConfig }) {
             <ApiExample baseUrl={config.apiBaseUrl} accessToken={auth.user.access_token} />
           </>
         ) : (
-          <p>Sign in with your Forge account to call the backend.</p>
+          <p>Sign in with your Anchorlane account to call the backend.</p>
         )}
       </main>
     </>

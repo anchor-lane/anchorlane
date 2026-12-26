@@ -2,7 +2,7 @@
 # ServiceMonitor in the cluster is scraped, including scaffolded services.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "kube-prometheus-stack" "2") }}
+{{ include "anchor.meta" (list "kube-prometheus-stack" "2") }}
 spec:
   project: default
   destination:
@@ -51,35 +51,35 @@ spec:
             enabled: true
             ingressClassName: traefik
             annotations:
-              cert-manager.io/cluster-issuer: forge-local-ca
+              cert-manager.io/cluster-issuer: anchor-local-ca
             hosts:
-              - grafana.{{ include "forge.domain" . }}
+              - grafana.{{ include "anchor.domain" . }}
             tls:
               - secretName: grafana-tls
                 hosts:
-                  - grafana.{{ include "forge.domain" . }}
-          # Keycloak SSO. Client secret: monitoring/grafana-oidc; CA: monitoring/forge-local-ca
+                  - grafana.{{ include "anchor.domain" . }}
+          # Keycloak SSO. Client secret: monitoring/grafana-oidc; CA: monitoring/anchor-local-ca
           # (both created by scripts/bootstrap.sh). Group "platform" -> Grafana Admin.
           envFromSecret: grafana-oidc
           extraConfigmapMounts:
-            - name: forge-local-ca
-              mountPath: /etc/forge-ca
-              configMap: forge-local-ca
+            - name: anchor-local-ca
+              mountPath: /etc/anchor-ca
+              configMap: anchor-local-ca
               readOnly: true
           grafana.ini:
             server:
-              root_url: https://grafana.{{ include "forge.domain" . }}
+              root_url: https://grafana.{{ include "anchor.domain" . }}
             auth.generic_oauth:
               enabled: true
               name: Keycloak
               allow_sign_up: true
               client_id: grafana
               scopes: openid email profile
-              auth_url: https://keycloak.{{ include "forge.domain" . }}/realms/forge/protocol/openid-connect/auth
-              token_url: https://keycloak.{{ include "forge.domain" . }}/realms/forge/protocol/openid-connect/token
-              api_url: https://keycloak.{{ include "forge.domain" . }}/realms/forge/protocol/openid-connect/userinfo
-              signout_redirect_url: https://keycloak.{{ include "forge.domain" . }}/realms/forge/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=https%3A%2F%2Fgrafana.{{ include "forge.domain" . }}%2Flogin
-              tls_client_ca: /etc/forge-ca/ca.crt
+              auth_url: https://keycloak.{{ include "anchor.domain" . }}/realms/anchor/protocol/openid-connect/auth
+              token_url: https://keycloak.{{ include "anchor.domain" . }}/realms/anchor/protocol/openid-connect/token
+              api_url: https://keycloak.{{ include "anchor.domain" . }}/realms/anchor/protocol/openid-connect/userinfo
+              signout_redirect_url: https://keycloak.{{ include "anchor.domain" . }}/realms/anchor/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=https%3A%2F%2Fgrafana.{{ include "anchor.domain" . }}%2Flogin
+              tls_client_ca: /etc/anchor-ca/ca.crt
               login_attribute_path: preferred_username
               role_attribute_path: contains(groups[*], 'platform') && 'Admin' || 'Viewer'
               use_pkce: true
@@ -92,4 +92,4 @@ spec:
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits: { memory: 512Mi }
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

@@ -57,7 +57,7 @@ switch on.
 | 9 | Missing Dockerfile | An Anchorlane-maintained, hardened Dockerfile per stack, used at build time only | [Design](design.md) §5 |
 | 10 | Frontends | Each micro-frontend is built per environment with that environment's `VITE_*` values | [Design](design.md) §5 |
 | 11 | `values.yaml` | For services and frontends. Libraries are catalog-only. | [Design](design.md) §3 |
-| 12 | Chart | One shared chart, `forge-app`, driven by values | [Design](design.md) §3 |
+| 12 | Chart | One shared chart, `anchor-app`, driven by values | [Design](design.md) §3 |
 | 13 | GitOps target | A repo per registration. PR on GitHub, GitLab and Bitbucket. Branch push elsewhere. Prod always by review. | [ADR 0018](../adr/0018-team-tenancy-and-onboarding.md) |
 | 14 | Monitoring | Zero-change baseline. App `/metrics` is scraped only if declared. | [Design](design.md) §7 |
 | 15 | Optional parts | Keycloak client, Traefik routing and CloudNativePG are each opt-in | [Design](design.md) §4 |

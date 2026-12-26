@@ -1,0 +1,18 @@
+kind: service
+team: acme
+domain: anchor.localtest.me
+image: { repository: registry.example.com/acme/gateway, tag: "2.0.0" }
+port: 8081
+writablePaths: [/var/cache/app]
+ingress:
+  host: api.acme.anchor.localtest.me
+  paths: [{ path: /api }, { path: /auth }]
+configFiles:
+  - path: /etc/gateway/routes.json
+    content: |
+      {"routes": [{"prefix": "/api", "to": "http://users:80"}]}
+migration:
+  command: [node, migrate.js]
+rollout:
+  analysis:
+    args: { interval: 15s, count: 4 }

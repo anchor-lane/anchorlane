@@ -1,13 +1,13 @@
-# Publishes the public half of the local CA as ConfigMap forge-ca (key ca.crt) in every
+# Publishes the public half of the local CA as ConfigMap anchor-ca (key ca.crt) in every
 # namespace. Services mount it optionally (service contract), so it is harmless in cloud mode.
 apiVersion: trust.cert-manager.io/v1alpha1
 kind: Bundle
 metadata:
-  name: forge-ca
+  name: anchor-ca
 spec:
   sources:
     - secret:
-        name: forge-local-ca # created by scripts/bootstrap.sh in cert-manager
+        name: anchor-local-ca # created by scripts/bootstrap.sh in cert-manager
         key: tls.crt
   target:
     configMap:

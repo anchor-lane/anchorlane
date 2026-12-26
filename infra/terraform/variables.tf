@@ -7,7 +7,7 @@ variable "region" {
 variable "name" {
   description = "Name of the EKS cluster and prefix of every resource"
   type        = string
-  default     = "forge"
+  default     = "anchor"
 }
 
 variable "kubernetes_version" {
@@ -48,9 +48,9 @@ variable "platform_secrets" {
   description = "Kubernetes Secrets that External Secrets reads from Secrets Manager as <name>/<namespace>/<secret> (ADR 0014). Terraform creates the empty entries; scripts/bootstrap.sh writes the values, so they never enter Terraform state."
   type        = list(string)
   default = [
-    "cert-manager/forge-local-ca",
+    "cert-manager/anchor-local-ca",
     "monitoring/grafana-admin",
-    "keycloak/forge-realm-secrets",
+    "keycloak/anchor-realm-secrets",
     "portal/portal-secrets",
     "portal/github-app",
     "kyverno/ghcr-pull",

@@ -1,6 +1,6 @@
 # Anchorlane: Internal Developer Portal
 
-Anchorlane (formerly Forge) is a self-hosted internal developer portal built on Backstage. A developer picks a
+Anchorlane is a self-hosted internal developer portal built on Backstage. A developer picks a
 golden-path template, fills a short form, and gets a running service (repo, CI, image, Helm
 chart, Keycloak client, Grafana dashboard, Argo CD deployment) in under 10 minutes.
 
@@ -12,7 +12,7 @@ Progress: [docs/roadmap.md](docs/roadmap.md). Decisions: [docs/adr/](docs/adr/).
 | Path | What lives there |
 |---|---|
 | `Makefile` | `make up` / `down` / `lint` / `doctor` / `tools` / `demo` |
-| `portal/` | Backstage app (new backend system). `packages/app` (React), `packages/backend` (auth via Keycloak OIDC), `plugins/scaffolder-forge-actions` |
+| `portal/` | Backstage app (new backend system). `packages/app` (React), `packages/backend` (auth via Keycloak OIDC), `plugins/scaffolder-anchor-actions` |
 | `templates/` | Golden-path templates: `nestjs-service`, `express-service`, `fastapi-service`, `react-app`, `nextjs-app`, `ts-library`. Each has `template.yaml` + `skeleton/` |
 | `.github/workflows/reusable-service-ci.yml` | The one CI pipeline every generated repo calls |
 | `infra/kind/` | Local cluster config |
@@ -86,6 +86,6 @@ Routing (the main session follows this):
 
 - `/local-platform`: bring up, debug and tear down the kind-based platform
 - `/new-golden-path-template`: add or change a template with the full "every template includes" checklist
-- `/new-scaffolder-action`: add a `forge:*` scaffolder action with tests and dry-run
+- `/new-scaffolder-action`: add a `anchor:*` scaffolder action with tests and dry-run
 - `/new-adr`: record an architecture decision
 - `/milestone-check`: verify the current roadmap milestone's "done when" criteria

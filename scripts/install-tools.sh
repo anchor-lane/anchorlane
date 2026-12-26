@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs the CLIs Forge needs as official release binaries into $BIN_DIR (no sudo).
+# Installs the CLIs Anchorlane needs as official release binaries into $BIN_DIR (no sudo).
 # Every download is verified against the project's published SHA-256 checksums.
 #
 #   scripts/install-tools.sh                # install missing tools

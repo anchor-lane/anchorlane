@@ -130,24 +130,24 @@ mcpActions:
   name: 'Anchorlane' # defaults to "backstage"
   description: 'Tools for managing your software catalog, creating new services from templates, and exploring your developer portal' # optional
 
-# Anchorlane scaffolder actions (plugins/scaffolder-forge-actions, schema in its config.d.ts).
+# Anchorlane scaffolder actions (plugins/scaffolder-anchor-actions, schema in its config.d.ts).
 # Every key is optional: without the secrets the portal starts and dry-runs work; a real
 # run of an action fails with an error naming the missing key. Calling the local cluster
 # from `yarn start` needs NODE_EXTRA_CA_CERTS pointing at the local CA.
-forge:
+anchor:
   keycloak:
-    baseUrl: https://keycloak.forge.localtest.me
-    realm: forge
-    clientId: forge-scaffolder
+    baseUrl: https://keycloak.anchor.localtest.me
+    realm: anchor
+    clientId: anchor-scaffolder
     clientSecret: ${KEYCLOAK_SCAFFOLDER_CLIENT_SECRET}
   grafana:
-    baseUrl: https://grafana.forge.localtest.me
+    baseUrl: https://grafana.anchor.localtest.me
     token: ${GRAFANA_SCAFFOLDER_TOKEN}
     folder: Services
   gitops:
-    repoUrl: ${FORGE_GITOPS_REPO_URL:-github.com?owner=anchor-lane&repo=gitops}
+    repoUrl: ${ANCHOR_GITOPS_REPO_URL:-github.com?owner=anchor-lane&repo=gitops}
     defaultBranch: main
-  # Secrets intake (plugins/forge-secrets-backend, ADR 0017). No credentials here: the
+  # Secrets intake (plugins/anchor-secrets-backend, ADR 0017). No credentials here: the
   # Kubernetes store uses the portal's service account, the AWS store the pod identity.
   secrets:
     store: kubernetes

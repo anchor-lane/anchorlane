@@ -2,7 +2,7 @@
 
 ${{ values.description }}
 
-A TypeScript library created from the Forge `ts-library` golden path. Owned by
+A TypeScript library created from the Anchorlane `ts-library` golden path. Owned by
 `${{ values.team }}`, part of the `${{ values.system }}` system. Published to GitHub Packages
 (`https://npm.pkg.github.com`) as ESM with type declarations.
 

@@ -46,19 +46,19 @@
 - home-page-widget:home/toolkit:
     config:
       tools:
-        - url: https://argocd.${FORGE_DOMAIN:-forge.localtest.me}
+        - url: https://argocd.${ANCHOR_DOMAIN:-anchor.localtest.me}
           label: Argo CD
           icon: kind:system
-        - url: https://grafana.${FORGE_DOMAIN:-forge.localtest.me}
+        - url: https://grafana.${ANCHOR_DOMAIN:-anchor.localtest.me}
           label: Grafana
           icon: kind:resource
-        - url: https://keycloak.${FORGE_DOMAIN:-forge.localtest.me}/realms/forge/account
+        - url: https://keycloak.${ANCHOR_DOMAIN:-anchor.localtest.me}/realms/anchor/account
           label: My account
           icon: kind:user
         - url: /docs
           label: Docs
           icon: docs
-        - url: https://github.com/${FORGE_ORG:-anchor-lane}
+        - url: https://github.com/${ANCHOR_ORG:-anchor-lane}
           label: Service repos
           icon: github
         - url: https://github.com/anchor-lane/anchorlane

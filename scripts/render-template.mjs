@@ -5,7 +5,7 @@
 //   node scripts/render-template.mjs <template dir> <output dir> [name]
 //
 // Needs a running portal backend with guest auth (cd portal && yarn workspace backend start).
-// Env: BACKSTAGE_URL (default http://localhost:7007), FORGE_TEMPLATE_VALUES (JSON merged over
+// Env: BACKSTAGE_URL (default http://localhost:7007), ANCHOR_TEMPLATE_VALUES (JSON merged over
 // the default form values). Nothing is published: publish:* and catalog:register only log.
 
 import { mkdir, readFile, readdir, rm, stat, writeFile, chmod } from 'node:fs/promises';
@@ -28,9 +28,9 @@ const values = {
   name,
   description: `Dry-run render of ${path.basename(path.resolve(templateDir))}`,
   owner: 'group:default/team-demo',
-  system: 'system:default/forge',
+  system: 'system:default/anchor',
   repoUrl: `github.com?owner=anchor-lane&repo=${name}`,
-  ...JSON.parse(process.env.FORGE_TEMPLATE_VALUES ?? '{}'),
+  ...JSON.parse(process.env.ANCHOR_TEMPLATE_VALUES ?? '{}'),
 };
 
 async function listFiles(dir, prefix = '') {

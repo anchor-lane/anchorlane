@@ -2,7 +2,7 @@
 
 ${{ values.description }}
 
-Created from the Forge `express-service` golden path. Owned by `${{ values.team }}`, part of the
+Created from the Anchorlane `express-service` golden path. Owned by `${{ values.team }}`, part of the
 `${{ values.system }}` system.
 
 ## Endpoints
@@ -18,7 +18,7 @@ Created from the Forge `express-service` golden path. Owned by `${{ values.team 
 
 ## Authentication
 
-Send a Keycloak access token from realm `forge` as `Authorization: Bearer <token>`. The service
+Send a Keycloak access token from realm `anchor` as `Authorization: Bearer <token>`. The service
 checks the signature against the realm JWKS, the issuer, the expiry, and that the token was
 issued for client `${{ values.name }}` (`aud` contains it, or `azp` equals it).
 

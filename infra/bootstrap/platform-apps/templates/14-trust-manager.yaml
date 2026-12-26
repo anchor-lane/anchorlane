@@ -1,8 +1,8 @@
-# Wave 1: trust-manager copies the local CA into a ConfigMap in every namespace (forge-ca),
+# Wave 1: trust-manager copies the local CA into a ConfigMap in every namespace (anchor-ca),
 # so scaffolded services can call Keycloak over HTTPS (service contract, ADR 0007).
 apiVersion: argoproj.io/v1alpha1
 kind: Application
-{{ include "forge.meta" (list "trust-manager" "1") }}
+{{ include "anchor.meta" (list "trust-manager" "1") }}
 spec:
   project: default
   destination:
@@ -16,7 +16,7 @@ spec:
       valuesObject:
         app:
           trust:
-            namespace: cert-manager # where the source secret forge-local-ca lives
+            namespace: cert-manager # where the source secret anchor-local-ca lives
           metrics:
             service:
               servicemonitor:
@@ -24,4 +24,4 @@ spec:
         resources:
           requests: { cpu: 10m, memory: 32Mi }
           limits: { memory: 128Mi }
-  {{- include "forge.syncPolicy" . | nindent 2 }}
+  {{- include "anchor.syncPolicy" . | nindent 2 }}

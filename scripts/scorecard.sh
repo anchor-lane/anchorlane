@@ -5,13 +5,13 @@
 # lockfile). Read-only. A first step towards a scorecards plugin.
 #
 #   scripts/scorecard.sh [org]        default org: anchor-lane
-# Env: FORGE_GITOPS_REPO (default <org>/gitops), FORGE_GHCR_PULL_TOKEN_FILE for private images.
+# Env: ANCHOR_GITOPS_REPO (default <org>/gitops), ANCHOR_GHCR_PULL_TOKEN_FILE for private images.
 # Needs: gh (logged in), yq, jq, trivy.
 set -euo pipefail
 
 ORG=${1:-anchor-lane}
-GITOPS=${FORGE_GITOPS_REPO:-$ORG/gitops}
-TOKEN_FILE=${FORGE_GHCR_PULL_TOKEN_FILE:-${XDG_DATA_HOME:-$HOME/.local/share}/forge/ghcr-pull-token}
+GITOPS=${ANCHOR_GITOPS_REPO:-$ORG/gitops}
+TOKEN_FILE=${ANCHOR_GHCR_PULL_TOKEN_FILE:-${XDG_DATA_HOME:-$HOME/.local/share}/anchor/ghcr-pull-token}
 work=$(mktemp -d) && chmod 700 "$work"
 trap 'rm -rf "$work"' EXIT
 

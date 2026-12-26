@@ -1,5 +1,5 @@
 apiVersion: v2
 name: platform-apps
-description: Forge app-of-apps. One Argo CD Application per platform component, ordered by sync wave.
+description: Anchorlane app-of-apps. One Argo CD Application per platform component, ordered by sync wave.
 type: application
 version: 0.1.0

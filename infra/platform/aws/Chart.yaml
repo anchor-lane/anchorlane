@@ -1,5 +1,5 @@
 apiVersion: v2
-name: forge-aws
+name: anchor-aws
 description: Cloud mode on AWS (ADR 0014). gp3 default StorageClass, the Secrets Manager store and the platform's ExternalSecrets.
 type: application
 version: 0.1.0
