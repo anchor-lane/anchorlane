@@ -20,7 +20,7 @@
 #
 # Signing identity (what cosign verify and the Kyverno policy match, ADR 0011):
 #   issuer  https://token.actions.githubusercontent.com
-#   subject ^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v[0-9]+.*$
+#   subject ^https://github\.com/anchor-lane/anchorlane/\.github/workflows/reusable-service-ci\.yml@refs/tags/ci-v(2\.([3-9]|[1-9][0-9]+)|([3-9]|[1-9][0-9]+)(\.[0-9]+)?)$
 # Cosign 3 stores signatures and attestations as Sigstore bundles in OCI referring artifacts.
 #
 # Org secrets ANCHOR_APP_CLIENT_ID and ANCHOR_APP_PRIVATE_KEY: the anchor-lane-ci GitHub App, which needs
@@ -404,7 +404,7 @@ jobs:
             echo '```sh'
             echo "cosign verify ${IMAGE_REF} \\"
             echo "  --certificate-oidc-issuer ${ISSUER} \\"
-            echo "  --certificate-identity-regexp '^https://github\\.com/anchor-lane/anchorlane/\\.github/workflows/reusable-service-ci\\.yml@refs/tags/ci-v[0-9]+.*\$'"
+            echo "  --certificate-identity-regexp '^https://github\\.com/anchor-lane/anchorlane/\\.github/workflows/reusable-service-ci\\.yml@refs/tags/ci-v(2\\.([3-9]|[1-9][0-9]+)|([3-9]|[1-9][0-9]+)(\\.[0-9]+)?)\$'"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
