@@ -147,6 +147,29 @@ const grafana = (path: string, init: RequestInit = {}) =>
       expect(body.dashboard.panels.length).toBeGreaterThan(0);
     });
 
+    it('anchor:grafana:create-dashboard creates the dashboard of a Bring Your Own app', async () => {
+      const { ctx, outputs } = mockContext({
+        name,
+        namespace: 'byo-acme-dev',
+        template: 'byo-app' as const,
+      });
+      await createGrafanaCreateDashboardAction({ config }).handler(ctx);
+      const path = `/api/dashboards/uid/${outputs().uid}`;
+      try {
+        const res = await grafana(path);
+        expect(res.status).toBe(200);
+        const { dashboard } = (await res.json()) as {
+          dashboard: { title: string; tags: string[] };
+        };
+        expect(dashboard.title).toBe(`${name} (acme)`);
+        expect(dashboard.tags).toEqual(
+          expect.arrayContaining(['byo', 'acme', name]),
+        );
+      } finally {
+        await grafana(path, { method: 'DELETE' });
+      }
+    });
+
     it('anchor:scaffolder:rollback removes them for their own task only', async () => {
       // GitHub answers 404 to everything: there is no repository to remove.
       const github: Server = createServer((_, res) =>
