@@ -122,6 +122,8 @@ spec:
         redirectBaseUrl: https://${{ parameters.name }}.dev.anchor.localtest.me
         # Login callback, and / as the post-logout target (src/auth.ts).
         redirectPaths: [/auth/callback, /]
+        # The app calls other services with its user's token (src/api.ts).
+        fullScope: true
 
     - id: gitops
       name: Add the app to dev (GitOps pull request)

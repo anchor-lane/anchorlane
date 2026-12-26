@@ -27,6 +27,18 @@ issued for client `${{ values.name }}` (`aud` contains it, or `azp` equals it).
 Roles are read from the token's `resource_access.${{ values.name }}.roles` (client roles, the
 Keycloak default) and `realm_access.roles` (realm roles).
 
+### Try it in Swagger UI
+
+On <https://${{ values.name }}.dev.${{ values.domain }}/docs> choose **Authorize**, then **Authorize**
+under `oauth2` (leave the client secret empty), and sign in to Keycloak. Requests from the page then
+carry your token: `POST /items` works if your user has the role `${{ values.name }}:write`, which members
+of `${{ values.team }}` do. This is the authorization code flow with PKCE; the redirect page is
+`/docs/oauth2-redirect`.
+
+Signing in is on in dev only (`DOCS_SIGN_IN`, set by the chart). On `localhost`, paste an access
+token under `bearer` instead. Do not paste a dev token on a prod page: dev and prod share one Keycloak
+client, so it would act on prod data.
+
 ## Environments
 
 | Environment | URL | Namespace |
@@ -51,6 +63,7 @@ the Degraded state in Argo CD.
 | `LOG_LEVEL` | `info` | `fatal` … `trace`, `silent` |
 | `OIDC_ISSUER_URL` | | Keycloak realm URL |
 | `OIDC_AUDIENCE` | | Keycloak client ID (`${{ values.name }}`) |
+| `DOCS_SIGN_IN` | `false` | "Sign in with Keycloak" on `/docs`; the chart sets `true` in dev |
 | `DATABASE_URL` | | From Secret `${{ values.name }}-db-app` (CloudNativePG) |
 | `SSL_CERT_FILE` | | Platform CA, added to the public CAs for outbound HTTPS (`app/tls.py`) |
 

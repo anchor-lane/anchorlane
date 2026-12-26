@@ -10,7 +10,7 @@ indistinguishable from `nestjs-service`.
 
 | Path | What |
 |---|---|
-| `src/` | App: `/healthz`, `/readyz` (DB ping, 503 when down), `/metrics` (`http_requests_total`, `http_request_duration_seconds` by route template), `/openapi.json`, `/docs`, Keycloak JWT validation (jose, realm JWKS; `iss`, `exp`, `aud`/`azp`), JSON logs (pino, `trace_id` from `traceparent`), example `/items` CRUD (Prisma) needing `<name>:read` / `<name>:write` |
+| `src/` | App: `/healthz`, `/readyz` (DB ping, 503 when down), `/metrics` (`http_requests_total`, `http_request_duration_seconds` by route template), `/openapi.json`, `/docs` with "Sign in with Keycloak" (authorization code + PKCE, dev host only; [ADR 0022](../../docs/adr/0022-swagger-ui-keycloak-sign-in.md)), Keycloak JWT validation (jose, realm JWKS; `iss`, `exp`, `aud`/`azp`), JSON logs (pino, `trace_id` from `traceparent`), example `/items` CRUD (Prisma) needing `<name>:read` / `<name>:write` |
 | `test/` | Vitest + Supertest: probes, metrics, docs, 401/403 cases, CRUD with a locally signed token; no DB or network |
 | `prisma/` | Schema (`Item`) and the initial migration |
 | `Dockerfile` | node:22 slim build, distroless `nodejs22-debian13` runtime, UID 10001, read-only rootfs friendly; digests pinned |
@@ -68,11 +68,12 @@ helm template my-svc charts/my-svc --set ingress.host=my-svc.dev.anchor.localtes
 ## Maintaining
 
 - Files shared with `nestjs-service` must stay byte-identical (chart, Dockerfile, CI caller,
-  `src/{config,logger,metrics,service}.ts`, `src/auth/jwt.ts`, `src/items/schema.ts`, `prisma/`)
+  `src/{config,logger,metrics,service}.ts`, `src/auth/{jwt,oauth}.ts`, `src/items/schema.ts`, `prisma/`)
   and `template.yaml` steps. Check with `diff -r` before merging a contract change.
 - `pnpm-lock.yaml` and `openapi.json` are generated from a render: render, run `pnpm install`
   (and `pnpm openapi`), copy them back; in `openapi.json` put `${{ values.name }}` and
-  `${{ values.description | dump }}` back into `info`. The lockfile and `charts/*/templates/**`
+  `${{ values.description | dump }}` back into `info`, and `keycloak.${{ values.domain }}` into the
+  `oauth2` URLs. The lockfile and `charts/*/templates/**`
   are copied without Nunjucks.
 - pnpm 12 rejects packages younger than a day (`minimumReleaseAge`) and dependency install
   scripts not listed in `pnpm-workspace.yaml` `allowBuilds`.

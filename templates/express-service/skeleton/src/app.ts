@@ -4,6 +4,7 @@ import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import swaggerUi from 'swagger-ui-express';
 import type { TokenVerifier } from './auth/jwt.js';
+import { docsHeaders, swaggerOAuth } from './auth/oauth.js';
 import type { Database } from './db.js';
 import { HttpError } from './http-error.js';
 import { itemsRouter } from './items/router.js';
@@ -15,9 +16,11 @@ export interface AppDeps {
   db: Pick<Database, 'items' | 'ping'>;
   verifyToken: TokenVerifier;
   logger: Logger;
+  /** Turns on "Sign in with Keycloak" on /docs: OIDC_ISSUER_URL and OIDC_AUDIENCE. */
+  docsSignIn?: { issuerUrl: string; clientId: string };
 }
 
-export function createApp({ db, verifyToken, logger }: AppDeps): express.Express {
+export function createApp({ db, verifyToken, logger, docsSignIn }: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(httpMetrics);
@@ -41,11 +44,21 @@ export function createApp({ db, verifyToken, logger }: AppDeps): express.Express
     res.type(registry.contentType).send(await registry.metrics());
   });
 
-  const spec = openApiDocument();
+  const spec = openApiDocument(docsSignIn?.issuerUrl);
   app.get('/openapi.json', (_req, res) => {
     res.json(spec);
   });
-  app.use('/docs', swaggerUi.serve, swaggerUi.setup(spec));
+  const docsOptions = docsSignIn && {
+    swaggerOptions: { oauth: swaggerOAuth(docsSignIn.clientId) },
+  };
+  // /docs redirects to /docs/ (static files), so Swagger UI's OAuth2 redirect URL, built from the
+  // page path, is /docs/oauth2-redirect.html.
+  app.use(
+    '/docs',
+    docsHeaders,
+    swaggerUi.serveFiles(spec, docsOptions),
+    swaggerUi.setup(spec, docsOptions),
+  );
 
   app.use(itemsRouter(db.items, verifyToken));
 

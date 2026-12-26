@@ -17,6 +17,7 @@ from app.db import Database
 from app.items.router import router as items_router
 from app.log import trace_id, trace_id_of
 from app.metrics import MetricsMiddleware
+from app.openapi import add_docs, add_oauth2
 
 log = logging.getLogger("app")
 
@@ -42,7 +43,7 @@ def create_app(
         version=service.VERSION,
         lifespan=lifespan,
         openapi_url="/openapi.json",
-        docs_url="/docs",
+        docs_url=None,  # app/openapi.py serves /docs without a CDN
         redoc_url=None,
     )
     app.state.db = db
@@ -70,6 +71,9 @@ def create_app(
         return Response(generate_latest(REGISTRY), media_type=CONTENT_TYPE_LATEST)
 
     app.include_router(items_router)
+    add_docs(app, settings.oidc_audience if settings.docs_sign_in else None)
+    if settings.docs_sign_in:
+        add_oauth2(app, settings.oidc_issuer_url)
 
     # Outermost first: request logs (with trace_id) wrap the metrics.
     app.add_middleware(MetricsMiddleware)

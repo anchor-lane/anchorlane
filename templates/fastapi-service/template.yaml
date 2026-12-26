@@ -76,6 +76,7 @@ spec:
           - charts/*/templates/**
           - uv.lock
           - migrations/script.py.mako
+          - app/swagger_ui/**
         values:
           name: ${{ parameters.name }}
           description: ${{ parameters.description }}

@@ -103,6 +103,9 @@ spec:
               value: {{ required "oidc.issuerUrl is required" .Values.oidc.issuerUrl | quote }}
             - name: OIDC_AUDIENCE
               value: {{ required "oidc.audience is required" .Values.oidc.audience | quote }}
+            # "Sign in with Keycloak" on /docs: dev namespaces (<team>-dev) only (ADR 0022).
+            - name: DOCS_SIGN_IN
+              value: {{ hasSuffix "-dev" .Release.Namespace | quote }}
             # Trust the platform CA (ConfigMap anchor-ca from trust-manager) for JWKS calls.
             - name: NODE_EXTRA_CA_CERTS
               value: /etc/anchor-ca/ca.crt

@@ -37,7 +37,7 @@
         },
         "security": [
           {
-            "HTTPBearer": []
+            "bearer": []
           }
         ]
       },
@@ -87,7 +87,7 @@
         },
         "security": [
           {
-            "HTTPBearer": []
+            "bearer": []
           }
         ]
       }
@@ -101,7 +101,7 @@
         "operationId": "getItem",
         "security": [
           {
-            "HTTPBearer": []
+            "bearer": []
           }
         ],
         "parameters": [
@@ -155,7 +155,7 @@
         "operationId": "updateItem",
         "security": [
           {
-            "HTTPBearer": []
+            "bearer": []
           }
         ],
         "parameters": [
@@ -219,7 +219,7 @@
         "operationId": "deleteItem",
         "security": [
           {
-            "HTTPBearer": []
+            "bearer": []
           }
         ],
         "parameters": [
@@ -367,7 +367,7 @@
       }
     },
     "securitySchemes": {
-      "HTTPBearer": {
+      "bearer": {
         "type": "http",
         "description": "Keycloak access token (realm anchor)",
         "scheme": "bearer"

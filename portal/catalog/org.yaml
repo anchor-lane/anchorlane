@@ -36,3 +36,13 @@ spec:
     displayName: Demo Developer
     email: demo@anchor.localtest.me
   memberOf: [platform]
+---
+apiVersion: backstage.io/v1alpha1
+kind: User
+metadata:
+  name: orders-dev
+spec:
+  profile:
+    displayName: Orders Developer
+    email: orders-dev@anchor.localtest.me
+  memberOf: [team-orders]
