@@ -186,7 +186,7 @@ PY
   echo '{"admin-user":"admin"}' > "$tmp/grafana.json"
   sm_merge_file monitoring grafana-admin "$tmp/grafana.json"
   sm_ensure_keys monitoring grafana-admin admin-password
-  sm_ensure_keys keycloak anchor-realm-secrets demo-user-password orders-dev-password \
+  sm_ensure_keys keycloak anchor-realm-secrets demo-user-password orders-dev-password acme-dev-password \
     portal-client-secret argocd-client-secret grafana-client-secret scaffolder-client-secret
   sm_ensure_keys portal portal-secrets auth-session-secret
   rm -rf "$tmp"
@@ -197,8 +197,8 @@ k -n cert-manager create secret tls anchor-local-ca \
 echo "  secret cert-manager/anchor-local-ca applied"
 ensure_secret monitoring grafana-admin generic grafana-admin \
   --from-literal=admin-user=admin --from-literal=admin-password="$(rand)"
-# Keycloak realm secrets: the two example users + one client secret per OIDC client (realm import placeholders)
-ensure_keys keycloak anchor-realm-secrets demo-user-password orders-dev-password \
+# Keycloak realm secrets: the three example users + one client secret per OIDC client (realm import placeholders)
+ensure_keys keycloak anchor-realm-secrets demo-user-password orders-dev-password acme-dev-password \
   portal-client-secret argocd-client-secret grafana-client-secret scaffolder-client-secret
 # ...copied into each consuming app's namespace
 ensure_keys portal portal-secrets auth-session-secret

@@ -41,9 +41,19 @@
         "description": "Org-scoped glob: host and org are literal, only what follows may contain *"
       }
     },
-    "registry": {
-      "type": "string",
-      "pattern": "^[a-z0-9]([a-z0-9._:/-]*[a-z0-9])?$|^$"
+    "registries": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?(/[a-z0-9]+([._-]+[a-z0-9]+)*)*$",
+        "allOf": [
+          {
+            "pattern": "^[^/]*[.:]"
+          }
+        ]
+      },
+      "description": "Registry host with an optional path, for example ghcr.io/acme. No trailing slash."
     },
     "quota": {
       "enum": [

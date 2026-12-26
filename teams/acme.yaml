@@ -4,5 +4,6 @@ name: acme
 gitopsRepoURL: https://github.com/anchor-lane/acme-gitops.git
 sourcePatterns:
   - https://github.com/anchor-lane/acme-*
-registry: ghcr.io/anchor-lane
+registries:
+  - ghcr.io/anchor-lane
 quota: small
