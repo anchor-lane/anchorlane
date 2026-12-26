@@ -167,6 +167,12 @@
         ]
       }
     },
+    "secretsUpdatedAt": {
+      "description": "When the secret settings last changed. A new value restarts the app, which reads them only when it starts.",
+      "type": "string",
+      "maxLength": 40,
+      "pattern": "^[0-9TZ:.+-]*$"
+    },
     "envFromSecret": {
       "type": "array",
       "uniqueItems": true,

@@ -51,6 +51,26 @@ describe('KubernetesSecretStore', () => {
     expect(calls.some(x => x.op === 'create')).toBe(false);
   });
 
+  it('merges into a Secret it manages', async () => {
+    const data = { OLD: 'b2xk' };
+    const { api, calls } = fake({
+      data,
+      metadata: {
+        labels: { 'app.kubernetes.io/managed-by': 'anchor-secrets' },
+        resourceVersion: '7',
+      },
+    });
+    await new KubernetesSecretStore(api).merge(target, { K: 'v2' });
+    const { body } = calls.find(x => x.op === 'replace')!.arg;
+    expect(body.data).toEqual(data);
+    expect(body.stringData).toEqual({ K: 'v2' });
+    expect(body.metadata.resourceVersion).toBe('7');
+    const other = fake({ metadata: { labels: {} } });
+    await expect(
+      new KubernetesSecretStore(other.api).merge(target, { K: 'v' }),
+    ).rejects.toMatchObject({ code: 409 });
+  });
+
   it('refuses to overwrite a Secret owned by something else', async () => {
     const { api } = fake({ metadata: { labels: {} } });
     await expect(

@@ -9,6 +9,7 @@
 | `nextjs-app/` | Paused (ADR 0009); in the roadmap's stretch list |
 | `ts-library/` | Week 5 (ADR 0010): verified end to end (`utils` on GitHub Packages) |
 | `byo-app/` | Week 8 (ADR 0029): registers an app that a team already has, from its ready-made image. No `skeleton/`: it creates no repository |
+| `byo-update-app/` | Week 8 (ADR 0029): proposes a change of such an app in the team's GitOps repository. No `skeleton/` |
 
 Each template folder holds `template.yaml` (Backstage `scaffolder.backstage.io/v1beta3`),
 `skeleton/`, and a `README.md`. Service templates also hold `gitops/`, the entry they propose to

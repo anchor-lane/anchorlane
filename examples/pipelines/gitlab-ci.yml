@@ -1,0 +1,15 @@
+# GitLab CI: copy update-image.sh into your repository, and add this job after the one that pushes the image.
+# Variable GITOPS_TOKEN (masked and protected; protect the v* tags too): a project access token of the
+# GitOps project, role Developer, scopes api and write_repository.
+propose-version:
+  stage: deploy
+  image: alpine:3.22
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v/
+  variables:
+    GITOPS_REPO: https://gitlab.com/acme/gitops
+    APP: users
+  before_script:
+    - apk add --no-cache git curl
+  script:
+    - VERSION=${CI_COMMIT_TAG#v} sh ./update-image.sh

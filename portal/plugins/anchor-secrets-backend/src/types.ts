@@ -17,5 +17,7 @@ export interface SecretStatus {
 export interface SecretStore {
   /** Create or replace the whole secret. Idempotent. */
   put(target: SecretTarget, values: Record<string, string>): Promise<void>;
+  /** Adds or changes some values and keeps the others. Missing where values cannot be read back. */
+  merge?(target: SecretTarget, values: Record<string, string>): Promise<void>;
   status(target: SecretTarget): Promise<SecretStatus>;
 }

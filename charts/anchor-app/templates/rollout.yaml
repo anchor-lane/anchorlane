@@ -46,9 +46,15 @@ spec:
     metadata:
       labels:
         {{- include "app.labels" . | nindent 8 }}
-      {{- if or .Values.configFiles (eq .Values.kind "static") }}
+      {{- $config := or .Values.configFiles (eq .Values.kind "static") }}
+      {{- if or $config .Values.secretsUpdatedAt }}
       annotations:
+        {{- if $config }}
         checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.secretsUpdatedAt }}
+        anchor.dev/secrets-updated-at: {{ . | quote }}
+        {{- end }}
       {{- end }}
     spec:
       automountServiceAccountToken: false

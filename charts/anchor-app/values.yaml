@@ -33,6 +33,7 @@ probes:
 # Plain environment values. Secrets go in Kubernetes Secrets and are named in envFromSecret.
 env: {}
 envFromSecret: [] # Secret names, loaded with envFrom
+secretsUpdatedAt: "" # a new time restarts the app, so that it reads changed Secrets
 
 # Files mounted read-only from one ConfigMap, for example a gateway route table.
 configFiles: []

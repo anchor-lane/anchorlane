@@ -217,6 +217,10 @@ file by mistake. `scripts/lib/check-teams.py` checks team files in `make lint`.
   week 11.
 - **Cloud mode:** the portal stores the settings in AWS Secrets Manager, but it does not yet create the
   ExternalSecret that brings them to the app. Git and registry logins are Kubernetes Secrets in both modes.
+- **Updates:** a new secret setting is stored before the pull request is merged. Anyone who may write for
+  the team can change the app's secrets without a review; the pull request shows only their names.
+- **The pipeline script** needs a token that can write to the GitOps repository. Whoever can change the
+  pipeline can use it, so limit the token to that repository and the job to protected version tags.
 - **Version tags** are not pinned to a digest yet, so the registry's owner can still change what a tag means.
 
 **Platform (week 7):**

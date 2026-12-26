@@ -1,0 +1,13 @@
+# Bitbucket Pipelines: copy update-image.sh into your repository, and add this step after the one that pushes the image.
+# Secured variable GITOPS_TOKEN: a repository access token of the GitOps repository with write access
+# to repositories and pull requests.
+image: alpine:3.22
+pipelines:
+  tags:
+    'v*':
+      - step:
+          name: Propose the version in the GitOps repository
+          script:
+            - apk add --no-cache git curl
+            - export GITOPS_REPO=https://bitbucket.org/acme/gitops APP=users
+            - VERSION=${BITBUCKET_TAG#v} sh ./update-image.sh

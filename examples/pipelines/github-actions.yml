@@ -1,0 +1,24 @@
+# GitHub Actions: copy update-image.sh into your repository, and add this job after the one that pushes the image.
+# Secret GITOPS_TOKEN: a fine-grained token for the GitOps repository only, with read and write
+# access to contents and pull requests. The workflow's own GITHUB_TOKEN cannot write to another repository.
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  # build: builds and pushes the image with the version of the tag
+  propose-version:
+    # needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Propose the version in the GitOps repository
+        run: VERSION=${GITHUB_REF_NAME#v} sh ./update-image.sh
+        env:
+          GITOPS_REPO: https://github.com/acme/gitops
+          APP: users
+          GITOPS_TOKEN: ${{ secrets.GITOPS_TOKEN }}

@@ -1,8 +1,7 @@
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import { envSecretName } from '@internal/plugin-anchor-byo-common';
-import { GitopsRepo, openPullRequest } from '@internal/plugin-anchor-byo-node';
+import { GitopsRepo } from '@internal/plugin-anchor-byo-node';
 import { parseInput } from '../../lib/input';
-import { commitTaskTrailer } from '../../lib/ownership';
 import {
   appBranch,
   appHost,
@@ -95,38 +94,14 @@ export function createByoAddAppAction(options: ByoActionOptions) {
 
       const pullRequestUrl = await GitopsRepo.open(url, login, async repo => {
         await requireNewApp(app, repo, branches.keys());
-        await repo.pushBranch({
+        return byo.propose(ctx, repo, {
           branch,
           files,
-          message: [
-            `feat(dev): add ${app.name}`,
-            ...(ctx.task?.id ? ['', commitTaskTrailer(ctx.task.id)] : []),
-          ].join('\n'),
+          commit: `feat(dev): add ${app.name}`,
+          title: `Add ${app.name} to dev`,
+          body: pullRequestBody(app, host),
         });
-        ctx.logger.info(`Pushed the branch ${branch}`);
-        try {
-          return await openPullRequest({
-            url,
-            login,
-            integrations: byo.integrations,
-            branch,
-            base: repo.defaultBranch,
-            title: `Add ${app.name} to dev`,
-            body: pullRequestBody(app, host),
-          });
-        } catch (error) {
-          // This run pushed it a moment ago, and without it the form can be sent again.
-          await repo.deleteBranch(branch).then(
-            () => ctx.logger.info(`Deleted the branch ${branch} again`),
-            () =>
-              ctx.logger.error(
-                `Could not delete the branch ${branch}. Delete it before you try again.`,
-              ),
-          );
-          throw error;
-        }
       });
-      if (pullRequestUrl) ctx.logger.info(`Opened ${pullRequestUrl}`);
       ctx.output('pullRequestUrl', pullRequestUrl ?? '');
       ctx.output(
         'nextStep',

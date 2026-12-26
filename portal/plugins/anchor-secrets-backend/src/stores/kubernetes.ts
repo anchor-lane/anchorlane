@@ -36,6 +36,10 @@ export class KubernetesSecretStore implements SecretStore {
     await this.write({ ...target, type: 'Opaque', values });
   }
 
+  async merge(target: SecretTarget, values: Record<string, string>) {
+    await this.write({ ...target, type: 'Opaque', values, keepOthers: true });
+  }
+
   /** Create or replace a Secret that Anchorlane owns. */
   async write(target: {
     namespace: string;
@@ -43,6 +47,8 @@ export class KubernetesSecretStore implements SecretStore {
     team: string;
     type: 'Opaque' | 'kubernetes.io/dockerconfigjson';
     values: Record<string, string>;
+    /** Keep the values that are not given. */
+    keepOthers?: boolean;
   }) {
     const api = this.client();
     const body: V1Secret = {
@@ -82,6 +88,8 @@ export class KubernetesSecretStore implements SecretStore {
         { code: 409 },
       );
     }
+    // stringData wins over data. The version makes this fail if someone else writes meanwhile.
+    if (target.keepOthers) body.data = existing.data;
     body.metadata!.resourceVersion = existing.metadata?.resourceVersion;
     await api.replaceNamespacedSecret({
       name: target.name,

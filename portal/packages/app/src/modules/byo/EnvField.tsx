@@ -22,15 +22,21 @@ const count = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** Reads a .env file in the browser. Secret settings go to the secrets endpoint, not to the form. */
 export function EnvField(
-  props: FieldExtensionComponentProps<EnvValue, { env: Env }>,
+  props: FieldExtensionComponentProps<
+    EnvValue,
+    { env?: Env; update?: boolean }
+  >,
 ) {
   const { formContext, formData, onChange, rawErrors, idSchema, uiSchema } =
     props;
   const id = idSchema?.$id ?? 'env';
-  const env = uiSchema?.['ui:options']?.env ?? 'dev';
+  const options = uiSchema?.['ui:options'];
+  const env: Env = options?.env ?? formContext?.formData?.env ?? 'dev';
+  /** The app exists: what is entered is added, and the other settings stay. */
+  const update = options?.update ?? false;
   const team = teamOf(formContext);
   const app = appOf(formContext);
-  const target = team && app ? `${team}/${app}` : undefined;
+  const target = team && app ? `${team}/${app}/${env}` : undefined;
   const api = useByoApi();
 
   const [text, setText] = useState('');
@@ -98,7 +104,7 @@ export function EnvField(
     setError(undefined);
     try {
       const name = envSecretName(app!);
-      if (!replace && (await api.secretExists(team!, name, env))) {
+      if (!update && !replace && (await api.secretExists(team!, name, env))) {
         setExists(true);
         return;
       }
@@ -107,6 +113,7 @@ export function EnvField(
         name,
         env,
         Object.fromEntries(secrets.map(r => [r.key, r.value])),
+        update,
       );
       setExists(false);
       onChange(toValue(rows!, target));
@@ -149,7 +156,11 @@ export function EnvField(
         <>
           <TextField
             id={`${id}-text`}
-            label="Contents of the .env file"
+            label={
+              update
+                ? 'Settings to add or change, as in a .env file'
+                : 'Contents of the .env file'
+            }
             placeholder={'LOG_LEVEL=info\nDB_PASSWORD=…'}
             value={text}
             onChange={e => change(e.target.value)}

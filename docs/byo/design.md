@@ -189,6 +189,15 @@ The pull request adds:
 | `dev/<name>/catalog-info.yaml` | The app's page in the portal |
 | `prod/<name>/values.yaml` | Only when prod settings were given. Without a `config.yaml` it is not deployed. |
 
+**Updates.** `templates/byo-update-app/template.yaml` changes an app that is registered. Its one step,
+`anchor:byo:update-app`, edits only the given fields of `<env>/<name>/values.yaml`, keeps comments and
+everything else, and opens a pull request from the branch `update-<name>-<env>-<id>`. The id comes from
+the change, so the same change cannot be proposed twice. New secret settings are merged into the stored
+Secret, and `secretsUpdatedAt` in `values.yaml` gets a new time, which restarts the app after the merge.
+
+A team's own pipeline can propose a new version with `examples/pipelines/update-image.sh`, a script for
+`sh`, `git`, `curl` and `awk` that changes only `image.tag`.
+
 **Planned:** the full form, with one path for each app kind: service, frontend, gateway or library.
 
 1. **Source.** Git URL, branch, and credential type (token or SSH key). The credential goes through the secrets endpoint. "Test connection" checks it before saving.
@@ -217,7 +226,7 @@ A backend plugin, `portal/plugins/anchor-secrets-backend`, with these routes:
 
 | Route | Does |
 |---|---|
-| `POST /api/anchor-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. |
+| `POST /api/anchor-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. With `mode=merge` the other stored values stay (not in cloud mode). |
 | `GET /api/anchor-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
 | `GET /api/anchor-secrets/:team/byo/access` | The team's GitOps repository and registries, and whether a login is stored for each |
 | `POST /api/anchor-secrets/:team/byo/gitops-login` | Stores `{username, token}` for the GitOps repository |
@@ -250,6 +259,7 @@ inputs, is idempotent, supports dry-run, and never logs secret inputs.
 |---|---|
 | `anchor:byo:check-app` (built) | Checks that an app can be registered: membership, the team, a free name, the image and its registry, the stored secrets, and access to the GitOps repository. Read-only. |
 | `anchor:byo:add-app` (built) | Pushes the branch `add-<name>` and opens the pull request |
+| `anchor:byo:update-app` (built) | Edits the given fields of `values.yaml` on a new branch and opens the pull request |
 | `anchor:repo:analyze` | Detects the stack (Dockerfile, `package.json` dependencies such as `vite` and `@module-federation/*`, `pyproject.toml`, workspace markers). Prefills port, Dockerfile and kind. |
 | `anchor:byo:secret-refs` | In cloud mode, adds the ExternalSecret. The check that the Secrets exist is in `anchor:byo:check-app`. |
 | `anchor:byo:repo-credentials` | Checks that the team's Argo CD repository credential exists, from the team's index ConfigMap. Takes no values. Returns `secretName` and `project` ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |

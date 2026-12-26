@@ -60,7 +60,11 @@ const envField = FormFieldBlueprint.make({
               storedFor: z.string().optional(),
               unread: z.boolean().optional(),
             }),
-          uiOptions: z => z.object({ env: z.enum(['dev', 'prod']) }),
+          uiOptions: z =>
+            z.object({
+              env: z.enum(['dev', 'prod']).optional(),
+              update: z.boolean().optional(),
+            }),
         }),
         validation: (data, field) => {
           const problem = validateEnv(data);
