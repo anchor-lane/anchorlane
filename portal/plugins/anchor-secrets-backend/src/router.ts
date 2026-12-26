@@ -13,11 +13,17 @@ import express from 'express';
 import Router from 'express-promise-router';
 import { isPlatform, mayWrite } from './authz';
 import {
+  ByoAccessService,
+  gitopsLoginSchema,
+  registryLoginSchema,
+} from './byoAccess';
+import {
   RepoCredentialService,
   repoCredentialBodySchema,
   repoUrlBodySchema,
 } from './repoCredentials';
 import { SecretStore } from './types';
+import { z } from 'zod';
 import { bodySchema, describeIssues, Limits, parseTarget } from './validation';
 
 export interface RouterOptions {
@@ -29,6 +35,8 @@ export interface RouterOptions {
   limits: Limits;
   /** Argo CD repository credentials (POST /:team/repo-credentials). */
   repoCredentials?: RepoCredentialService;
+  /** Logins for the team's GitOps repository and registries (/:team/byo/...). */
+  byoAccess?: ByoAccessService;
 }
 
 const STATUS_BY_NAME: Record<string, number> = {
@@ -178,6 +186,70 @@ export function createRouter(o: RouterOptions): express.Router {
         return res.status(200).json(result);
       },
     );
+  }
+
+  const byo = o.byoAccess;
+  if (byo) {
+    const text = express.text({ type: () => true, limit: '64kb' });
+    /** Checks the team name and the user's membership before anything else is looked at. */
+    const enter = async (req: express.Request) => {
+      const { team } = parseTarget(req.params.team, 'byo', undefined, o.limits);
+      return { team, user: await authorize(req, team) };
+    };
+    const read = <T extends z.ZodTypeAny>(
+      req: express.Request,
+      shape: T,
+    ): z.output<T> => {
+      let json: unknown;
+      try {
+        json = JSON.parse(typeof req.body === 'string' ? req.body : '');
+      } catch {
+        throw new InputError('Request body must be JSON');
+      }
+      const parsed = shape.safeParse(json);
+      if (!parsed.success) {
+        throw new InputError(`Invalid body: ${describeIssues(parsed.error)}`);
+      }
+      return parsed.data;
+    };
+    const guard = async <T>(what: string, run: () => Promise<T>) => {
+      try {
+        return await run();
+      } catch (e) {
+        if (STATUS_BY_NAME[(e as Error)?.name]) throw e;
+        o.logger.error(`${what} failed (${(e as Error)?.name ?? 'Error'})`);
+        throw e;
+      }
+    };
+
+    router.get('/:team/byo/access', async (req, res) => {
+      const { team } = await enter(req);
+      res.json(
+        await guard(`Reading the access of team ${team}`, () =>
+          byo.status(team),
+        ),
+      );
+    });
+
+    router.post('/:team/byo/gitops-login', text, async (req, res) => {
+      const { team, user } = await enter(req);
+      const body = read(req, gitopsLoginSchema);
+      await guard(`Storing the GitOps login of team ${team}`, () =>
+        byo.putGitopsLogin(team, body, user),
+      );
+      o.logger.info(`${user} stored the GitOps login of team ${team}`);
+      res.json({ stored: true });
+    });
+
+    router.post('/:team/byo/registry-login', text, async (req, res) => {
+      const { team, user } = await enter(req);
+      const body = read(req, registryLoginSchema);
+      await guard(`Storing a registry login of team ${team}`, () =>
+        byo.putRegistryLogin(team, body),
+      );
+      o.logger.info(`${user} stored a registry login of team ${team}`);
+      res.json({ stored: true });
+    });
   }
 
   // Raw text, parsed by hand: JSON.parse errors from body-parser can quote the input.
