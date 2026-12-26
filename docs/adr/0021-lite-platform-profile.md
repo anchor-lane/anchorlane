@@ -5,7 +5,7 @@
 
 ## Context
 
-The full platform uses about 7.1 GB in the kind cluster, and a 15 GB laptop swaps and stutters
+The full platform uses about 7.2 GiB in the kind cluster, and a 15 GiB laptop swaps and stutters
 with it. A smaller platform is also attractive for a small production install. It must not get
 there by weakening sign-in, admission policy, GitOps delivery or monitoring.
 
@@ -50,5 +50,8 @@ The profile is not stored in the cluster: each bootstrap applies the profile it 
 - A new service must not reuse a name in `services.exclude`: it would not be deployed. The
   list names this install's services; another install sets its own.
 - The catalog still shows the skipped services, with no deployment.
-- The memory saving has not been measured.
+- Measured once with `kubectl top node`: 5,512 MiB on lite against 7,365 MiB on full, about 25%
+  less. Around 690 MiB of that is the sample services. The two readings are not from identical
+  runs: full had been up for about two hours on Docker, lite for about 20 minutes on Podman, and
+  Prometheus grows with time. The Kubernetes API server (1.7 GiB) is the largest part of both.
 - Local use only so far: `make cloud-up` has no `PROFILE`, and lite is untested on EKS.
