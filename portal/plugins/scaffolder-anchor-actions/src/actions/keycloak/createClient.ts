@@ -62,6 +62,15 @@ const inputShape = {
           'for a single-page app. A trailing "*" is a Keycloak wildcard. Default: ["/docs/*"] ' +
           '(the Swagger UI of a service).',
       ),
+  fullScope: (z: ZodImpl) =>
+    z
+      .boolean()
+      .default(false)
+      .describe(
+        "Whether tokens carry the user's roles in every other client. Leave it off for a " +
+          'service: its tokens are then refused by all other services. Turn it on for a web app ' +
+          'that calls other services with the token of its user.',
+      ),
 };
 
 interface RoleRepresentation {
@@ -82,7 +91,8 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
       'Creates (or completes) the Keycloak client for a service in realm anchor: a public ' +
       'client with the authorization code flow and PKCE S256, a redirect URI ' +
       '<redirectBaseUrl><path> for each of redirectPaths (default ["/docs/*"]), web origin ' +
-      '<redirectBaseUrl> and post-logout redirects to those URIs; client roles <name>:read and ' +
+      '<redirectBaseUrl> and post-logout redirects to those URIs; tokens limited to the roles of ' +
+      'the client itself unless fullScope is set; client roles <name>:read and ' +
       '<name>:write, both mapped to the owning team group. Idempotent: an existing client only ' +
       'gets what is missing (nothing is removed). ' +
       'Outputs: clientId (the service name, also the JWT audience), issuerUrl ' +
@@ -118,6 +128,7 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
           '      team: team-orders',
           '      redirectBaseUrl: https://orders-web.dev.anchor.localtest.me',
           '      redirectPaths: [/auth/callback, /]',
+          '      fullScope: true',
         ].join('\n'),
       },
     ],
@@ -150,6 +161,7 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
         ctx.logger.info(
           `Dry run: would ensure public client ${input.name} in realm ${settings.realm} ` +
             `with redirect URIs ${redirectUris.join(', ')}, ` +
+            `${input.fullScope ? 'full scope' : 'its own roles only'}, ` +
             `roles ${roles.join(', ')} mapped to group ${input.team}`,
         );
         ctx.output('clientId', input.name);
@@ -191,6 +203,7 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
             implicitFlowEnabled: false,
             directAccessGrantsEnabled: false,
             serviceAccountsEnabled: false,
+            fullScopeAllowed: input.fullScope,
             redirectUris,
             webOrigins: [origin],
             attributes: {

@@ -99,6 +99,24 @@ export function readGrafanaSettings(config: Config): GrafanaSettings {
   };
 }
 
+/**
+ * GitHub owners a template may create repositories in: anchor.repositories.allowedOwners, else the
+ * owner of the GitOps repo. The form's allowedOwners is only a hint: the API takes any repoUrl.
+ */
+export function readAllowedOwners(
+  config: Config,
+  gitopsOwner?: string,
+): string[] {
+  const configured = config.getOptionalStringArray(
+    'anchor.repositories.allowedOwners',
+  );
+  if (configured?.length) return configured;
+  if (!gitopsOwner) {
+    missing('repositories.allowedOwners', 'anchor:scaffolder:preflight');
+  }
+  return [gitopsOwner];
+}
+
 /** The GitOps repo; dry-run falls back to the local default, a real run requires the key. */
 export function readGitopsSettings(
   config: Config,

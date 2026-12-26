@@ -246,6 +246,36 @@ describe('anchor:scaffolder:preflight', () => {
     expect(retry.outputs()).toEqual({});
   });
 
+  it.each([
+    ['another owner', 'github.com?owner=someone-else&repo=orders-api', 'only be created in acme'],
+    ['a name GitHub rewrites', 'github.com?owner=acme&repo=orders%20api', 'not a valid repository name'],
+    ['a .git suffix', 'github.com?owner=acme&repo=orders-api.git', 'not a valid repository name'],
+  ])('refuses %s before calling GitHub', async (_what, badUrl, message) => {
+    await expect(check({ repoUrl: badUrl })).rejects.toThrow(message);
+    expect(requests).toEqual([]);
+  });
+
+  it('takes the allowed owners from the config, whatever the case', async () => {
+    server.use(http.get(`${GH}/repos/Other-Org/orders-api`, notFound));
+    const mock = mockContext({
+      name: 'orders-api',
+      repoUrl: 'github.com?owner=Other-Org&repo=orders-api',
+    });
+    await createPreflightAction({
+      ...options,
+      config: config({
+        integrations: {
+          github: [{ host: 'github.com', token: 'gh-token-value' }],
+        },
+        anchor: {
+          repositories: { allowedOwners: ['other-org'] },
+          gitops: { repoUrl: 'github.com?owner=acme&repo=gitops' },
+        },
+      }),
+    }).handler(mock.ctx);
+    expect(mock.outputs()).toEqual({ passed: true });
+  });
+
   it('refuses a repository name that is taken', async () => {
     server.use(
       http.get(`${GH}/repos/acme/orders-api`, () => HttpResponse.json({})),

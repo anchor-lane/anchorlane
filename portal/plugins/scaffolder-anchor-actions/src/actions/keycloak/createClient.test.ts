@@ -173,6 +173,7 @@ describe('anchor:keycloak:create-client', () => {
     expect(kc.state.clients[0]).toMatchObject({
       clientId: 'orders-api',
       publicClient: true,
+      fullScopeAllowed: false,
       standardFlowEnabled: true,
       directAccessGrantsEnabled: false,
       implicitFlowEnabled: false,
