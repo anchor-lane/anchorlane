@@ -163,6 +163,7 @@ describe('update-image.sh', () => {
       'dev/digest/values.yaml':
         'image:\n  repository: a/b\n  tag: 0.9.0\n  digest: sha256:00\n',
     });
+    git.commit({}, ['dev/linked', 'users']);
     const cases: [Record<string, string>, string][] = [
       [{ APP: '../users' }, 'APP is not a valid name'],
       [{ APP: 'nobody' }, 'does not exist'],
@@ -176,6 +177,11 @@ describe('update-image.sh', () => {
       [{ GITOPS_REPO: 'http://git.test/a/b' }, 'https address'],
       [{ GITOPS_TOKEN: 'canary-wrong' }, 'cannot read the GitOps repository'],
       [{ GITOPS_HOST: 'gitea' }, 'GITOPS_HOST must be'],
+      [
+        { GITOPS_HOST: 'github', GITOPS_API: 'http://git.test' },
+        'GITOPS_API must be an https address',
+      ],
+      [{ APP: 'linked' }, 'does not exist'],
     ];
     for (const [env, message] of cases) {
       const result = await run(env);

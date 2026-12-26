@@ -86,7 +86,7 @@ changes nothing else. There are examples for
 [GitHub Actions](https://github.com/anchor-lane/anchorlane/blob/main/examples/pipelines/github-actions.yml),
 [GitLab CI](https://github.com/anchor-lane/anchorlane/blob/main/examples/pipelines/gitlab-ci.yml) and
 [Bitbucket Pipelines](https://github.com/anchor-lane/anchorlane/blob/main/examples/pipelines/bitbucket-pipelines.yml).
-Any other system that has `sh`, `git`, `curl` and `awk` works too.
+Any other system that has `sh`, `git` 2.31 or later, `curl`, `awk` and `base64` works too.
 
 - It needs a token for the GitOps repository only, from the table above. Keep it as a protected secret
   of your pipeline, and run the script only for version tags. The portal never sees this token.

@@ -3,7 +3,7 @@
 # It changes only `image.tag` in <env>/<app>/values.yaml, on a new branch, and opens a pull request
 # (a merge request on GitLab). Hosts it does not know get the branch only.
 #
-# Needs sh, git, curl and awk. Settings come from the environment, so that no token is in a command:
+# Needs sh, git 2.31 or later, curl, awk and base64. Settings come from the environment, so that no token is in a command:
 #   GITOPS_REPO      https address of the GitOps repository (required)
 #   APP              name of the app (required)
 #   VERSION          new image tag, such as 1.4.2 (required)
@@ -57,31 +57,39 @@ case $kind in
 esac
 [ "$host" != github.com ] || api=https://api.github.com
 api=${GITOPS_API:-$api}
+[ -z "$api" ] || matches "$api" '(https://[A-Za-z0-9.:-]+|http://127\.0\.0\.1:[0-9]+)(/[A-Za-z0-9._~/-]*)?' ||
+  fail "GITOPS_API must be an https address"
 GITOPS_USERNAME=${GITOPS_USERNAME:-$user}
 # GitLab redirects the address without .git, and redirects are refused below.
 [ "$kind" = other ] || GITOPS_REPO=${GITOPS_REPO%%://*}://$host/$path.git
-export GITOPS_USERNAME GITOPS_TOKEN
 
 umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' HUP INT TERM
 
-# Git asks this script for the login, so the token is in no address and no argument.
-cat > "$work/askpass" <<'ASK'
-#!/bin/sh
-case $1 in Username*) printf '%s\n' "$GITOPS_USERNAME" ;; *) printf '%s\n' "$GITOPS_TOKEN" ;; esac
-ASK
-chmod 700 "$work/askpass"
-export GIT_ASKPASS="$work/askpass" GIT_TERMINAL_PROMPT=0
-# No stored login may answer first, and a redirect must not take the token elsewhere.
-gitops() { git -c credential.helper= -c http.followRedirects=false "$@"; }
+# The login is a header that Git sends to this repository's address only. It is in the environment, so
+# it is in no argument and no file, and nothing else that Git contacts can ask for it.
+basic=$(printf '%s:%s' "$GITOPS_USERNAME" "$GITOPS_TOKEN" | base64 | tr -d '\r\n')
+gitops() {
+  GIT_CONFIG_COUNT=4 \
+  GIT_CONFIG_KEY_0="http.$GITOPS_REPO.extraHeader" GIT_CONFIG_VALUE_0="Authorization: Basic $basic" \
+  GIT_CONFIG_KEY_1=credential.helper GIT_CONFIG_VALUE_1= \
+  GIT_CONFIG_KEY_2=http.followRedirects GIT_CONFIG_VALUE_2=false \
+  GIT_CONFIG_KEY_3=core.symlinks GIT_CONFIG_VALUE_3=false \
+    git "$@"
+}
+# Never ask for a login, and do not fetch files from an address that the repository names.
+unset GIT_ASKPASS SSH_ASKPASS
+export GIT_TERMINAL_PROMPT=0 GIT_LFS_SKIP_SMUDGE=1
 
 gitops clone --quiet --depth 1 "$GITOPS_REPO" "$work/repo" || fail "cannot read the GitOps repository"
 cd "$work/repo"
 base=$(git symbolic-ref --short HEAD)
+matches "$base" '[A-Za-z0-9._/-]+' || fail "the default branch has an unusual name"
 file=$APP_ENV/$APP/values.yaml
-{ [ -f "$file" ] && [ ! -L "$file" ]; } || fail "$file does not exist: register the app in the portal first"
+# Links are files here (core.symlinks above), so this path is inside the repository.
+[ -f "$file" ] || fail "$file does not exist: register the app in the portal first"
 
 # Replaces the value of `tag:` directly under the top-level `image:`. Everything else stays.
 awk -v version="$VERSION" '

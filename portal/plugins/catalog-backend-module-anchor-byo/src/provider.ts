@@ -111,7 +111,7 @@ export class ByoEntityProvider implements EntityProvider {
       for (const app of (await repo.folders(env)).slice(0, MAX_APPS)) {
         if (entities.has(app)) continue;
         const file = `${env}/${app}/catalog-info.yaml`;
-        const content = await repo.readFile(file, 64 * 1024);
+        const content = await repo.readFile(file, 16 * 1024);
         if (content === undefined) continue;
         try {
           entities.set(app, readAppEntity({ team: team.name, app, content }));

@@ -6,7 +6,15 @@ import {
 } from '@internal/plugin-anchor-byo-common';
 import { GitopsRepo } from '@internal/plugin-anchor-byo-node';
 import { createHash } from 'crypto';
-import { Document, isMap, parseDocument } from 'yaml';
+import {
+  Document,
+  isMap,
+  isScalar,
+  Pair,
+  parseDocument,
+  Scalar,
+  YAMLMap,
+} from 'yaml';
 import { z } from 'zod/v3';
 import { parseInput, ZodImpl } from '../../lib/input';
 import {
@@ -25,6 +33,11 @@ export const BYO_UPDATE_APP_ID = 'anchor:byo:update-app';
 /** The line of values.yaml that secretComment writes. */
 const SECRET_COMMENT =
   /^(# ?)The Secret \S+ was entered in the portal and holds: .*$/m;
+
+/** Names that YAML 1.1 reads as true or false. */
+const YAML_1_1_WORD = /^(y|n|yes|no|on|off|true|false)$/i;
+/** Old values that may be shown in the pull request: they cannot end the code quotes. */
+const SHOWN = /^[^`\r\n]{1,200}$/;
 
 export const changeShape = (zod: ZodImpl) =>
   zod
@@ -55,12 +68,58 @@ const inputShape = {
   change: changeShape,
 };
 
+/** A few seconds of parsing at most: every other request waits for it. */
+const MAX_VALUES = 64 * 1024;
+
 export function readValues(text: string, file: string): Document {
-  const values = parseDocument(text);
+  // The library's own check compares every key with every other one, which takes minutes for a file
+  // of many keys. The sections that are edited here are checked below.
+  const values = parseDocument(text, { uniqueKeys: false });
   if (values.errors.length > 0 || !isMap(values.contents)) {
     throw new InputError(`${file} is not a valid YAML file. Correct it first.`);
   }
+  for (const section of [undefined, 'image', 'probes', 'metrics', 'env']) {
+    const map = section ? values.get(section) : values.contents;
+    if (!isMap(map)) continue;
+    const keys = map.items.map(({ key }) => String(key));
+    if (new Set(keys).size < keys.length) {
+      throw new InputError(
+        `${file} has the same key twice${
+          section ? ` under ${section}` : ''
+        }. Correct it first.`,
+      );
+    }
+  }
   return values;
+}
+
+/**
+ * Sets a value. Text is always in quotes: Helm reads YAML 1.1, where a bare `no` is false and
+ * `1_000` is a number.
+ */
+function put(values: Document, path: string[], value: unknown) {
+  const node = values.getIn(path, true);
+  if (isScalar(node)) {
+    node.value = value; // keeps its comment
+    if (typeof value === 'string') node.type = 'QUOTE_DOUBLE';
+    return;
+  }
+  const scalar = values.createNode(value);
+  if (isScalar(scalar) && typeof value === 'string') {
+    scalar.type = 'QUOTE_DOUBLE';
+  }
+  const key = path[path.length - 1];
+  const parent = path.slice(0, -1);
+  if (!YAML_1_1_WORD.test(key)) values.setIn(path, scalar);
+  else {
+    values.deleteIn(path);
+    const name = new Scalar(key);
+    name.type = 'QUOTE_DOUBLE';
+    if (!isMap(values.getIn(parent))) {
+      values.setIn(parent, values.createNode({}));
+    }
+    (values.getIn(parent) as YAMLMap).add(new Pair(name, scalar));
+  }
 }
 
 /**
@@ -76,17 +135,22 @@ export function applyChange(
   const set = (path: string[], value: unknown, label: string) => {
     const old = values.getIn(path);
     if (old === value) return;
-    values.setIn(path, value);
-    done.push(
-      `${label}: ${old === undefined ? '' : `\`${old}\` → `}\`${value}\``,
-    );
+    put(values, path, value);
+    const shown =
+      ['string', 'number'].includes(typeof old) && SHOWN.test(String(old));
+    done.push(`${label}: ${shown ? `\`${old}\` → ` : ''}\`${value}\``);
   };
   const { tag, port, healthPath, readinessPath, metricsPath, settings } =
     change;
   if (tag) {
     set(['image', 'tag'], tag, 'Version');
     // The chart prefers a digest to the version.
-    if (values.hasIn(['image', 'digest'])) values.deleteIn(['image', 'digest']);
+    if (values.hasIn(['image', 'digest'])) {
+      values.deleteIn(['image', 'digest']);
+      done.push(
+        'Removed `image.digest`, which pinned the old image: the chart uses it instead of the version',
+      );
+    }
   }
   if (port) set(['port'], port, 'Port');
   if (healthPath) set(['probes', 'livenessPath'], healthPath, 'Health path');
@@ -98,7 +162,7 @@ export function applyChange(
   const changed: string[] = [];
   for (const [key, value] of Object.entries(settings?.plain ?? {})) {
     if (values.getIn(['env', key]) === value) continue;
-    values.setIn(['env', key], value);
+    put(values, ['env', key], value);
     changed.push(key);
   }
   if (changed.length > 0) done.push(`Settings: ${changed.join(', ')}`);
@@ -127,7 +191,7 @@ export function applyChange(
     const names = values.toJS().envFromSecret;
     if (!Array.isArray(names)) values.setIn(['envFromSecret'], [secret]);
     else if (!names.includes(secret)) values.addIn(['envFromSecret'], secret);
-    values.setIn(['secretsUpdatedAt'], app.now);
+    put(values, ['secretsUpdatedAt'], app.now);
     done.push(`Secret settings, already stored: ${secretKeys.join(', ')}`);
   }
   if (
@@ -200,7 +264,7 @@ export function createByoUpdateAppAction(options: ByoActionOptions) {
         login,
         async repo => {
           const file = `${env}/${name}/values.yaml`;
-          const text = await repo.readFile(file);
+          const text = await repo.readFile(file, MAX_VALUES);
           if (text === undefined) {
             throw new NotFoundError(
               `The GitOps repository of team ${team.name} has no ${file}.`,

@@ -196,7 +196,7 @@ the change, so the same change cannot be proposed twice. New secret settings are
 Secret, and `secretsUpdatedAt` in `values.yaml` gets a new time, which restarts the app after the merge.
 
 A team's own pipeline can propose a new version with `examples/pipelines/update-image.sh`, a script for
-`sh`, `git`, `curl` and `awk` that changes only `image.tag`.
+`sh`, `git`, `curl`, `awk` and `base64` that changes only `image.tag`.
 
 **Planned:** the full form, with one path for each app kind: service, frontend, gateway or library.
 
