@@ -1,3 +1,4 @@
+import { ServiceUnavailableError } from '@backstage/errors';
 import {
   GithubCredentialsProvider,
   ScmIntegrationRegistry,
@@ -33,7 +34,8 @@ export async function githubAppLogin(
     const login = { username: 'x-access-token', password: token };
     await canPush(url, login);
     return login;
-  } catch {
+  } catch (e) {
+    if (e instanceof ServiceUnavailableError) throw e;
     // The App is not installed there, or may only read.
     return undefined;
   }

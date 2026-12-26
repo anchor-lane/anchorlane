@@ -50,6 +50,41 @@ function realPack() {
   }
 }
 
+/** Sizes and object headers as Git writes them. */
+const varint = (value: number): number[] =>
+  value < 128
+    ? [value]
+    : [(value % 128) + 128, ...varint(Math.floor(value / 128))];
+const objectHeader = (type: number, size: number) =>
+  size < 16
+    ? [type * 16 + size]
+    : [128 + type * 16 + (size % 16), ...varint(Math.floor(size / 16))];
+
+/** A pack with one object and, if given, a delta on it. */
+function makePack(type: number, content: Buffer, delta?: Buffer) {
+  const base = Buffer.concat([
+    Buffer.from(objectHeader(type, content.length)),
+    deflateSync(content),
+  ]);
+  const count = Buffer.alloc(4);
+  count.writeUInt32BE(delta ? 2 : 1);
+  const parts = [Buffer.from('PACK\0\0\0\x02', 'latin1'), count, base];
+  if (delta) {
+    // The distance back to the base, highest bits first.
+    let rest = base.length;
+    const distance = [rest % 128];
+    for (rest = Math.floor(rest / 128); rest; rest = Math.floor(rest / 128)) {
+      rest--;
+      distance.unshift(128 + (rest % 128));
+    }
+    parts.push(
+      Buffer.from([...objectHeader(6, delta.length), ...distance]),
+      deflateSync(delta),
+    );
+  }
+  return answer(Buffer.concat([...parts, Buffer.alloc(20)]));
+}
+
 describe('checkPack', () => {
   let pack: Buffer;
   beforeAll(() => {
@@ -90,5 +125,64 @@ describe('checkPack', () => {
       Buffer.alloc(20),
     ]);
     await expect(checkPack(answer(liar))).rejects.toThrow('damaged');
+  });
+
+  it('refuses a folder with very many names', async () => {
+    const entry = Buffer.concat([Buffer.from('100644 a\0'), Buffer.alloc(20)]);
+    const tree = (n: number) => Buffer.concat(Array(n).fill(entry));
+    await expect(checkPack(makePack(2, tree(100)))).resolves.toBeUndefined();
+    await expect(checkPack(makePack(2, tree(60_000)))).rejects.toThrow(
+      'too many files',
+    );
+    // The same folder made by a delta from a small one.
+    const small = tree(2_000);
+    const copies = 40;
+    const delta = Buffer.from([
+      ...varint(small.length),
+      ...varint(small.length * copies),
+      ...Array(copies)
+        .fill([0xb0, small.length % 256, Math.floor(small.length / 256)])
+        .flat(),
+    ]);
+    await expect(checkPack(makePack(2, small, delta))).rejects.toThrow(
+      'too many files',
+    );
+    await expect(checkPack(makePack(3, small, delta))).resolves.toBeUndefined();
+  });
+
+  it('refuses a delta with very many steps, or one that lies', async () => {
+    const base = Buffer.from('0123456789abcdef');
+    const make = (baseSize: number, size: number, steps: Buffer) =>
+      makePack(
+        3,
+        base,
+        Buffer.concat([
+          Buffer.from([...varint(baseSize), ...varint(size)]),
+          steps,
+        ]),
+      );
+    const copyOne = (n: number) => Buffer.alloc(n * 2, Buffer.of(0x90, 1));
+    await expect(checkPack(make(16, 10, copyOne(10)))).resolves.toBeUndefined();
+    await expect(
+      checkPack(make(16, 4_000_000, copyOne(4_000_000))),
+    ).rejects.toThrow('packed oddly');
+    for (const [size, result, steps] of [
+      [16, 11, copyOne(10)], // makes less than it says
+      [17, 10, copyOne(10)], // another base
+      [16, 17, Buffer.of(0x90, 17)], // copies past the end
+      [16, 5, Buffer.of(5, 1)], // inserts bytes it does not have
+      [16, 1, Buffer.of(0)],
+      [16, 1, Buffer.of(0x90)],
+    ] as [number, number, Buffer][]) {
+      await expect(checkPack(make(size, result, steps))).rejects.toThrow(
+        'damaged',
+      );
+    }
+  });
+
+  it('refuses an answer with very many packets', async () => {
+    await expect(checkPack(Buffer.from('0000'.repeat(60_000)))).rejects.toThrow(
+      'too many packets',
+    );
   });
 });

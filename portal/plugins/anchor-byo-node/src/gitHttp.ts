@@ -44,9 +44,7 @@ export const gitHttp: HttpClient = {
         chunks.push(chunk);
       }
       const answer = Buffer.concat(chunks);
-      if (method === 'POST' && url.endsWith('/git-upload-pack')) {
-        await checkPack(answer);
-      }
+      await checkPack(answer);
       yield answer;
     }
     return {
