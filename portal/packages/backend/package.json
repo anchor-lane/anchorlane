@@ -48,6 +48,7 @@
     "@backstage/plugin-techdocs-backend": "^2.5.0",
     "@backstage/plugin-user-settings-backend": "^0.4.10",
     "@internal/plugin-anchor-secrets-backend": "workspace:^",
+    "@internal/plugin-catalog-backend-module-anchor-byo": "workspace:^",
     "@internal/plugin-scaffolder-backend-module-anchor-actions": "workspace:^",
     "app": "link:../app",
     "better-sqlite3": "^12.0.0",

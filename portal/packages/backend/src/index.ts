@@ -46,6 +46,9 @@ backend.add(
 // GitHub discovery: idle unless catalog.providers.github is configured (app-config.github.yaml)
 backend.add(import('@backstage/plugin-catalog-backend-module-github'));
 
+// Apps that teams bring, from the teams' GitOps repositories (ADR 0029)
+backend.add(import('@internal/plugin-catalog-backend-module-anchor-byo'));
+
 // See https://backstage.io/docs/features/software-catalog/configuration#subscribing-to-catalog-errors
 backend.add(import('@backstage/plugin-catalog-backend-module-logs'));
 
