@@ -276,6 +276,9 @@ describe('anchor:keycloak:create-client', () => {
       id: 'existing-uuid',
       clientId: 'orders-api',
       fullScopeAllowed: true,
+      redirectUris: [],
+      webOrigins: [],
+      attributes: {},
     });
 
     const { ctx, logger } = mockContext(input);
