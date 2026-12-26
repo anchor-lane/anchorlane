@@ -145,6 +145,7 @@ cloud:
 $src_yaml
 EOF
     ANCHOR_CLOUD=aws \
+    ANCHOR_PROFILE=full \
     ANCHOR_AWS_REGION=$REGION \
     ANCHOR_SECRETS_PREFIX=$(out secrets_prefix) \
     ANCHOR_DOMAIN=$(out domain) \

@@ -14,7 +14,8 @@ endif
 export KIND_EXPERIMENTAL_PROVIDER
 
 # Platform profile for `up` and `bootstrap` (ADR 0021): empty or full, or lite (less memory, local).
-PROFILE ?=
+# Only from the command line: a PROFILE exported in the shell is ignored.
+PROFILE :=
 ifneq ($(PROFILE),)
 ifneq ($(PROFILE),full)
 ifneq ($(PROFILE),lite)

@@ -83,8 +83,8 @@ GitOps repo, and gives Keycloak, Prometheus, Grafana and Argo CD less memory. Si
 GitOps, metrics and golden paths stay. The saving has not been measured yet. See
 [ADR 0021](docs/adr/0021-lite-platform-profile.md).
 
-- On a cluster running the full platform, lite **deletes** those services with their databases,
-  and the stored logs.
+- On a cluster running the full platform, lite would **delete** those services with their
+  databases, and the stored logs. It stops and lists them unless you set `ANCHOR_CONFIRM_LITE=yes`.
 - The profile is not remembered. `make bootstrap` (or `make up`) without `PROFILE=lite` returns
   to the full platform.
 
