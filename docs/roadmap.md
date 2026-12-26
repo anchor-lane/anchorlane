@@ -26,7 +26,7 @@ Done when `make up` creates a kind cluster with Argo CD, Traefik (ADR 0003), Key
 Done when the portal is deployed by Argo CD, login goes through Keycloak and GitHub discovery fills the catalog.
 - [x] `portal/` created with `@backstage/create-app` (Backstage 1.58, new frontend + backend systems)
 - [x] Keycloak OIDC sign-in + resolver (portal, Argo CD, Grafana; group `platform` = admin)
-- [x] GitHub App integration and catalog discovery (App `backstage-anchor` in org `anchor-lane`, ADR 0005)
+- [x] GitHub App integration and catalog discovery (App `backstage-anchor-lane` in org `anchor-lane`, ADR 0005)
 - [x] Portal image built and deployed by Argo CD with PostgreSQL 16 (16.16, schema per plugin)
 - [x] TechDocs rendering (the Anchorlane docs, from this repo)
 
@@ -42,14 +42,14 @@ Done when each template creates a repo with Dockerfile, Helm chart, CI and catal
 Done when the Keycloak client, Grafana dashboard and GitOps PR are created automatically by the template.
 - [x] `anchor:keycloak:create-client` (live-checked: `scripts/check-anchor-actions.sh`)
 - [x] `anchor:grafana:create-dashboard` + RED dashboard template (live-checked)
-- [x] `anchor:gitops:add-app` (opened anchor-gitops PRs for both services)
+- [x] `anchor:gitops:add-app` (opened GitOps PRs for both services)
 - [x] Unit tests + dry-run for all three (37 tests, msw; template dry-runs)
 
 ## Week 5: More templates + supply chain
 Done when FastAPI, React (Vite) and library templates exist and Trivy, Cosign and SBOM run in the reusable workflow.
 - [x] `fastapi-service` (`inventory-api` created from the portal, live through Argo CD)
 - [x] `react-app` (React + Vite single-page app; [ADR 0009](adr/0009-react-vite-and-nextjs-frontend-templates.md); `web` live)
-- [x] `ts-library` + private npm registry (GitHub Packages, [ADR 0010](adr/0010-library-registry-github-packages.md); `@anchor-lane/anchor-utils@1.0.0`)
+- [x] `ts-library` + private npm registry (GitHub Packages, [ADR 0010](adr/0010-library-registry-github-packages.md); `@anchor-lane/utils`)
 - [x] Trivy gate, Cosign keyless signing, Syft SBOM (`ci-v2`; Kyverno rejects unsigned images in prod, verified live)
 - [x] Promotion PR to prod + automatic rollback ([ADR 0012](adr/0012-promotion-and-canary-rollouts.md); `product` promoted to prod; a broken release aborted automatically in dev, see [metrics](metrics.md))
 

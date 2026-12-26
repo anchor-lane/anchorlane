@@ -17,7 +17,7 @@
 # 4. Opens or updates the pull request from branch promote-<service>-prod. Merging it is the
 #    production release; an open PR is updated in place, so edits made on it are kept.
 #
-# Org secrets ANCHOR_APP_CLIENT_ID / ANCHOR_APP_PRIVATE_KEY: the anchor-ci GitHub App, which needs
+# Org secrets ANCHOR_APP_CLIENT_ID / ANCHOR_APP_PRIVATE_KEY: the anchor-lane-ci GitHub App, which needs
 # Contents: write and Pull requests: write on the GitOps repo.
 name: reusable-promote
 
