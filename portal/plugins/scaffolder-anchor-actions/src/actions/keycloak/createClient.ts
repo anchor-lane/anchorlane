@@ -235,6 +235,12 @@ export function createKeycloakCreateClientAction(options: { config: Config }) {
             `Keycloak client ${input.name} belongs to another service creation`,
           );
         }
+        // Keycloak's default is full scope. Narrowing it here could break a client that relies on it.
+        if (!input.fullScope && current.fullScopeAllowed !== false) {
+          ctx.logger.warn(
+            `Keycloak client ${input.name} has "Full scope allowed" on, so other services accept its tokens too; turn it off in Keycloak unless the client calls them (ADR 0022)`,
+          );
+        }
         const added: string[] = [];
         const currentRedirectUris = [...(current.redirectUris ?? [])];
         for (const redirectUri of redirectUris) {
