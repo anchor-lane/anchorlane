@@ -147,6 +147,7 @@ module "external_secrets_pod_identity" {
   external_secrets_create_permission    = false # read only
   # The platform secrets use the AWS managed key, whose key policy already lets the account decrypt
   # through Secrets Manager. The module's default would allow decrypting with every key instead.
+  # An entry encrypted with var.secrets_kms_key_arn would need that key in external_secrets_kms_key_arns.
   external_secrets_kms_decrypt_all_keys = false
 
   associations = {

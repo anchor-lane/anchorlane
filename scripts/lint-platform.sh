@@ -174,6 +174,19 @@ for bad in "team=Bad_Name" "team=byo-acme" "team=ac--me" "quota=huge" "bogus=1" 
   echo "  rejected: $bad"
 done
 
+echo "==> infra/terraform: Pod Identity roles"
+python3 -I - "$ROOT/infra/terraform/main.tf" <<'PY'
+import re, sys
+# Without trust_policy_conditions a role trusts every pod identity of the account. The offline
+# test (make cloud-test) can't see this: its IAM policy documents are fake.
+blocks = re.findall(r'^module "(\w+)" \{\n(.*?)^\}', open(sys.argv[1]).read(), re.S | re.M)
+roles = {name: body for name, body in blocks if "eks-pod-identity/aws" in body}
+assert roles, "no Pod Identity modules found"
+for name, body in roles.items():
+    assert re.search(r"^  trust_policy_conditions\s+= local\.pod_identity_trust\.\w+$", body, re.M), f"module {name} sets no trust_policy_conditions"
+print(f"  {len(roles)} roles, each limited to one service account")
+PY
+
 echo "==> render platform-apps"
 helm template platform "$ROOT/infra/bootstrap/platform-apps" > "$OUT/platform-apps.yaml"
 # Cloud mode with placeholder IDs (the real ones come from Terraform outputs).
