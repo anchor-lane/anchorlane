@@ -16,6 +16,7 @@ domain `<domain>`.
 Today the platform team does this by hand. A portal action is planned.
 
 1. The team creates an empty GitOps repository, with at least one commit (a README is enough).
+   It is for settings only: the portal refuses a repository with a file over 1 MB.
 2. The platform team adds `teams/acme.yaml`; [`teams/README.md`](https://github.com/anchor-lane/anchorlane/blob/main/teams/README.md)
    explains the fields. The main ones are `gitopsRepoURL`
    (`https://git.example.com/acme/gitops.git`), `sourceRepos` and `registries`

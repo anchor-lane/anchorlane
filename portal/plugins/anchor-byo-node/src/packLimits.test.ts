@@ -128,15 +128,18 @@ describe('checkPack', () => {
   });
 
   it('refuses a folder with very many names', async () => {
+    const limits = { ...PACK_LIMITS, treeBytes: 100_000 };
     const entry = Buffer.concat([Buffer.from('100644 a\0'), Buffer.alloc(20)]);
     const tree = (n: number) => Buffer.concat(Array(n).fill(entry));
-    await expect(checkPack(makePack(2, tree(100)))).resolves.toBeUndefined();
-    await expect(checkPack(makePack(2, tree(60_000)))).rejects.toThrow(
+    await expect(
+      checkPack(makePack(2, tree(100)), limits),
+    ).resolves.toBeUndefined();
+    await expect(checkPack(makePack(2, tree(5_000)), limits)).rejects.toThrow(
       'too many files',
     );
     // The same folder made by a delta from a small one.
     const small = tree(2_000);
-    const copies = 40;
+    const copies = 4;
     const delta = Buffer.from([
       ...varint(small.length),
       ...varint(small.length * copies),
@@ -144,10 +147,12 @@ describe('checkPack', () => {
         .fill([0xb0, small.length % 256, Math.floor(small.length / 256)])
         .flat(),
     ]);
-    await expect(checkPack(makePack(2, small, delta))).rejects.toThrow(
+    await expect(checkPack(makePack(2, small, delta), limits)).rejects.toThrow(
       'too many files',
     );
-    await expect(checkPack(makePack(3, small, delta))).resolves.toBeUndefined();
+    await expect(
+      checkPack(makePack(3, small, delta), limits),
+    ).resolves.toBeUndefined();
   });
 
   it('refuses a delta with very many steps, or one that lies', async () => {
@@ -164,7 +169,7 @@ describe('checkPack', () => {
     const copyOne = (n: number) => Buffer.alloc(n * 2, Buffer.of(0x90, 1));
     await expect(checkPack(make(16, 10, copyOne(10)))).resolves.toBeUndefined();
     await expect(
-      checkPack(make(16, 4_000_000, copyOne(4_000_000))),
+      checkPack(make(16, 300_000, copyOne(300_000))),
     ).rejects.toThrow('packed oddly');
     for (const [size, result, steps] of [
       [16, 11, copyOne(10)], // makes less than it says
@@ -178,6 +183,25 @@ describe('checkPack', () => {
         'damaged',
       );
     }
+  });
+
+  it('refuses one large file, also when a delta makes it', async () => {
+    const mega = 1024 * 1024;
+    await expect(
+      checkPack(makePack(3, Buffer.alloc(mega))),
+    ).resolves.toBeUndefined();
+    await expect(
+      checkPack(makePack(3, Buffer.alloc(mega + 1))),
+    ).rejects.toThrow('a file over 1 MB');
+    // 17 copies of 64 KB.
+    const delta = Buffer.from([
+      ...varint(0x10000),
+      ...varint(0x10000 * 17),
+      ...Array(17).fill(0x80),
+    ]);
+    await expect(
+      checkPack(makePack(3, Buffer.alloc(0x10000), delta)),
+    ).rejects.toThrow('a file over 1 MB');
   });
 
   it('refuses an answer with very many packets', async () => {

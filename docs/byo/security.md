@@ -77,7 +77,7 @@ stores it. It checks a registry login when the app is added.
 - The Git login is used by the portal to push branches and open pull requests, and by Argo CD to read
   the same repository. Members of the team can replace it, but nobody can read it in the portal.
 - The portal follows no redirects when it talks to a Git host. It refuses a repository that is over 10 MB
-  to download, over 50 MB unpacked, or has more than about 20,000 files and folders. It checks this,
+  to download, over 50 MB unpacked, or has a file over 1 MB or more than about 20,000 files and folders. It checks this,
   and how the download is packed, before it uses anything, so a team's repository cannot stop the
   portal for the others.
 - The registry login becomes a Secret of type `kubernetes.io/dockerconfigjson`, named

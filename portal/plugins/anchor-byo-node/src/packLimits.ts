@@ -8,6 +8,8 @@ export const PACK_LIMITS = {
   /** All objects together, unpacked. */
   unpackedBytes: 50 * 1024 * 1024,
   objects: 20_000,
+  /** One file. isomorphic-git may unpack the same one again for every delta that is based on it. */
+  objectBytes: 1024 * 1024,
   /** All folders together: about 25,000 names. A name costs far more memory than its bytes. */
   treeBytes: 1024 * 1024,
   /** Copy and insert steps of all deltas together. They cost memory too. */
@@ -129,6 +131,7 @@ export async function checkPack(answer: Buffer, limits = PACK_LIMITS) {
     if (++steps > limits.deltaSteps) refuse('its history is packed oddly');
   };
   const add = (size: number) => {
+    if (size > limits.objectBytes) refuse('it has a file over 1 MB');
     total += size;
     if (total > limits.unpackedBytes) refuse('it is too large');
   };
