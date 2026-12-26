@@ -161,8 +161,35 @@ validate against the same file.
 
 ### Template
 
-`templates/byo-app/template.yaml` has no skeleton. It has one form for each app kind: service,
-frontend, gateway or library.
+`templates/byo-app/template.yaml` has no skeleton: it creates no repository.
+
+**Built in week 8 (services with a ready-made image, [ADR 0029](../adr/0029-register-a-ready-made-image.md)):**
+
+| Page | Fields |
+|---|---|
+| App | Name, description, team, optional system, optional link to the source |
+| Access and image | The team's GitOps repository, with a token if the portal has no access yet (`ByoGitopsAccess`). The image, from one of the team's registries, with a registry login if it is private (`ByoImage`) |
+| Runtime | Port, health path, optional readiness and metrics paths |
+| Settings | A `.env` file for dev, and optionally one for prod (`ByoEnv`) |
+
+The task then runs three steps:
+
+1. `anchor:byo:check-app` checks everything that a later step depends on. Nothing exists yet if it fails.
+2. `anchor:grafana:create-dashboard` creates the dashboard.
+3. `anchor:byo:add-app` pushes the branch `add-<name>` and opens the pull request.
+
+If a step fails, `anchor:scaffolder:rollback` removes the dashboard, and `add-app` deletes its own branch.
+
+The pull request adds:
+
+| File | Holds |
+|---|---|
+| `dev/<name>/config.yaml` | The name. Argo CD deploys a folder that has this file. |
+| `dev/<name>/values.yaml` | Settings that are not secret, for the chart `anchor-app` |
+| `dev/<name>/catalog-info.yaml` | The app's page in the portal |
+| `prod/<name>/values.yaml` | Only when prod settings were given. Without a `config.yaml` it is not deployed. |
+
+**Planned:** the full form, with one path for each app kind: service, frontend, gateway or library.
 
 1. **Source.** Git URL, branch, and credential type (token or SSH key). The credential goes through the secrets endpoint. "Test connection" checks it before saving.
 2. **Image.** "Build from repo" (Dockerfile path, or the Anchorlane stack Dockerfile; registry push credential; optional npm registry URL and token as a BuildKit secret mount) or "use my image" (image reference).
@@ -173,14 +200,28 @@ frontend, gateway or library.
 
 The custom field extensions live in `portal/packages/app/src/modules/`.
 
+### Catalog entries
+
+The catalog provider in `portal/plugins/catalog-backend-module-anchor-byo` reads
+`dev/<name>/catalog-info.yaml` (or `prod/`) from every team's GitOps repository. It looks every two
+minutes, and downloads a repository only when its default branch has a new commit.
+
+The provider takes the title, description, tags, links, type, lifecycle and system from the file. It
+sets everything else itself: the owner is the team, the namespace is the team's own, and the
+annotations point only to that team's app. An entry with another owner is skipped, with a warning in
+the portal's log. If a repository cannot be read, its entries stay as they were.
+
 ### Secrets endpoint
 
-A backend plugin, `portal/plugins/anchor-secrets-backend`, with two routes:
+A backend plugin, `portal/plugins/anchor-secrets-backend`, with these routes:
 
 | Route | Does |
 |---|---|
 | `POST /api/anchor-secrets/:team/:name?env=dev\|prod` | Stores the values. The body is only `{values}`. `env` defaults to `dev`. |
 | `GET /api/anchor-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
+| `GET /api/anchor-secrets/:team/byo/access` | The team's GitOps repository and registries, and whether a login is stored for each |
+| `POST /api/anchor-secrets/:team/byo/gitops-login` | Stores `{username, token}` for the GitOps repository |
+| `POST /api/anchor-secrets/:team/byo/registry-login` | Stores `{registry, username, token}` as a pull secret in dev and prod |
 
 The POST response is `{reference, keys, namespace}`. Key names come back. No values are returned.
 The namespace is `byo-<team>-<env>`, and the Secret is named `<name>`.
@@ -207,23 +248,24 @@ inputs, is idempotent, supports dry-run, and never logs secret inputs.
 
 | Action | What it does |
 |---|---|
+| `anchor:byo:check-app` (built) | Checks that an app can be registered: membership, the team, a free name, the image and its registry, the stored secrets, and access to the GitOps repository. Read-only. |
+| `anchor:byo:add-app` (built) | Pushes the branch `add-<name>` and opens the pull request |
 | `anchor:repo:analyze` | Detects the stack (Dockerfile, `package.json` dependencies such as `vite` and `@module-federation/*`, `pyproject.toml`, workspace markers). Prefills port, Dockerfile and kind. |
-| `anchor:byo:secret-refs` | Checks that the referenced Secrets exist. In cloud mode, adds the ExternalSecret. |
+| `anchor:byo:secret-refs` | In cloud mode, adds the ExternalSecret. The check that the Secrets exist is in `anchor:byo:check-app`. |
 | `anchor:byo:repo-credentials` | Checks that the team's Argo CD repository credential exists, from the team's index ConfigMap. Takes no values. Returns `secretName` and `project` ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
 | `anchor:byo:build` | Submits a Workflow from the `anchor-build` WorkflowTemplate and returns a UI link |
 | `anchor:byo:sign-image` | For "use my image": pulls by digest, runs Trivy and Syft, and signs |
-| `anchor:byo:catalog-entity` | Adds or updates the catalog entity in the Anchorlane-side catalog file (PR) |
 | `anchor:byo:remove-app` | Offboarding: deletes the GitOps folder (PR), Secrets, dashboard and catalog entity |
 
-`anchor:gitops:add-app` is generalised. It gets a git-host driver:
+`anchor:gitops:add-app` stays for the golden paths. `anchor:byo:add-app` works with any Git host over
+https (`portal/plugins/anchor-byo-node`):
 
 | Host | Driver |
 |---|---|
-| GitHub | Octokit, as today. Opens a PR. |
-| GitLab, Bitbucket | Backstage `ScmIntegrations`. Opens an MR or PR. |
-| Any other host | `isomorphic-git` branch push. The team merges it. |
+| GitHub, GitLab, Bitbucket Cloud | Pushes a branch with `isomorphic-git`, then opens a PR or MR through the host's API |
+| Any other host | Pushes the branch. The team merges it. |
 
-`buildByoValues()` sits next to `buildValues()` in `gitopsFiles.ts`. It reuses `deepMerge`.
+The files come from `src/actions/byo/app.ts`. A test checks the values against the chart's schema.
 
 Two existing pieces are reused:
 
