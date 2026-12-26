@@ -163,7 +163,8 @@ spec:
         - name: techdocs
           emptyDir: {}
         - name: tmp
-          emptyDir: {}
+          emptyDir:
+            sizeLimit: 1Gi
         - name: github-app
           secret:
             secretName: github-app # created by scripts/bootstrap.sh when App credentials exist

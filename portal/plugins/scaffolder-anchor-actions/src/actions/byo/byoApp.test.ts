@@ -16,6 +16,8 @@ import { createByoAddAppAction } from './addApp';
 import { appShape, buildByoValues } from './app';
 import { createByoCheckAppAction } from './checkApp';
 
+jest.setTimeout(30_000); // runs a real Git server
+
 const TOKEN = 'canary-git-token';
 const login = { username: 'bot', password: TOKEN };
 const REGISTRY = 'ghcr.io/acme';

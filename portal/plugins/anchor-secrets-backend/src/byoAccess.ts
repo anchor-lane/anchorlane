@@ -12,6 +12,7 @@ import {
   githubAppLogin,
   GitHostKind,
   GITOPS_SECRET,
+  GitLogin,
   GitopsRepo,
   pullSecretName,
 } from '@internal/plugin-anchor-byo-node';
@@ -72,6 +73,10 @@ export class ByoAccessService {
     },
   ) {}
 
+  private readonly checkPush = async (url: string, login: GitLogin) => {
+    await (this.o.checkGitLogin ?? GitopsRepo.requirePush)(url, login);
+  };
+
   private async team(name: string): Promise<ByoTeam> {
     const team = await this.o.cluster.getTeam(name);
     if (!team) {
@@ -90,6 +95,7 @@ export class ByoAccessService {
       team.gitopsRepoUrl,
       integrations,
       githubCredentialsProvider,
+      this.checkPush,
     );
     let access: ByoAccess['gitops']['access'] = 'app';
     if (!app) {
@@ -127,8 +133,7 @@ export class ByoAccessService {
         'The portal can write to a GitOps repository only over https. Ask the platform team to change the address.',
       );
     }
-    const check = this.o.checkGitLogin ?? GitopsRepo.branches;
-    await check(team.gitopsRepoUrl, {
+    await this.checkPush(team.gitopsRepoUrl, {
       username: body.username,
       password: body.token,
     });

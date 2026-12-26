@@ -5721,7 +5721,7 @@ __metadata:
     "@backstage/integration": "npm:^2.4.0"
     "@internal/plugin-anchor-byo-common": "workspace:^"
     "@kubernetes/client-node": "npm:1.4.0"
-    isomorphic-git: "npm:^1.23.0"
+    isomorphic-git: "npm:^1.45.11"
     msw: "npm:^2.14.6"
   languageName: unknown
   linkType: soft
@@ -21496,6 +21496,25 @@ __metadata:
   bin:
     isogit: cli.cjs
   checksum: 10c0/3009433261433ae8c62cba20cc0e385e0200c515bab9fe806ab7d7efcb5f5619a30d148aa781a6c723ed854770bfb5179cb714992b4879ddf24a4600773fb2ce
+  languageName: node
+  linkType: hard
+
+"isomorphic-git@npm:^1.45.11":
+  version: 1.45.16
+  resolution: "isomorphic-git@npm:1.45.16"
+  dependencies:
+    async-lock: "npm:^1.4.1"
+    clean-git-ref: "npm:^2.0.1"
+    crc-32: "npm:^1.2.0"
+    diff3: "npm:0.0.3"
+    ignore: "npm:^5.1.4"
+    minimisted: "npm:^2.0.0"
+    pako: "npm:^1.0.10"
+    pify: "npm:^4.0.1"
+    simple-get: "npm:^4.0.1"
+  bin:
+    isogit: cli.cjs
+  checksum: 10c0/d0db9053919498322bf50e0f986f1e6e32ba89ea6871ffea3c58697f31708c231b68669d0134143675b4cfa78506c9370d842c1efad4df63bad051a746188be6
   languageName: node
   linkType: hard
 

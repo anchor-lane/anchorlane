@@ -10,8 +10,10 @@ import {
   catalogProcessingExtensionPoint,
   catalogServiceRef,
 } from '@backstage/plugin-catalog-node';
+import { catalogModelExtensionPoint } from '@backstage/plugin-catalog-node/alpha';
 import { KubernetesByoCluster } from '@internal/plugin-anchor-byo-node';
-import { TEAM_ANNOTATION } from './entity';
+import { isTeamEntry, TEAM_ANNOTATION } from './entity';
+import { parseEntities } from './parser';
 import { ByoEntityProvider } from './provider';
 
 /** Shows the apps that teams bring in the catalog, within two minutes of a merge. */
@@ -25,10 +27,13 @@ export const catalogModuleAnchorByo = createBackendModule({
         catalog: catalogServiceRef,
         config: coreServices.rootConfig,
         logger: coreServices.logger,
+        model: catalogModelExtensionPoint,
         processing: catalogProcessingExtensionPoint,
         scheduler: coreServices.scheduler,
       },
-      async init({ auth, catalog, config, logger, processing, scheduler }) {
+      async init(deps) {
+        const { auth, catalog, config, logger, processing, scheduler } = deps;
+        deps.model.setEntityDataParser(parseEntities);
         if (config.getOptionalBoolean('anchor.byo.catalog') === false) return;
         const integrations = ScmIntegrations.fromConfig(config);
         const provider = new ByoEntityProvider({
@@ -42,10 +47,12 @@ export const catalogModuleAnchorByo = createBackendModule({
               { filter: { [`metadata.annotations.${TEAM_ANNOTATION}`]: team } },
               { credentials: await auth.getOwnServiceCredentials() },
             );
-            return items.map(({ apiVersion, kind, metadata, spec }) => {
-              const { uid: _uid, etag: _etag, ...rest } = metadata;
-              return { apiVersion, kind, metadata: rest, spec };
-            });
+            return items
+              .filter(e => isTeamEntry(e, team))
+              .map(({ apiVersion, kind, metadata, spec }) => {
+                const { uid: _uid, etag: _etag, ...rest } = metadata;
+                return { apiVersion, kind, metadata: rest, spec };
+              });
           },
         });
         processing.addEntityProvider(provider);

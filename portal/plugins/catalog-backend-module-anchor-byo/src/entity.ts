@@ -8,6 +8,9 @@ import YAML from 'yaml';
 
 export const TEAM_ANNOTATION = 'anchor.dev/byo-team';
 
+/** Location type of the entries that come from the provider. */
+const LOCATION = 'anchor-byo';
+
 const TYPE = /^[a-z][a-z0-9-]{0,40}$/;
 const TAG = /^[a-z0-9:+#]+(-[a-z0-9:+#]+)*$/;
 const REF = /^[A-Za-z0-9]([A-Za-z0-9:/_.-]{0,120}[A-Za-z0-9])?$/;
@@ -66,7 +69,7 @@ export function readAppEntity(options: {
   ) {
     throw new Error(`spec.owner must be ${team}`);
   }
-  const location = `anchor-byo:${team}/${app}`;
+  const location = `${LOCATION}:${team}/${app}`;
   const system = matching(spec.system, REF, '');
   return {
     apiVersion: 'backstage.io/v1alpha1',
@@ -105,3 +108,10 @@ export function readAppEntity(options: {
     },
   };
 }
+
+/** True for an entry of this team that the provider made. */
+export const isTeamEntry = (entity: Entity, team: string) =>
+  entity.metadata.namespace === team &&
+  !!entity.metadata.annotations?.[ANNOTATION_ORIGIN_LOCATION]?.startsWith(
+    `${LOCATION}:${team}/`,
+  );

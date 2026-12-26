@@ -7,6 +7,13 @@ export interface Config {
   anchor?: {
     /** Base domain of the platform. Default: anchor.localtest.me */
     domain?: string;
+    byo?: {
+      /**
+       * Host of the login service for a registry whose own host does not answer logins, such as
+       * `registry.example.com: gitlab.example.com`. The portal sends a registry login nowhere else.
+       */
+      registryTokenHosts?: { [registryHost: string]: string };
+    };
     /** Used by anchor:keycloak:create-client. */
     keycloak?: {
       /** Keycloak base URL, e.g. https://keycloak.anchor.localtest.me */

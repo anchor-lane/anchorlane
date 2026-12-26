@@ -93,6 +93,9 @@ export function createByoCheckAppAction(options: ByoActionOptions) {
         tag,
         registries: team.registries,
         login: pull,
+        tokenHosts: options.config.getOptional<Record<string, string>>(
+          'anchor.byo.registryTokenHosts',
+        ),
       });
       ctx.logger.info(`The image ${repository}:${tag} exists`);
 

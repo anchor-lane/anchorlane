@@ -14,6 +14,12 @@ const DOCKER_HUB = 'docker.io';
 /** The key Docker and Kubernetes use for a registry's login. */
 const dockerConfigKey = (host: string) =>
   host === DOCKER_HUB ? 'https://index.docker.io/v1/' : host;
+/** Registries whose login service has another host. The platform can add more in the config. */
+const TOKEN_HOSTS: Record<string, string> = {
+  [DOCKER_HUB]: 'auth.docker.io',
+  'registry.gitlab.com': 'gitlab.com',
+};
+const MAX_TOKEN_ANSWER = 64 * 1024;
 const hostOf = (registry: string) => registry.split('/')[0];
 
 /** Pull secret of one entry in the team's registry list. */
@@ -66,10 +72,29 @@ const call = (url: string, init: RequestInit = {}) =>
     signal: AbortSignal.timeout(15_000),
   });
 
+/** Text of an answer; undefined when it is longer than `maxBytes`. */
+async function readUpTo(response: Response, maxBytes: number) {
+  const reader = response.body?.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  while (reader) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      reader.cancel().catch(() => {}); // not awaited: the other side may never finish
+      return undefined;
+    }
+    parts.push(value);
+  }
+  return Buffer.concat(parts).toString('utf8');
+}
+
 /** Answers a registry's `WWW-Authenticate` header with an `Authorization` header. */
 async function authorize(
   challenge: string,
   path: string,
+  tokenHost: string,
   login?: RegistryLogin,
 ): Promise<string | undefined> {
   const basic =
@@ -87,16 +112,21 @@ async function authorize(
   );
   if (!fields.realm?.startsWith('https://')) return undefined;
   const url = new URL(fields.realm);
+  // The registry names this address, so it must not decide alone who gets the login.
+  if (url.host !== tokenHost) {
+    throw new InputError(
+      `The registry sends logins to ${url.host}, which the portal does not know. The platform team can allow it with anchor.byo.registryTokenHosts.`,
+    );
+  }
   if (fields.service) url.searchParams.set('service', fields.service);
   url.searchParams.set('scope', `repository:${path}:pull`);
   const response = await call(url.href, {
     headers: basic ? { authorization: basic } : {},
   });
   if (!response.ok) return undefined;
-  const answer = (await response.json()) as {
-    token?: string;
-    access_token?: string;
-  };
+  const text = await readUpTo(response, MAX_TOKEN_ANSWER);
+  if (text === undefined) return undefined;
+  const answer = JSON.parse(text) as { token?: string; access_token?: string };
   const token = answer.token ?? answer.access_token;
   return token ? `Bearer ${token}` : undefined;
 }
@@ -110,8 +140,10 @@ export async function checkImage(options: {
   tag: string;
   registries: string[];
   login?: RegistryLogin;
+  /** Host of the login service, by registry host, where it is not the registry itself. */
+  tokenHosts?: Record<string, string>;
 }): Promise<void> {
-  const { repository, tag, registries, login } = options;
+  const { repository, tag, registries, login, tokenHosts } = options;
   const image = parseImageName(repository);
   if (!image || !matchRegistry(repository, registries)) {
     throw new InputError(
@@ -132,6 +164,7 @@ export async function checkImage(options: {
       const authorization = await authorize(
         response.headers.get('www-authenticate') ?? '',
         image.path,
+        tokenHosts?.[image.host] ?? TOKEN_HOSTS[image.host] ?? api,
         login,
       );
       if (authorization) {
@@ -141,7 +174,8 @@ export async function checkImage(options: {
         });
       }
     }
-  } catch {
+  } catch (e) {
+    if (e instanceof InputError) throw e;
     throw new Error(`The registry ${image.host} cannot be reached`);
   }
   if (response.ok) return;
