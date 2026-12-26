@@ -81,6 +81,22 @@ export class GitopsRepo {
     };
   }
 
+  /**
+   * Fails unless this login may push. A public repository can be read with any login, so reading it
+   * proves nothing.
+   */
+  static async requirePush(url: string, login: GitLogin): Promise<void> {
+    try {
+      await git.listServerRefs({
+        ...GitopsRepo.remote(url, login),
+        forPush: true,
+        protocolVersion: 1, // version 2 has no pushing
+      });
+    } catch (e) {
+      throw explain(e);
+    }
+  }
+
   /** Branches of a repository and their newest commits, without downloading it. */
   static async branches(url: string, login?: GitLogin) {
     try {

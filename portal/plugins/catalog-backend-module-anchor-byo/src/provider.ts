@@ -13,10 +13,12 @@ import {
   ByoTeam,
   gitopsLogin,
   GitopsRepo,
+  RepositoryRefusedError,
 } from '@internal/plugin-anchor-byo-node';
 import { readAppEntity } from './entity';
 
 const MAX_APPS = 200;
+const TEAMS_AT_ONCE = 4;
 
 export interface ByoEntityProviderOptions {
   cluster: ByoCluster;
@@ -50,8 +52,17 @@ export class ByoEntityProvider implements EntityProvider {
     if (!this.connection) return;
     // If this fails, the catalog stays as it is.
     const teams = await this.options.cluster.listTeams();
-    const all: Entity[] = [];
-    for (const team of teams) all.push(...(await this.readTeam(team)));
+    // A few at a time, so that one slow host does not hold up every team.
+    const results: Entity[][] = [];
+    const queue = [...teams.entries()];
+    await Promise.all(
+      Array.from({ length: TEAMS_AT_ONCE }, async () => {
+        for (let next = queue.shift(); next; next = queue.shift()) {
+          results[next[0]] = await this.readTeam(next[1]);
+        }
+      }),
+    );
+    const all = results.flat();
     await this.connection.applyMutation({
       type: 'full',
       entities: all.map(entity => ({ entity, locationKey: 'anchor-byo' })),
@@ -61,11 +72,12 @@ export class ByoEntityProvider implements EntityProvider {
   private async readTeam(team: ByoTeam): Promise<Entity[]> {
     const { logger } = this.options;
     const last = this.seen.get(team.name);
+    const url = team.gitopsRepoUrl;
+    let commit: string | undefined;
     try {
       const login = await gitopsLogin({ ...this.options, team });
-      const url = team.gitopsRepoUrl;
       const { branches, defaultBranch } = await GitopsRepo.branches(url, login);
-      const commit = defaultBranch && branches.get(defaultBranch);
+      commit = defaultBranch && branches.get(defaultBranch);
       if (last && last.url === url && last.commit === commit) {
         return last.entities;
       }
@@ -84,7 +96,12 @@ export class ByoEntityProvider implements EntityProvider {
           team.name
         }; its catalog entries stay as they are: ${(e as Error).message}`,
       );
-      return last?.entities ?? (await this.options.known(team.name));
+      const entities = last?.entities ?? (await this.options.known(team.name));
+      // The same commit would be refused again: wait for the next one.
+      if (e instanceof RepositoryRefusedError) {
+        this.seen.set(team.name, { url, commit, entities });
+      }
+      return entities;
     }
   }
 

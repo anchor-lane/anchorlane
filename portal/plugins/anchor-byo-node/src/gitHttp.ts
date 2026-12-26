@@ -3,8 +3,7 @@ import type {
   GitHttpResponse,
   HttpClient,
 } from 'isomorphic-git';
-
-const MAX_BYTES = 100 * 1024 * 1024;
+import { checkPack, PACK_LIMITS, RepositoryRefusedError } from './packLimits';
 
 async function collect(body?: AsyncIterableIterator<Uint8Array>) {
   if (!body) return undefined;
@@ -14,7 +13,7 @@ async function collect(body?: AsyncIterableIterator<Uint8Array>) {
 }
 
 /**
- * HTTP for isomorphic-git. Unlike the one it comes with, it has a time limit and a size limit, and
+ * HTTP for isomorphic-git. Unlike the one it comes with, it has limits for time and size, and
  * it follows no redirect: that would take the login to another address.
  */
 export const gitHttp: HttpClient = {
@@ -26,7 +25,7 @@ export const gitHttp: HttpClient = {
       headers,
       body: body as BodyInit | undefined,
       redirect: 'manual',
-      signal: AbortSignal.timeout(60_000),
+      signal: AbortSignal.timeout(30_000),
     });
     if (response.status >= 300 && response.status < 400) {
       throw new Error(
@@ -34,13 +33,21 @@ export const gitHttp: HttpClient = {
       );
     }
     async function* read(): AsyncIterableIterator<Uint8Array> {
+      const chunks: Uint8Array[] = [];
       let total = 0;
       for await (const chunk of (response.body ??
         []) as AsyncIterable<Uint8Array>) {
         total += chunk.byteLength;
-        if (total > MAX_BYTES) throw new Error('The repository is too large');
-        yield chunk;
+        if (total > PACK_LIMITS.downloadBytes) {
+          throw new RepositoryRefusedError('it is too large');
+        }
+        chunks.push(chunk);
       }
+      const answer = Buffer.concat(chunks);
+      if (method === 'POST' && url.endsWith('/git-upload-pack')) {
+        await checkPack(answer);
+      }
+      yield answer;
     }
     return {
       url,

@@ -71,13 +71,21 @@ Secret there, in local and cloud mode ([ADR 0020](../adr/0020-byo-repo-credentia
 
 The user never enters an address for a login. The portal takes the GitOps repository and the
 registries from the team's AppProject, which only the platform team can change. So a token goes only
-to the host that the platform team approved. The portal tries each login before it stores it.
+to the host that the platform team approved. The portal checks that the Git login may push before it
+stores it. It checks a registry login when the app is added.
 
 - The Git login is used by the portal to push branches and open pull requests, and by Argo CD to read
   the same repository. Members of the team can replace it, but nobody can read it in the portal.
-- The portal follows no redirects when it talks to a Git host, and limits the time and size of each answer.
+- The portal follows no redirects when it talks to a Git host. It refuses a repository that is over 10 MB
+  to download, over 50 MB unpacked, or has more than 20,000 files and folders. It checks this before it
+  unpacks anything, so a team's repository cannot stop the portal for the others.
 - The registry login becomes a Secret of type `kubernetes.io/dockerconfigjson`, named
   `registry-<hash of the registry>`. The admission policy allows the portal this type only with such a name.
+- A registry can name another host for its login service. The portal sends the login there only if it
+  knows that host: `auth.docker.io` for Docker Hub, `gitlab.com` for `registry.gitlab.com`, and the ones
+  in `anchor.byo.registryTokenHosts`.
+- Catalog namespaces other than `default` belong to the teams' own apps. The portal refuses a
+  `catalog-info.yaml` from anywhere else that uses one, so nobody can take the page of a team's app.
 
 ### Storage
 

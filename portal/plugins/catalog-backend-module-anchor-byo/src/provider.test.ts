@@ -6,6 +6,8 @@ import { ScmIntegrations } from '@backstage/integration';
 import { startGitServer } from '../../anchor-byo-node/src/gitServer.testutil';
 import { ByoEntityProvider } from './provider';
 
+jest.setTimeout(30_000); // runs a real Git server
+
 const login = { username: 'bot', password: 'token' };
 const page = (name: string, owner = 'acme') =>
   `kind: Component\nmetadata: { name: ${name} }\nspec: { owner: ${owner} }\n`;
@@ -88,6 +90,19 @@ describe('ByoEntityProvider', () => {
     expect(await names()).toEqual(['users', 'old-broken']);
     delete teams.broken;
     expect(await names()).toEqual(['users']);
+  });
+
+  it('does not download a refused repository again until it changes', async () => {
+    git.commit({ 'dev/users/catalog-info.yaml': page('users') });
+    const { names, logger } = await setup({ acme: git.url });
+    expect(await names()).toEqual(['users']);
+    git.commit({ bomb: '0'.repeat(60 * 1024 * 1024) });
+    expect(await names()).toEqual(['users']);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    expect(await names()).toEqual(['users']);
+    expect(logger.warn).toHaveBeenCalledTimes(1);
+    git.commit({ bomb: '', 'dev/web/catalog-info.yaml': page('web') });
+    expect(await names()).toEqual(['users', 'web']);
   });
 
   it('shows nothing for an empty repository', async () => {

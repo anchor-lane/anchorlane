@@ -20,6 +20,10 @@ const ALWAYS_SECRET =
   /PASSWORD|PASSWD|PASSPHRASE|SECRET|TOKEN|CREDENTIAL|PRIVATE_?KEY|API_?KEY|ACCESS_?KEY|ENCRYPTION_?KEY|SIGNING_?KEY/i;
 const LIKELY_SECRET = /(^|_)(KEY|PWD|PASS|SALT|DSN|AUTH|COOKIE|SESSION)(_|$)/i;
 const URL_WITH_LOGIN = /[a-z][a-z0-9+.-]*:\/\/[^/\s:@]*:[^/\s@]+@/i;
+const PASSWORD_IN_VALUE = /(^|[;&?\s])(password|passwd|pwd)\s*=\s*[^;&\s]/i;
+/** Tokens that say what they are: GitHub, GitLab, Stripe, AWS, Slack, npm, Google, and JWTs. */
+const KNOWN_TOKEN =
+  /\b(gh[pousr]_\w{20}|github_pat_\w{20}|glpat-[\w-]{16}|[sr]k_(live|test)_\w{10}|A[KS]IA[0-9A-Z]{16}|xox[abprs]-[\w-]{10}|npm_\w{30}|AIza[\w-]{30}|eyJ[\w-]{8,}\.eyJ[\w-]{8,}\.)/;
 const PEM = /-----BEGIN [A-Z ]*PRIVATE KEY-----/;
 
 /** True when the setting may not be written to Git as a plain value. */
@@ -28,6 +32,8 @@ export function mustBeSecret(key: string, value: string): boolean {
     ALWAYS_SECRET.test(key) ||
     CHART_RESERVED.includes(key) ||
     URL_WITH_LOGIN.test(value) ||
+    PASSWORD_IN_VALUE.test(value) ||
+    KNOWN_TOKEN.test(value) ||
     PEM.test(value)
   );
 }
@@ -77,6 +83,15 @@ export function parseDotenv(text: string): ParsedEnv {
       continue;
     }
     let raw = line.slice(eq + 1).trim();
+    if (raw.startsWith('-----BEGIN')) {
+      // Its lines are not settings, although one that ends in "=" looks like one.
+      errors.push({
+        line: number,
+        message: 'a key with several lines needs quotes around it',
+      });
+      while (i < lines.length && !lines[i].includes('-----END')) i++;
+      continue;
+    }
     const quote = raw[0];
     if (quote === '"' || quote === "'" || quote === '`') {
       let end = closingQuote(raw, quote, 1);

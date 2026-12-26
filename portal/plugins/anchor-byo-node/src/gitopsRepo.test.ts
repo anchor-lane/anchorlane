@@ -2,6 +2,8 @@
 import { GitopsRepo } from './gitopsRepo';
 import { startGitServer } from './gitServer.testutil';
 
+jest.setTimeout(30_000); // runs a real Git server
+
 const login = { username: 'bot', password: 's3cret-token' };
 
 describe('GitopsRepo, against a real Git server', () => {
@@ -33,6 +35,25 @@ describe('GitopsRepo, against a real Git server', () => {
       expect(await repo.folders('dev')).toEqual(['users']);
       expect(await repo.folders('prod')).toEqual([]);
     });
+  });
+
+  it('refuses a small download that unpacks to a lot', async () => {
+    server.commit({ 'dev/bomb': '0'.repeat(60 * 1024 * 1024) });
+    const use = jest.fn();
+    await expect(GitopsRepo.open(server.url, login, use)).rejects.toThrow(
+      'cannot be read: it is too large',
+    );
+    expect(use).not.toHaveBeenCalled();
+  });
+
+  it('knows whether a login may push', async () => {
+    server.commit({ a: '1' });
+    await expect(
+      GitopsRepo.requirePush(server.url, login),
+    ).resolves.toBeUndefined();
+    await expect(
+      GitopsRepo.requirePush(server.url, { ...login, password: 'x' }),
+    ).rejects.toThrow('refused the login');
   });
 
   it('pushes a branch and keeps everything else', async () => {

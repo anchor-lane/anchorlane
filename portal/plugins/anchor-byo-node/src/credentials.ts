@@ -2,6 +2,7 @@ import {
   GithubCredentialsProvider,
   ScmIntegrationRegistry,
 } from '@backstage/integration';
+import { GitopsRepo } from './gitopsRepo';
 import { ByoCluster, ByoTeam } from './teams';
 
 /** The team's token for its GitOps repository. In byo-<team>-build, where none of its apps run. */
@@ -13,18 +14,27 @@ export interface GitLogin {
   password: string;
 }
 
-/** The GitHub App's login for this repository, if the App is installed there. */
+/**
+ * The GitHub App's login for this repository, if it may push there. Backstage may answer with the
+ * token of another installation (publicAccess), which can only read public repositories.
+ */
 export async function githubAppLogin(
   url: string,
   integrations: ScmIntegrationRegistry,
   provider: GithubCredentialsProvider,
+  /** Replaced in tests. */
+  canPush: (url: string, login: GitLogin) => Promise<void> = (u, l) =>
+    GitopsRepo.requirePush(u, l),
 ): Promise<GitLogin | undefined> {
   if (integrations.byUrl(url)?.type !== 'github') return undefined;
   try {
     const { token } = await provider.getCredentials({ url });
-    return token ? { username: 'x-access-token', password: token } : undefined;
+    if (!token) return undefined;
+    const login = { username: 'x-access-token', password: token };
+    await canPush(url, login);
+    return login;
   } catch {
-    // The App is not installed on that account.
+    // The App is not installed there, or may only read.
     return undefined;
   }
 }

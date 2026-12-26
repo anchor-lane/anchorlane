@@ -53,6 +53,23 @@ describe('parseDotenv', () => {
   });
 });
 
+it('leaves out a key without quotes, and does not read its lines as settings', () => {
+  const { entries, errors } = parseDotenv(
+    [
+      'A=1',
+      'KEY=-----BEGIN PRIVATE KEY-----',
+      'canary',
+      'Y2FuYXJ5=',
+      '-----END PRIVATE KEY-----',
+      'B=2',
+    ].join('\n'),
+  );
+  expect(entries.map(e => e.key)).toEqual(['A', 'B']);
+  expect(errors).toEqual([
+    { line: 2, message: 'a key with several lines needs quotes around it' },
+  ]);
+});
+
 describe('secret settings', () => {
   it.each([
     ['DB_PASSWORD', 'x'],
@@ -61,6 +78,12 @@ describe('secret settings', () => {
     ['DATABASE_URL', 'postgres://db/app'],
     ['REDIS', 'redis://:pw@cache:6379'],
     ['CERT', '-----BEGIN RSA PRIVATE KEY-----\nx'],
+    ['DB_CONNECTION', 'Server=db;User Id=sa;Password=x;'],
+    ['QUEUE', 'amqp://mq?user=a&pwd=x'],
+    ['STRIPE', `sk_live_${'a'.repeat(24)}`],
+    ['GH', `ghp_${'a'.repeat(36)}`],
+    ['AWS', `AKIA${'A'.repeat(16)}`],
+    ['JWT', `eyJ${'a'.repeat(12)}.eyJ${'b'.repeat(12)}.c`],
   ])('%s must be a secret', (key, value) => {
     expect(mustBeSecret(key, value)).toBe(true);
     expect(looksSecret(key, value)).toBe(true);
@@ -79,6 +102,7 @@ describe('secret settings', () => {
     ['USERS_URL', 'http://users:3000'],
     ['KEYBOARD', 'x'],
     ['AUTHOR', 'x'],
+    ['RESET_URL', 'https://users.test/reset?password='],
   ])('%s is plain', (key, value) => {
     expect(looksSecret(key, value)).toBe(false);
   });

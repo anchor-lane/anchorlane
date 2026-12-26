@@ -96,6 +96,42 @@ describe('checkImage', () => {
     ).resolves.toBeUndefined();
   });
 
+  it('sends the login only to a host it knows', async () => {
+    const seen: (string | null)[] = [];
+    server.use(
+      http.head(
+        'https://ghcr.io/v2/acme/users/manifests/1.0.0',
+        ({ request }) =>
+          new HttpResponse(null, {
+            status: request.headers.get('authorization') ? 200 : 401,
+            headers: {
+              'www-authenticate': 'Bearer realm="https://login.test/token"',
+            },
+          }),
+      ),
+      http.get('https://login.test/token', ({ request }) => {
+        seen.push(request.headers.get('authorization'));
+        return HttpResponse.json({ token: 'pull' });
+      }),
+    );
+    await expect(check({ login })).rejects.toThrow(
+      'sends logins to login.test, which the portal does not know',
+    );
+    expect(seen).toEqual([]);
+    await check({ login, tokenHosts: { 'ghcr.io': 'login.test' } });
+    expect(seen).toEqual([basic]);
+  });
+
+  it('reads no endless answer from the login service', async () => {
+    server.use(
+      ...tokenRegistry(false).slice(0, 1),
+      http.get('https://ghcr.io/token', () =>
+        HttpResponse.json({ token: 'pull', more: 'x'.repeat(100_000) }),
+      ),
+    );
+    await expect(check({ login })).rejects.toThrow('login was refused');
+  });
+
   it('sends no login to a token address without https', async () => {
     server.use(
       http.head(

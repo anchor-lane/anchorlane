@@ -5,6 +5,7 @@
  */
 export * from './credentials';
 export * from './gitopsRepo';
+export { RepositoryRefusedError } from './packLimits';
 export * from './pullRequest';
 export * from './registry';
 export * from './teams';
