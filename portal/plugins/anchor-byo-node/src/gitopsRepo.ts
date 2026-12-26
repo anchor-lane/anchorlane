@@ -65,8 +65,8 @@ function explain(error: unknown): Error {
 export class GitopsRepo {
   private constructor(
     private readonly dir: string,
-    private readonly url: string,
-    private readonly login: GitLogin | undefined,
+    readonly url: string,
+    readonly login: GitLogin | undefined,
     readonly defaultBranch: string,
     /** Newest commit of the default branch. */
     readonly head: string,

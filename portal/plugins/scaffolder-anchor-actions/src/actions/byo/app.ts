@@ -13,13 +13,13 @@ import YAML from 'yaml';
 import { z } from 'zod/v3';
 import { ZodImpl } from '../../lib/input';
 
-const PATH = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/;
+export const PATH = /^\/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*$/;
 /** `shop` or `system:default/shop`. */
 const SYSTEM =
   /^(system:)?(default\/)?([A-Za-z0-9]([A-Za-z0-9_.-]{0,61}[A-Za-z0-9])?)$/i;
 const KEY = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
-const envSettings = (zod: ZodImpl) =>
+export const envSettings = (zod: ZodImpl) =>
   zod
     .object({
       plain: zod
@@ -34,23 +34,65 @@ const envSettings = (zod: ZodImpl) =>
       storedFor: zod
         .string()
         .nullish()
-        .describe('<team>/<name> that the secret settings were stored for'),
+        .describe(
+          '<team>/<name>/<env> that the secret settings were stored for',
+        ),
     })
     .strict();
+
+export const teamName = (zod: ZodImpl) =>
+  zod.string().regex(/^(?!byo-)(?!.*--)[a-z]([a-z0-9-]{0,28}[a-z0-9])?$/, {
+    message: 'must be the name of a team that is set up for its own apps',
+  });
+
+export const appName = (zod: ZodImpl) =>
+  zod.string().regex(APP_NAME_PATTERN, {
+    message:
+      'must be lowercase letters, digits and single dashes, 3 to 40 characters, starting with a letter',
+  });
+
+export const imageTag = (zod: ZodImpl) =>
+  zod
+    .string()
+    .regex(TAG_PATTERN)
+    .refine(t => !isMovingTag(t), {
+      message:
+        'must be a fixed version such as 1.4.2: a tag that moves, such as latest, is not deployed again',
+    });
+
+export type EnvSettings = z.output<ReturnType<typeof envSettings>>;
+
+/** What is wrong with the settings, by setting. Never contains a value. */
+export function settingsProblems(
+  settings: Partial<EnvSettings>,
+  /** `<team>/<name>/<env>` */
+  target: string,
+): [key: string, message: string][] {
+  const { plain = {}, secretKeys = [], storedFor } = settings;
+  const problems: [string, string][] = [];
+  if (storedFor && storedFor !== target) {
+    problems.push(['storedFor', 'the secrets were stored for another app']);
+  }
+  for (const [key, value] of Object.entries(plain)) {
+    if (mustBeSecret(key, value)) {
+      problems.push([key, 'looks like a secret: store it as one']);
+    }
+    if (secretKeys.includes(key)) problems.push([key, 'is set twice']);
+  }
+  for (const key of [...Object.keys(plain), ...secretKeys]) {
+    if (PLATFORM_KEYS.includes(key)) {
+      problems.push([key, 'is set by Anchorlane']);
+    }
+  }
+  return problems;
+}
 
 /** Everything a team says about an app whose image already exists. */
 export const appShape = (zod: ZodImpl) =>
   zod
     .object({
-      team: zod
-        .string()
-        .regex(/^(?!byo-)(?!.*--)[a-z]([a-z0-9-]{0,28}[a-z0-9])?$/, {
-          message: 'must be the name of a team that is set up for its own apps',
-        }),
-      name: zod.string().regex(APP_NAME_PATTERN, {
-        message:
-          'must be lowercase letters, digits and single dashes, 3 to 40 characters, starting with a letter',
-      }),
+      team: teamName(zod),
+      name: appName(zod),
       description: zod.string().trim().min(1).max(200),
       system: zod
         .string()
@@ -76,13 +118,7 @@ export const appShape = (zod: ZodImpl) =>
               message:
                 'must include the registry and no version, such as ghcr.io/acme/users',
             }),
-          tag: zod
-            .string()
-            .regex(TAG_PATTERN)
-            .refine(t => !isMovingTag(t), {
-              message:
-                'must be a fixed version such as 1.4.2: a tag that moves, such as latest, is not deployed again',
-            }),
+          tag: imageTag(zod),
           registry: zod
             .string()
             .nullish()
@@ -101,20 +137,9 @@ export const appShape = (zod: ZodImpl) =>
     .strict()
     .superRefine((app, ctx) => {
       for (const env of ['dev', 'prod'] as const) {
-        const { plain = {}, secretKeys = [], storedFor } = app[env] ?? {};
-        const refuse = (key: string, message: string) =>
+        const target = `${app.team}/${app.name}/${env}`;
+        for (const [key, message] of settingsProblems(app[env] ?? {}, target)) {
           ctx.addIssue({ code: 'custom', path: [env, key], message });
-        if (storedFor && storedFor !== `${app.team}/${app.name}`) {
-          refuse('storedFor', 'the secrets were stored for another app');
-        }
-        for (const [key, value] of Object.entries(plain)) {
-          if (mustBeSecret(key, value)) {
-            refuse(key, 'looks like a secret: store it as one');
-          }
-          if (secretKeys.includes(key)) refuse(key, 'is set twice');
-        }
-        for (const key of [...Object.keys(plain), ...secretKeys]) {
-          if (PLATFORM_KEYS.includes(key)) refuse(key, 'is set by Anchorlane');
         }
       }
     })
@@ -154,6 +179,12 @@ export function buildByoValues(app: ByoApp, env: AppEnv, domain: string) {
   };
 }
 
+/** Says which settings are in the Secret. An update rewrites this line. */
+export const secretComment = (name: string, keys: string[]) =>
+  `The Secret ${envSecretName(
+    name,
+  )} was entered in the portal and holds: ${keys.join(', ')}.`;
+
 const comment = (...lines: string[]) => lines.map(l => `# ${l}\n`).join('');
 
 function valuesYaml(app: ByoApp, env: AppEnv, domain: string) {
@@ -166,13 +197,7 @@ function valuesYaml(app: ByoApp, env: AppEnv, domain: string) {
             'Not deployed yet: that needs a config.yaml in this folder, which promotion adds.',
           ]
         : []),
-      ...(secretKeys.length > 0
-        ? [
-            `The Secret ${envSecretName(
-              app.name,
-            )} was entered in the portal and holds: ${secretKeys.join(', ')}.`,
-          ]
-        : []),
+      ...(secretKeys.length > 0 ? [secretComment(app.name, secretKeys)] : []),
     ) + YAML.stringify(buildByoValues(app, env, domain), { lineWidth: 0 })
   );
 }

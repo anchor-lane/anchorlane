@@ -112,6 +112,32 @@ describe('anchor-secrets router', () => {
     expect(JSON.parse(res.text).namespace).toBe('byo-acme-prod');
   });
 
+  it('merges on request, and only where the store can', async () => {
+    const plain = setup(['group:default/acme']);
+    const refused = await post(plain.app, '/acme/db?mode=merge', { K: CANARY });
+    expect(refused.status).toBe(400);
+    expect(refused.text).toContain('cannot be changed in cloud mode');
+    expect(
+      (await post(plain.app, '/acme/db?mode=x', { K: CANARY })).status,
+    ).toBe(400);
+    expect(plain.store.puts).toEqual([]);
+
+    const store = Object.assign(new MemoryStore(), { merge: jest.fn() });
+    const { app, lines } = setup(['group:default/acme'], store);
+    const res = await post(app, '/acme/db?mode=merge', { K: CANARY });
+    expect(res.status).toBe(200);
+    expect(store.merge).toHaveBeenCalledWith(
+      expect.objectContaining({ namespace: 'byo-acme-dev', name: 'db' }),
+      { K: CANARY },
+    );
+    expect(store.puts).toEqual([]);
+    expect(lines.join() + res.text).not.toContain(CANARY);
+    const other = setup(['group:default/other'], store);
+    expect(
+      (await post(other.app, '/acme/db?mode=merge', { K: 'v' })).status,
+    ).toBe(403);
+  });
+
   it('is idempotent: the same request twice succeeds', async () => {
     const { app } = setup(['group:default/acme']);
     expect((await post(app, '/acme/db', { K: 'v' })).status).toBe(200);

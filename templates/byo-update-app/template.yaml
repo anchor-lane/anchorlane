@@ -1,0 +1,105 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: byo-update-app
+  title: Update your own app
+  description: >-
+    Change the version, port, paths or settings of an app that your team brought. Only what you enter
+    changes, through a pull request in your GitOps repository.
+  tags: [bring-your-own, update]
+spec:
+  owner: group:platform
+  type: service
+
+  parameters:
+    - title: App
+      required: [app, env]
+      properties:
+        app:
+          title: App
+          type: string
+          description: An app of your team.
+          ui:field: EntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              kind: Component
+              metadata.annotations.anchor.dev/byo-team:
+                exists: true
+        env:
+          title: Environment
+          type: string
+          description: Changes for prod are saved for later. The app is not deployed there yet.
+          default: dev
+          enum: [dev, prod]
+          enumNames: [Dev, Prod]
+    - title: What changes
+      description: Leave everything empty that should stay as it is.
+      properties:
+        tag:
+          title: New version
+          type: string
+          description: A version of the image that exists, such as 1.4.2.
+          pattern: '^[A-Za-z0-9_][A-Za-z0-9._-]{0,127}$'
+        port:
+          title: Port
+          type: integer
+          minimum: 1024
+          maximum: 65535
+        healthPath:
+          title: Health path
+          type: string
+          pattern: '^/\S*$'
+        readinessPath:
+          title: Readiness path
+          type: string
+          pattern: '^/\S*$'
+        metricsPath:
+          title: Metrics path
+          type: string
+          pattern: '^/\S*$'
+    - title: Settings
+      properties:
+        settings:
+          title: Settings to add or change
+          type: object
+          description: Read in your browser. The other settings stay. Secret settings are stored in the cluster and never written to Git.
+          ui:field: ByoEnv
+          ui:options:
+            update: true
+        remove:
+          title: Settings to remove
+          type: array
+          description: Names of settings that are not secret.
+          items:
+            type: string
+            pattern: '^[A-Za-z_][A-Za-z0-9_]*$'
+
+  steps:
+    - id: update
+      name: Propose the change in your GitOps repository
+      action: anchor:byo:update-app
+      input:
+        team: ${{ parameters.app | parseEntityRef | pick('namespace') }}
+        name: ${{ parameters.app | parseEntityRef | pick('name') }}
+        env: ${{ parameters.env }}
+        change:
+          tag: ${{ parameters.tag }}
+          port: ${{ parameters.port }}
+          healthPath: ${{ parameters.healthPath }}
+          readinessPath: ${{ parameters.readinessPath }}
+          metricsPath: ${{ parameters.metricsPath }}
+          settings: ${{ parameters.settings }}
+          remove: ${{ parameters.remove }}
+
+  output:
+    links:
+      - title: Pull request
+        if: ${{ steps.update.output.pullRequestUrl }}
+        url: ${{ steps.update.output.pullRequestUrl }}
+      - title: App in the catalog
+        icon: catalog
+        entityRef: ${{ parameters.app }}
+    text:
+      - title: Next step
+        content: ${{ steps.update.output.nextStep }}

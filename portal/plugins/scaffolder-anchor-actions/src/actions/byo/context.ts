@@ -6,13 +6,21 @@ import {
   ScmIntegrationRegistry,
   ScmIntegrations,
 } from '@backstage/integration';
+import { envSecretName } from '@internal/plugin-anchor-byo-common';
 import {
   ByoCluster,
   ByoTeam,
+  checkImage,
   gitopsLogin,
+  GitopsRepo,
   KubernetesByoCluster,
+  loginFromDockerConfig,
+  openPullRequest,
+  pullSecretName,
 } from '@internal/plugin-anchor-byo-node';
+import { commitTaskTrailer } from '../../lib/ownership';
 import { mayWriteTeam } from '../../lib/repoCredential';
+import { AppEnv } from './app';
 
 export interface ByoActionOptions {
   config: Config;
@@ -86,6 +94,101 @@ export function byoContext(options: ByoActionOptions) {
         );
       }
       return login;
+    },
+
+    /** Login of one of the team's registries, if one is stored. */
+    async registryLogin(team: ByoTeam, registry: string) {
+      const secret = await cluster.readSecret(
+        `byo-${team.name}-dev`,
+        pullSecretName(registry),
+      );
+      return loginFromDockerConfig(registry, secret?.['.dockerconfigjson']);
+    },
+
+    checkImage: (image: Parameters<typeof checkImage>[0]) =>
+      checkImage({
+        ...image,
+        tokenHosts: config.getOptional<Record<string, string>>(
+          'anchor.byo.registryTokenHosts',
+        ),
+      }),
+
+    /**
+     * Names of the settings in the app's Secret, after checking that `wanted` are there. Undefined
+     * where the portal cannot see them (cloud mode).
+     */
+    async secretKeys(
+      team: ByoTeam,
+      name: string,
+      env: AppEnv,
+      wanted: string[],
+    ) {
+      const store = config.getOptionalString('anchor.secrets.store');
+      if ((store ?? 'kubernetes') !== 'kubernetes') return undefined;
+      const stored = await cluster.readSecret(
+        `byo-${team.name}-${env}`,
+        envSecretName(name),
+      );
+      const keys = Object.keys(stored ?? {});
+      const missing = wanted.filter(key => !keys.includes(key));
+      if (missing.length > 0) {
+        throw new InputError(
+          `These secret settings are not stored in ${env}: ${missing.join(
+            ', ',
+          )}. Store them in the form.`,
+        );
+      }
+      return keys;
+    },
+
+    /**
+     * Pushes a branch and opens a pull request where the host has them. Returns its address. If it
+     * cannot be opened, the branch is deleted again, so that the form can be sent once more.
+     */
+    async propose(
+      ctx: {
+        logger: { info(m: string): unknown; error(m: string): unknown };
+        task?: { id?: string };
+      },
+      repo: GitopsRepo,
+      change: {
+        branch: string;
+        files: Record<string, string>;
+        commit: string;
+        title: string;
+        body: string;
+      },
+    ): Promise<string | undefined> {
+      const { branch, files, commit, title, body } = change;
+      const trailer = ctx.task?.id ? ['', commitTaskTrailer(ctx.task.id)] : [];
+      await repo.pushBranch({
+        branch,
+        files,
+        message: [commit, ...trailer].join('\n'),
+      });
+      ctx.logger.info(`Pushed the branch ${branch}`);
+      try {
+        const address = await openPullRequest({
+          url: repo.url,
+          login: repo.login!,
+          integrations,
+          branch,
+          base: repo.defaultBranch,
+          title,
+          body,
+        });
+        if (address) ctx.logger.info(`Opened ${address}`);
+        return address;
+      } catch (error) {
+        await repo.deleteBranch(branch).then(
+          () => ctx.logger.info(`Deleted the branch ${branch} again`),
+          () =>
+            ctx.logger.error(
+              `Could not delete the branch ${branch}. Delete it before you try again.`,
+            ),
+        );
+        throw error;
+      }
     },
   };
 }

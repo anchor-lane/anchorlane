@@ -279,9 +279,19 @@ export function createRouter(o: RouterOptions): express.Router {
         throw new InputError(`Invalid body: ${describeIssues(parsed.error)}`);
       }
       const { values } = parsed.data;
+      const { mode = 'replace' } = req.query;
+      if (mode !== 'replace' && mode !== 'merge') {
+        throw new InputError('mode must be replace or merge');
+      }
+      if (mode === 'merge' && !o.store.merge) {
+        throw new InputError(
+          'Single secret settings cannot be changed in cloud mode yet',
+        );
+      }
 
       try {
-        await o.store.put(target, values);
+        if (mode === 'merge') await o.store.merge!(target, values);
+        else await o.store.put(target, values);
       } catch (e) {
         // Log the error class only: upstream error text is not guaranteed free of request data.
         o.logger.error(
@@ -298,7 +308,9 @@ export function createRouter(o: RouterOptions): express.Router {
       }
       const keys = Object.keys(values).sort();
       o.logger.info(
-        `${user} stored secret ${target.namespace}/${target.name} (${keys.length} keys)`,
+        `${user} stored secret ${target.namespace}/${target.name} (${
+          keys.length
+        } keys${mode === 'merge' ? ', others kept' : ''})`,
       );
       res
         .status(200)

@@ -9,7 +9,7 @@ import {
 export interface EnvValue {
   plain: Record<string, string>;
   secretKeys: string[];
-  /** `<team>/<app>` whose Secret holds the secret settings. */
+  /** `<team>/<app>/<env>` whose Secret holds the secret settings. */
   storedFor?: string;
   /** Text was entered but not read yet. */
   unread?: boolean;

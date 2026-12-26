@@ -85,6 +85,7 @@ a health probe in Grafana, with no change to the app's code.
 - [x] `byo-app` template (service kind): git URL, image, port, health paths, `.env` intake per environment
 - [ ] `anchor:byo:add-app` works with any git host (PR on GitHub, GitLab and Bitbucket; branch push elsewhere). GitHub is tested live;
   GitLab and Bitbucket so far only against a test server
+- [ ] Updates as pull requests: an "Update your own app" form and a script for the team's own pipeline ([ADR 0029](adr/0029-register-a-ready-made-image.md))
 - [x] Monitoring baseline: Traefik RED per app, Loki logs, blackbox probe on the health path, alerts, BYO dashboard
 
 ## Week 9: Build from repo

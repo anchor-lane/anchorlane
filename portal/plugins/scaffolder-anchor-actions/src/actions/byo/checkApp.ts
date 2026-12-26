@@ -1,13 +1,7 @@
 import { InputError } from '@backstage/errors';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import { JsonObject } from '@backstage/types';
-import { envSecretName } from '@internal/plugin-anchor-byo-common';
-import {
-  checkImage,
-  GitopsRepo,
-  loginFromDockerConfig,
-  pullSecretName,
-} from '@internal/plugin-anchor-byo-node';
+import { GitopsRepo } from '@internal/plugin-anchor-byo-node';
 import { parseInput } from '../../lib/input';
 import { passOnce, requireNoTaskRecovery } from '../../lib/ownership';
 import { appShape, requireNewApp } from './app';
@@ -19,9 +13,6 @@ const inputShape = { app: appShape };
 /** Checks everything that a later step depends on, before anything is created. */
 export function createByoCheckAppAction(options: ByoActionOptions) {
   const byo = byoContext(options);
-  const secretsInCluster =
-    (options.config.getOptionalString('anchor.secrets.store') ??
-      'kubernetes') === 'kubernetes';
 
   return createTemplateAction({
     id: BYO_CHECK_APP_ID,
@@ -72,53 +63,26 @@ export function createByoCheckAppAction(options: ByoActionOptions) {
       if (registry && !repository.startsWith(`${registry}/`)) {
         throw new InputError(`${repository} is not in ${registry}`);
       }
-      const pull = registry
-        ? loginFromDockerConfig(
-            registry,
-            (
-              await byo.cluster.readSecret(
-                `byo-${team.name}-dev`,
-                pullSecretName(registry),
-              )
-            )?.['.dockerconfigjson'],
-          )
-        : undefined;
+      const pull = registry && (await byo.registryLogin(team, registry));
       if (registry && !pull) {
         throw new InputError(
           `No login is stored for ${registry}. Enter it in the form.`,
         );
       }
-      await checkImage({
+      await byo.checkImage({
         repository,
         tag,
         registries: team.registries,
-        login: pull,
-        tokenHosts: options.config.getOptional<Record<string, string>>(
-          'anchor.byo.registryTokenHosts',
-        ),
+        login: pull || undefined,
       });
       ctx.logger.info(`The image ${repository}:${tag} exists`);
 
-      if (secretsInCluster) {
-        for (const env of ['dev', 'prod'] as const) {
-          const wanted = app[env]?.secretKeys ?? [];
-          if (wanted.length === 0) continue;
-          const name = envSecretName(app.name);
-          const stored = await byo.cluster.readSecret(
-            `byo-${team.name}-${env}`,
-            name,
-          );
-          const missing = wanted.filter(key => !(key in (stored ?? {})));
-          if (missing.length > 0) {
-            throw new InputError(
-              `These secret settings are not stored in ${env}: ${missing.join(
-                ', ',
-              )}. Store them in the form.`,
-            );
-          }
+      for (const env of ['dev', 'prod'] as const) {
+        const wanted = app[env]?.secretKeys ?? [];
+        if (wanted.length > 0) {
+          await byo.secretKeys(team, app.name, env, wanted);
         }
       }
-
       await passOnce(ctx);
       done();
       ctx.logger.info(`${app.name} can be added`);

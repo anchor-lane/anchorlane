@@ -59,7 +59,12 @@ export function useByoApi() {
         name: string,
         env: Env,
         values: Record<string, string>,
-      ) => call(team, secret(name, env), { values }),
+        /** Keep the stored settings that are not in `values`. */
+        merge = false,
+      ) =>
+        call(team, `${secret(name, env)}${merge ? '&mode=merge' : ''}`, {
+          values,
+        }),
     };
   }, [discovery, fetch]);
 }

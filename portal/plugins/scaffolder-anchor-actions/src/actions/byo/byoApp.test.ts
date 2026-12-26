@@ -15,6 +15,7 @@ import { config, mockContext } from '../../__testUtils__';
 import { createByoAddAppAction } from './addApp';
 import { appShape, buildByoValues } from './app';
 import { createByoCheckAppAction } from './checkApp';
+import { createByoUpdateAppAction } from './updateApp';
 
 jest.setTimeout(30_000); // runs a real Git server
 
@@ -93,7 +94,7 @@ describe('a team’s own app', () => {
   afterEach(() => git.close());
 
   function run(
-    which: 'check' | 'add',
+    which: 'check' | 'add' | 'update',
     input: object,
     o: { host?: string; user?: unknown; dry?: boolean; team?: boolean } = {},
   ) {
@@ -118,11 +119,15 @@ describe('a team’s own app', () => {
           secrets[`${ns}/${name}`],
       },
     };
-    const action =
-      which === 'check'
-        ? createByoCheckAppAction(options)
-        : createByoAddAppAction(options);
-    const c = mockContext({ app: input } as JsonObject, { isDryRun: o.dry });
+    const action = {
+      check: createByoCheckAppAction,
+      add: createByoAddAppAction,
+      update: createByoUpdateAppAction,
+    }[which](options) as ReturnType<typeof createByoAddAppAction>;
+    const c = mockContext(
+      (which === 'update' ? input : { app: input }) as JsonObject,
+      { isDryRun: o.dry },
+    );
     const ctx = {
       ...c.ctx,
       user: 'user' in o ? o.user : member('acme'),
@@ -274,7 +279,7 @@ describe('a team’s own app', () => {
       { dev: { plain: { DB: 'postgres://u:canary@db/x' } } },
       { dev: { plain: { PORT: '3000' } } },
       { dev: { plain: { A: '1' }, secretKeys: ['A'] } },
-      { dev: { storedFor: 'acme/other' } },
+      { dev: { storedFor: 'acme/users/prod' } },
       { extra: 1 },
     ]) {
       for (const which of ['check', 'add'] as const) {
@@ -329,5 +334,153 @@ describe('a team’s own app', () => {
     const add = run('add', check.outputs().app as object, o);
     await add.done;
     expect(add.logged()).toContain('dev/users/values.yaml');
+  });
+
+  describe('is updated', () => {
+    const VALUES = `# Settings of users in dev, for the Anchorlane chart anchor-app.
+# The Secret users-env was entered in the portal and holds: DATABASE_URL.
+kind: service
+image:
+  repository: ghcr.io/acme/users
+  tag: 0.9.0 # pinned by Ann
+port: 3000
+probes: { livenessPath: /health }
+
+env:
+  # how much to log
+  LOG_LEVEL: info
+  OLD: "1"
+envFromSecret:
+  - users-env
+resources:
+  limits: { memory: 256Mi }
+`;
+    const file = 'dev/users/values.yaml';
+    const change = (over: object, more: object = {}) => ({
+      team: 'acme',
+      name: 'users',
+      change: over,
+      ...more,
+    });
+    const diff = (branch: string) =>
+      git
+        .git('diff', '-U0', 'trunk', branch)
+        .split('\n')
+        .filter(l => /^[+-](?![+-])/.test(l));
+    beforeEach(() => git.commit({ [file]: VALUES }));
+
+    it('changes the version and nothing else', async () => {
+      const update = run('update', change({ tag: '1.0.0' }));
+      await update.done;
+      const branch = update.outputs().branch as string;
+      expect(branch).toMatch(/^update-users-dev-[0-9a-f]{8}$/);
+      expect(diff(branch)).toEqual([
+        '-  tag: 0.9.0 # pinned by Ann',
+        '+  tag: 1.0.0 # pinned by Ann',
+      ]);
+      expect(git.git('log', '-1', '--format=%B', branch)).toBe(
+        'feat(dev): update users to 1.0.0\n\nAnchor-Task: task-1',
+      );
+      // Sent twice: the same branch.
+      await expect(
+        run('update', change({ tag: '1.0.0' })).done,
+      ).rejects.toThrow('already has a branch');
+    });
+
+    it('changes settings, and restarts the app for new secrets', async () => {
+      secrets['byo-acme-dev/users-env'].API_KEY = 'canary-2';
+      secrets['byo-acme-dev/users-env'].LOG_LEVEL = 'canary-3';
+      const update = run(
+        'update',
+        change({
+          port: 3001,
+          metricsPath: '/metrics',
+          settings: {
+            plain: { REGION: 'eu', ON: 'true' },
+            secretKeys: ['API_KEY', 'LOG_LEVEL'],
+            storedFor: 'acme/users/dev',
+          },
+          remove: ['OLD'],
+        }),
+      );
+      await update.done;
+      const text = show(`${update.outputs().branch}:${file}`);
+      expect(text).toContain('holds: DATABASE_URL, API_KEY, LOG_LEVEL.');
+      expect(YAML.parse(text)).toEqual({
+        ...YAML.parse(VALUES),
+        port: 3001,
+        metrics: { path: '/metrics' },
+        env: { REGION: 'eu', ON: 'true' },
+        secretsUpdatedAt: expect.stringMatching(/^2\d{3}-/),
+      });
+    });
+
+    it('says in the merge request what changes, without values', async () => {
+      let body = '';
+      server.use(
+        http.post(
+          'https://gitlab.com/api/v4/projects/team%2Fgitops/merge_requests',
+          async ({ request }) => {
+            body = ((await request.json()) as any).description;
+            return HttpResponse.json({ web_url: 'https://gitlab.com/mr/1' });
+          },
+        ),
+      );
+      const update = run(
+        'update',
+        change({ port: 4000, settings: { plain: { A: 'visible-value' } } }),
+        { host: 'gitlab.com' },
+      );
+      await update.done;
+      expect(update.outputs().pullRequestUrl).toBe('https://gitlab.com/mr/1');
+      expect(body).toContain('- Port: `3000` → `4000`\n- Settings: A\n');
+      expect(body).not.toContain('visible-value');
+    });
+
+    it('refuses what cannot work', async () => {
+      const cases: [object, string][] = [
+        [change({}), 'Nothing to change'],
+        [change({ port: 3000 }), 'Nothing to change'],
+        [change({ remove: ['NOPE'] }), 'Not a setting in values.yaml: NOPE'],
+        [change({ port: 1 }, { name: 'nobody' }), 'greater than or equal'],
+        [
+          change({ port: 3001 }, { name: 'nobody' }),
+          'has no dev/nobody/values.yaml',
+        ],
+        [
+          change({ port: 3001 }, { env: 'prod' }),
+          'has no prod/users/values.yaml',
+        ],
+        [
+          change({ settings: { secretKeys: ['NEW'] } }),
+          'not stored in dev: NEW',
+        ],
+        [
+          change({ settings: { plain: { DB_PASSWORD: 'canary' } } }),
+          'looks like a secret',
+        ],
+        [
+          change({ settings: { storedFor: 'acme/users/prod' } }),
+          'stored for another app',
+        ],
+        [change({ tag: 'latest' }), 'fixed version'],
+        [
+          change({ port: 3001 }, { team: 'other' }),
+          'not a member of team other',
+        ],
+      ];
+      for (const [input, message] of cases) {
+        await expect(run('update', input).done).rejects.toThrow(message);
+      }
+      git.commit({ [file]: VALUES.replace('ghcr.io/acme', 'evil.test/acme') });
+      await expect(
+        run('update', change({ tag: '1.0.0' })).done,
+      ).rejects.toThrow('is not in a registry of this team');
+      git.commit({ [file]: 'a: [' });
+      await expect(run('update', change({ port: 1025 })).done).rejects.toThrow(
+        'not a valid YAML file',
+      );
+      expect(git.git('branch', '--format=%(refname:short)')).toBe('trunk');
+    });
   });
 });

@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Access, messageOf, useByoApi } from './api';
 
+const APP_REF = /^component:([^/]+)\/([^/]+)$/i;
+
 /** Name of the group chosen on the first page, such as `acme` for `group:default/acme`. */
 export function teamOf(formContext: any): string | undefined {
-  const owner = formContext?.formData?.owner;
+  const { owner, app } = formContext?.formData ?? {};
+  // The update form has an app, `component:acme/users`: its namespace is the team.
+  if (typeof app === 'string') return APP_REF.exec(app)?.[1];
   return typeof owner === 'string'
     ? owner.split('/').pop()?.split(':').pop() || undefined
     : undefined;
 }
 
 export function appOf(formContext: any): string | undefined {
-  const name = formContext?.formData?.name;
+  const { name, app } = formContext?.formData ?? {};
+  if (typeof app === 'string') return APP_REF.exec(app)?.[2];
   return typeof name === 'string' && name ? name : undefined;
 }
 

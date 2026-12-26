@@ -1,6 +1,6 @@
 # BYO onboarding guide
 
-> **Works today (week 8):** section 1 by hand, and section 2, "use my image", for services in dev.
+> **Works today (week 8):** section 1 by hand, and section 2, "use my image", for services in dev, with updates.
 > **Planned:** everything else. Week 10 covers frontends and the gateway, week 12 libraries and
 > removing an app.
 
@@ -67,7 +67,33 @@ Then:
 If something fails, nothing stays behind except the logins and secrets that you stored. Correct the
 form and send it again.
 
-To change the version or a setting later, edit `dev/users/values.yaml` in your GitOps repository.
+### Change the app later
+
+Every change is a pull request in your GitOps repository. Merge it to deploy. There are three ways:
+
+**In the portal.** Open **Create**, choose **Update your own app**, and pick the app. Enter only what
+changes: the version, port, paths or settings. The rest of `values.yaml` stays as it is, also what you
+edited by hand. New secret settings are added to the stored ones, and the app restarts when you merge.
+
+- A secret is stored when you press **Store**, before the pull request. The running app does not read
+  it until it restarts for any reason.
+- Secret settings cannot be removed in the portal yet. In cloud mode they cannot be changed either.
+
+**From your pipeline.** Copy
+[`update-image.sh`](https://github.com/anchor-lane/anchorlane/blob/main/examples/pipelines/update-image.sh)
+into your source repository and run it after the image is pushed. It proposes the new version and
+changes nothing else. There are examples for
+[GitHub Actions](https://github.com/anchor-lane/anchorlane/blob/main/examples/pipelines/github-actions.yml),
+[GitLab CI](https://github.com/anchor-lane/anchorlane/blob/main/examples/pipelines/gitlab-ci.yml) and
+[Bitbucket Pipelines](https://github.com/anchor-lane/anchorlane/blob/main/examples/pipelines/bitbucket-pipelines.yml).
+Any other system that has `sh`, `git`, `curl` and `awk` works too.
+
+- It needs a token for the GitOps repository only, from the table above. Keep it as a protected secret
+  of your pipeline, and run the script only for version tags. The portal never sees this token.
+- Running it again for the same version does nothing. A pull request for an older version stays open:
+  close it.
+
+**By hand.** Edit `dev/users/values.yaml`.
 
 ## 3. Register a service: "build from repo"
 

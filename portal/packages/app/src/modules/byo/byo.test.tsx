@@ -105,7 +105,7 @@ describe('EnvField', () => {
     expect(field.last()).toEqual({
       plain: { LOG_LEVEL: 'info' },
       secretKeys: ['DB_PASSWORD', 'CACHE_KEY'],
-      storedFor: 'acme/users',
+      storedFor: 'acme/users/dev',
     });
     expect(validateEnv(field.last())).toBeUndefined();
     expect(JSON.stringify(field.seen)).not.toContain('canary');
@@ -130,7 +130,29 @@ describe('EnvField', () => {
     );
     press('Replace all of them');
     await screen.findByText('1 secret stored for dev.');
-    expect(field.last().storedFor).toBe('acme/users');
+    expect(field.last().storedFor).toBe('acme/users/dev');
+  });
+});
+
+describe('EnvField in the update form', () => {
+  it('adds to the stored secrets of the chosen app and environment', async () => {
+    const api = backend({
+      'POST acme/users-env?env=prod&mode=merge': () => ({ body: {} }),
+    });
+    const field = show(EnvField, api, {
+      uiSchema: { 'ui:options': { update: true } },
+    });
+    const page = { owner: undefined, name: undefined };
+    field.change({ ...page, app: 'component:acme/users', env: 'prod' });
+    type('Settings to add or change, as in a .env file', 'API_TOKEN=canary');
+    press('Read settings');
+    press('Store 1 secret');
+    await screen.findByText('1 secret stored for prod.');
+    expect(api.calls).toHaveLength(1);
+    expect(field.last().storedFor).toBe('acme/users/prod');
+    // Another environment: these secrets are not there.
+    field.change({ ...page, app: 'component:acme/users', env: 'dev' });
+    await waitFor(() => expect(field.last()).toBeUndefined());
   });
 });
 
