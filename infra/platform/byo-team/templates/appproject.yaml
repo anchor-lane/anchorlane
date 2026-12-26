@@ -10,6 +10,9 @@ metadata:
   annotations:
     # Before the <team>-apps ApplicationSet (wave 1), which fails while its project is missing.
     argocd.argoproj.io/sync-wave: "-1"
+    # The portal reads the team's settings here (ADR 0029). Only the platform can change them.
+    anchor.dev/gitops-repo-url: {{ .Values.gitopsRepoURL | quote }}
+    anchor.dev/registries: {{ .Values.registries | toJson | quote }}
 spec:
   description: Bring Your Own apps of team {{ .Values.team }}
   sourceRepos:

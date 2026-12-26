@@ -45,7 +45,7 @@ spec:
             gitopsRepoURL: {{`{{ .gitopsRepoURL | quote }}`}}
             sourcePatterns: {{`{{ .sourcePatterns | toJson }}`}}
             domain: {{ include "anchor.domain" . | quote }}
-            registry: {{`{{ index . "registry" | default "" | quote }}`}}
+            registries: {{`{{ index . "registries" | default list | toJson }}`}}
             quota: {{`{{ index . "quota" | default "small" | quote }}`}}
             anchor:
               repoURL: {{ .Values.repoURL | quote }}

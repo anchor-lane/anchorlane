@@ -97,22 +97,30 @@ helm template x "$ROOT/charts/anchor-app" -f "$ok_values" --set ingress.host=acm
 
 echo "==> infra/platform/byo-team"
 BYO_VALUES=(--set team=acme --set gitopsRepoURL=https://github.com/acme-corp/acme-gitops.git
-  --set 'sourcePatterns={https://github.com/acme-corp/*}')
+  --set 'sourcePatterns={https://github.com/acme-corp/*}' --set 'registries={ghcr.io/acme-corp}')
 for size in small medium large; do
   helm lint --quiet "$ROOT/infra/platform/byo-team" "${BYO_VALUES[@]}" --set quota=$size
   helm template acme "$ROOT/infra/platform/byo-team" "${BYO_VALUES[@]}" --set quota=$size > "$OUT/byo-team-$size.yaml"
   "${KUBECONFORM[@]}" "$OUT/byo-team-$size.yaml" | sed 's/^/  /'
 done
-# The portal may only get/create/update Secrets in <team>-dev and -prod (ADR 0017): assert exactly that.
+# The portal may only get/create/update Secrets in <team>-dev and -prod (ADR 0017), and in -build read
+# and update only the GitOps token (ADR 0029): assert exactly that.
 python3 -I - "$OUT/byo-team-small.yaml" <<'PY'
 import sys, yaml
 docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
 assert not [d for d in docs if d["kind"] in ("ClusterRole", "ClusterRoleBinding")], "byo-team renders a cluster role"
 roles = [d for d in docs if d["kind"] == "Role"]
-assert sorted(r["metadata"]["namespace"] for r in roles) == ["byo-acme-dev", "byo-acme-prod"], "Roles must be in dev and prod only"
+assert sorted(r["metadata"]["namespace"] for r in roles) == ["byo-acme-build", "byo-acme-dev", "byo-acme-prod"], "one Role per namespace"
+secrets = {"apiGroups": [""], "resources": ["secrets"]}
 for r in roles:
-    assert r["rules"] == [{"apiGroups": [""], "resources": ["secrets"], "verbs": ["get", "create", "update"]}], r["rules"]
-print("  portal Roles: secrets get/create/update in byo-acme-dev and byo-acme-prod, no ClusterRole")
+    want = [{**secrets, "verbs": ["get", "create", "update"]}]
+    if r["metadata"]["namespace"] == "byo-acme-build":
+        want = [{**secrets, "verbs": ["create"]}, {**secrets, "resourceNames": ["gitops-write"], "verbs": ["get", "update"]}]
+    assert r["rules"] == want, r["rules"]
+project = next(d for d in docs if d["kind"] == "AppProject")["metadata"]["annotations"]
+assert project["anchor.dev/gitops-repo-url"] == "https://github.com/acme-corp/acme-gitops.git", project
+assert project["anchor.dev/registries"] == '["ghcr.io/acme-corp"]', project
+print("  portal Roles: secrets get/create/update in dev and prod, only the GitOps token in build, no ClusterRole")
 PY
 # Namespaces are byo-<team>-<env>; the team AppProject has no cluster-scoped kinds and only those
 # destinations; applications are named <team>--<name>-<env>.
@@ -407,7 +415,7 @@ roles = {(d["metadata"].get("namespace", "portal"), d["metadata"]["name"]): d fo
 assert sorted(roles) == [("argocd", "anchor-portal-repo-credentials"), ("portal", "anchor-portal-repo-credentials-index")], sorted(roles)
 assert roles[("argocd", "anchor-portal-repo-credentials")]["rules"] == [
     {"apiGroups": [""], "resources": ["secrets"], "verbs": ["create", "update", "delete"]},
-    {"apiGroups": ["argoproj.io"], "resources": ["appprojects"], "verbs": ["get"]},
+    {"apiGroups": ["argoproj.io"], "resources": ["appprojects"], "verbs": ["get", "list"]},
     {"apiGroups": [""], "resources": ["configmaps"], "resourceNames": ["argocd-ssh-known-hosts-cm"], "verbs": ["get"]},
 ], roles[("argocd", "anchor-portal-repo-credentials")]["rules"]
 assert roles[("portal", "anchor-portal-repo-credentials-index")]["rules"] == [

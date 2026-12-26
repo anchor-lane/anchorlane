@@ -6,7 +6,7 @@ team: "" # DNS label, required
 gitopsRepoURL: "" # the team's GitOps repo (https URL), required
 sourcePatterns: [] # repo URL patterns the team's Applications may use as sources
 domain: anchor.localtest.me # base domain; a team may only use hosts under <team>.<domain>
-registry: "" # the team's OCI registry (recorded as a namespace annotation)
+registries: [] # registry prefixes the team's images may come from; the portal enforces them
 quota: small # small | medium | large
 
 anchor:

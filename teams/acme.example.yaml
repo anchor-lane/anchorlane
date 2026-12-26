@@ -4,5 +4,6 @@ name: acme
 gitopsRepoURL: https://github.com/acme-corp/acme-gitops.git
 sourcePatterns:
   - https://github.com/acme-corp/*
-registry: ghcr.io/acme-corp
+registries:
+  - ghcr.io/acme-corp
 quota: small

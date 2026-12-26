@@ -18,6 +18,10 @@ spec:
       secret:
         name: anchor-realm-secrets
         key: orders-dev-password
+    ACME_DEV_PASSWORD:
+      secret:
+        name: anchor-realm-secrets
+        key: acme-dev-password
     PORTAL_CLIENT_SECRET:
       secret:
         name: anchor-realm-secrets
@@ -75,6 +79,19 @@ spec:
         credentials:
           - type: password
             value: ${ORDERS_DEV_PASSWORD}
+            temporary: false
+      # A developer of acme, the sample team that brings its own apps (teams/acme.yaml).
+      - username: acme-dev
+        email: acme-dev@anchor.localtest.me
+        firstName: Acme
+        lastName: Developer
+        enabled: true
+        emailVerified: true
+        groups:
+          - /acme
+        credentials:
+          - type: password
+            value: ${ACME_DEV_PASSWORD}
             temporary: false
       # Service account of anchor-scaffolder: may manage clients and read groups, nothing else
       # (no realm or user administration). Used by anchor:keycloak:create-client (ADR 0008).
