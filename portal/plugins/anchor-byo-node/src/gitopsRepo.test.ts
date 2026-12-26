@@ -41,7 +41,7 @@ describe('GitopsRepo, against a real Git server', () => {
     server.commit({ 'dev/bomb': '0'.repeat(60 * 1024 * 1024) });
     const use = jest.fn();
     await expect(GitopsRepo.open(server.url, login, use)).rejects.toThrow(
-      'cannot be read: it is too large',
+      'cannot be read: it has a file over 1 MB',
     );
     expect(use).not.toHaveBeenCalled();
   });
