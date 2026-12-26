@@ -82,8 +82,9 @@ Kubernetes Secret and nothing else.
 ## Week 8: "Use my image" + monitoring baseline
 Done when a prebuilt image from a team registry runs in `byo-<team>-dev` with RED metrics, logs and
 a health probe in Grafana, with no change to the app's code.
-- [ ] `byo-app` template (service kind): git URL, image, port, health paths, `.env` intake per environment
-- [ ] `anchor:gitops:add-app` works with any git host (PR on GitHub, GitLab and Bitbucket; branch push elsewhere)
+- [x] `byo-app` template (service kind): git URL, image, port, health paths, `.env` intake per environment
+- [ ] `anchor:byo:add-app` works with any git host (PR on GitHub, GitLab and Bitbucket; branch push elsewhere). GitHub is tested live;
+  GitLab and Bitbucket so far only against a test server
 - [x] Monitoring baseline: Traefik RED per app, Loki logs, blackbox probe on the health path, alerts, BYO dashboard
 
 ## Week 9: Build from repo

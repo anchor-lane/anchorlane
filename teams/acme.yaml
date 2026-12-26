@@ -1,5 +1,5 @@
-# Sample BYO team (docs/byo/onboarding-guide.md). Its GitOps repo is a public placeholder with no
-# apps yet; adding <env>/<app>/config.yaml there creates Applications acme--<app>-<env>.
+# Sample BYO team (docs/byo/onboarding-guide.md). Its GitOps repo is public and holds the
+# app `users` (anchor-lane/acme-users); each <env>/<app>/config.yaml there is an Application acme--<app>-<env>.
 name: acme
 gitopsRepoURL: https://github.com/anchor-lane/acme-gitops.git
 sourcePatterns:
