@@ -24,6 +24,8 @@ export type Step = (typeof STEPS)[number];
 
 export const TEMPLATE = 'anchor-build';
 const MAX_LOG = 256 * 1024;
+/** Lines that Argo Workflows itself writes into the log of a step. */
+const ARGO_LINE = /^time=\S+ level=\w+ msg=.* argo=true\b/;
 
 export interface BuildState {
   id: string;
@@ -267,7 +269,11 @@ export class ArgoBuildEngine implements BuildEngine {
         // Counted from the start of these lines, so read more and keep the end.
         limitBytes: 16 * MAX_LOG,
       });
-      return log.slice(-MAX_LOG);
+      return log
+        .split('\n')
+        .filter(line => !ARGO_LINE.test(line))
+        .join('\n')
+        .slice(-MAX_LOG);
     } catch (e) {
       // 400: the container has not started yet.
       if (isNotFound(e) || (e as { code?: number })?.code === 400) {

@@ -144,3 +144,17 @@ it('a log that is gone is no error', async () => {
   expect(await engine.log('acme', 'x', 'build')).toBeUndefined();
   expect(await engine.state('acme', 'x')).toBeUndefined();
 });
+
+it('leaves the lines of Argo Workflows out of a log', async () => {
+  const engine = new ArgoBuildEngine({
+    core: {
+      listNamespacedPod: async () => ({ items: [{ metadata: { name: 'p' } }] }),
+      readNamespacedPodLog: async () =>
+        'time=2026-01-01T00:00:00Z level=INFO msg="waiting for dependency" argo=true dependency=x\nPushed a\ntime=now is mine',
+    } as any,
+    custom: {} as any,
+  });
+  expect(await engine.log('acme', 'x', 'push')).toBe(
+    'Pushed a\ntime=now is mine',
+  );
+});
