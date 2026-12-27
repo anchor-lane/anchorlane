@@ -144,8 +144,9 @@ spec:
           livenessProbe:
             httpGet: { path: /.backstage/health/v1/liveness, port: http }
             periodSeconds: 20
+          # Readiness, not liveness: only this says that the start is finished.
           startupProbe:
-            httpGet: { path: /.backstage/health/v1/liveness, port: http }
+            httpGet: { path: /.backstage/health/v1/readiness, port: http }
             periodSeconds: 5
             failureThreshold: 60
           resources:
