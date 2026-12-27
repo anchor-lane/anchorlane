@@ -1,7 +1,7 @@
 import { InputError } from '@backstage/errors';
 import { GitLogin } from './credentials';
 import { GitopsRepo } from './gitopsRepo';
-import { matchesSourceRepos, parseRepoUrl } from './repoUrl';
+import { matchesSourceRepos, normaliseRepoUrl, parseRepoUrl } from './repoUrl';
 import { ByoTeam } from './teams';
 
 /**
@@ -16,6 +16,12 @@ export function checkSourceUrl(url: string, team: ByoTeam): string {
   if (!matchesSourceRepos(parsed.normalised, team.sourceRepos)) {
     throw new InputError(
       `This repository is not on the list of team ${team.name}. Ask the platform team to add it to sourcePatterns in teams/${team.name}.yaml.`,
+    );
+  }
+  if (parsed.normalised === normaliseRepoUrl(team.gitopsRepoUrl)) {
+    // Every deployment is a commit there, which would be built and deployed again.
+    throw new InputError(
+      'This is the GitOps repository. Keep the code of the app in another one.',
     );
   }
   return /^https:\/\/(github\.com|gitlab\.com|bitbucket\.org)\//i.test(url) &&

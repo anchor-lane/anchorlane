@@ -17,6 +17,8 @@ spec:
     {{- if and (eq $env "build") $.Values.builds.enabled }}
     # The limits of all steps of a build count, although the steps run one after another.
     limits.cpu: {{ $.Values.builds.limitsCpu | quote }}
+    # Finished builds count too, until they are deleted.
+    count/workflows.argoproj.io: "200"
     {{- else }}
     limits.cpu: {{ $size.limitsCpu | quote }}
     {{- end }}

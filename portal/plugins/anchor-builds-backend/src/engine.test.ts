@@ -57,9 +57,9 @@ describe('readWorkflow', () => {
 
   it('reads the version of a finished build', () => {
     const parameters = [
-      { name: 'commit', value: 'abc' },
-      { name: 'tag', value: 'ab' },
-      { name: 'digest', value: 'sha256:1' },
+      { name: 'commit', value: 'a'.repeat(40) },
+      { name: 'tag', value: 'a'.repeat(12) },
+      { name: 'digest', value: `sha256:${'b'.repeat(64)}` },
     ];
     expect(
       readWorkflow(
@@ -69,10 +69,28 @@ describe('readWorkflow', () => {
       ),
     ).toMatchObject({
       status: 'succeeded',
-      commit: 'abc',
-      tag: 'ab',
-      digest: 'sha256:1',
+      commit: 'a'.repeat(40),
+      tag: 'a'.repeat(12),
+      digest: `sha256:${'b'.repeat(64)}`,
     });
+    for (const [i, value] of ['x', '../../x', '`@me`'].entries()) {
+      const wrong = parameters.map((p, k) => (k === i ? { ...p, value } : p));
+      expect(
+        readWorkflow(
+          workflow('Succeeded', [
+            {
+              ...node('a', 'Succeeded', 'Pod'),
+              outputs: { parameters: wrong },
+            },
+          ]),
+        ),
+      ).toEqual({
+        id: 'users-1',
+        finishedAt: undefined,
+        status: 'failed',
+        message: 'The build gave no valid version',
+      });
+    }
   });
 });
 

@@ -72,9 +72,9 @@ export const anchorBuildsPlugin = createBackendPlugin({
           initialDelay: { seconds: 30 },
           // One portal at a time, so that a commit is built once.
           scope: 'global',
-          fn: async () => {
+          fn: async signal => {
             try {
-              await service.tick();
+              await service.tick(signal);
             } catch (e) {
               logger.warn(`Could not look for builds: ${(e as Error).message}`);
             }

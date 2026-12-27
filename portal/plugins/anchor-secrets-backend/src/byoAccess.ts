@@ -259,10 +259,21 @@ export class ByoAccessService {
       username: body.username,
       password: body.token,
     });
+    const builds = body.push
+      ? await this.o.cluster.readSecret(buildNamespace(name), REGISTRY_LOGINS)
+      : undefined;
     for (const env of ENVS) {
+      const namespace = `byo-${name}-${env}`;
+      const secret = pullSecretName(body.registry);
+      if (body.push) {
+        // A login that can only read stays: running apps need no more. The old push login goes.
+        const old = await this.o.cluster.readSecret(namespace, secret);
+        const pull = old?.['.dockerconfigjson'];
+        if (pull && pull !== builds?.[loginKey(body.registry)]) continue;
+      }
       await this.o.secrets.write({
-        namespace: `byo-${name}-${env}`,
-        name: pullSecretName(body.registry),
+        namespace,
+        name: secret,
         team: name,
         type: 'kubernetes.io/dockerconfigjson',
         values: { '.dockerconfigjson': content },
