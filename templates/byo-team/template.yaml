@@ -30,7 +30,7 @@ spec:
           title: Members
           type: array
           description: They may add apps and store logins for the team. Add yourself.
-          minItems: 1
+          # No minItems: the picker breaks on the empty entry that it creates. The first step checks it.
           items:
             type: string
           ui:field: MultiEntityPicker
