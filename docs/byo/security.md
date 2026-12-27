@@ -214,6 +214,7 @@ in it. [ADR 0030](../adr/0030-builds-without-credentials-in-the-build.md) has th
 | No way into the cluster | A NetworkPolicy blocks private addresses and the cloud's metadata service. |
 | No false scan result | The scan server needs a token that only the scan step has, and no build uses the results of another. |
 | What was scanned is what runs | The scan step works on a copy that the build step cannot reach. Only that copy is pushed, and its digest is signed. Images for several platforms are refused. |
+| Only your team's sources | The portal connects only to addresses that match `sourcePatterns` in the team file. |
 | Logins go to one address | The login for a source is stored with its address, and redirects are refused. |
 | Only the team's registries | The push step refuses other addresses. |
 | No other Workflows | The controller runs only Workflows that name our template and add nothing to it. |

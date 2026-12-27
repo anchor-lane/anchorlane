@@ -230,7 +230,9 @@ A backend plugin, `portal/plugins/anchor-secrets-backend`, with these routes:
 | `GET /api/anchor-secrets/:team/:name/status?env=dev\|prod` | Returns `{exists, updatedAt}` only |
 | `GET /api/anchor-secrets/:team/byo/access` | The team's GitOps repository and registries, and whether a login is stored for each |
 | `POST /api/anchor-secrets/:team/byo/gitops-login` | Stores `{username, token}` for the GitOps repository |
-| `POST /api/anchor-secrets/:team/byo/registry-login` | Stores `{registry, username, token}` as a pull secret in dev and prod |
+| `POST /api/anchor-secrets/:team/byo/registry-login` | Stores `{registry, username, token}` as a pull secret in dev and prod, and with `push: true` also for builds |
+| `POST /api/anchor-secrets/:team/byo/source` | Whether the portal can read a source repository, and its branches |
+| `POST /api/anchor-secrets/:team/byo/source-login` | Stores `{url, username, token}` for one source repository |
 
 The POST response is `{reference, keys, namespace}`. Key names come back. No values are returned.
 The namespace is `byo-<team>-<env>`, and the Secret is named `<name>`.
@@ -259,11 +261,10 @@ inputs, is idempotent, supports dry-run, and never logs secret inputs.
 |---|---|
 | `anchor:byo:check-app` (built) | Checks that an app can be registered: membership, the team, a free name, the image and its registry, the stored secrets, and access to the GitOps repository. Read-only. |
 | `anchor:byo:add-app` (built) | Pushes the branch `add-<name>` and opens the pull request |
+| `anchor:byo:check-app` with `build` (built) | Also checks that the source can be read, the branch exists, and the login can push the image |
 | `anchor:byo:update-app` (built) | Edits the given fields of `values.yaml` on a new branch and opens the pull request |
-| `anchor:repo:analyze` | Detects the stack (Dockerfile, `package.json` dependencies such as `vite` and `@module-federation/*`, `pyproject.toml`, workspace markers). Prefills port, Dockerfile and kind. |
 | `anchor:byo:secret-refs` | In cloud mode, adds the ExternalSecret. The check that the Secrets exist is in `anchor:byo:check-app`. |
 | `anchor:byo:repo-credentials` | Checks that the team's Argo CD repository credential exists, from the team's index ConfigMap. Takes no values. Returns `secretName` and `project` ([ADR 0020](../adr/0020-byo-repo-credentials-via-secrets-endpoint.md)). |
-| `anchor:byo:build` | Submits a Workflow from the `anchor-build` WorkflowTemplate and returns a UI link |
 | `anchor:byo:sign-image` | For "use my image": pulls by digest, runs Trivy and Syft, and signs |
 | `anchor:byo:remove-app` | Offboarding: deletes the GitOps folder (PR), Secrets, dashboard and catalog entity |
 
@@ -332,8 +333,12 @@ Other parts of the build design:
 - **Network.** A build can use the internet. In the cluster it reaches only DNS, the scan server and
   the Kubernetes API, where it has no login.
 - **One build at a time** by default (`builds.parallelism`), with at most 3 GB of memory and 30 minutes.
-- **Triggers (next).** The portal looks for new commits every few minutes and has a "Build now" button.
-  After a build it writes the new version and digest to `dev/<name>/values.yaml`.
+- **Triggers.** The portal plugin `anchor-builds-backend` looks at the source of every app that has a
+  `dev/<name>/build.yaml` every two minutes. It builds a commit once, one build per team at a time. A
+  change of `build.yaml` starts a build too. The tab **Builds** has the history, the logs and "Build now".
+- **Deployment.** After a build the portal commits `image.tag` and `image.digest` to
+  `dev/<name>/values.yaml`, and the first time the `config.yaml` that turns the deployment on. If a branch
+  rule forbids commits, it opens a pull request.
 - **Kyverno (week 11).** `infra/platform/kyverno/verify-images.yaml` gains a key-based attestor for BYO
   namespaces, next to the keyless one for golden paths.
 - **Cloud mode** has no builds yet: the signing key belongs in AWS KMS there.
