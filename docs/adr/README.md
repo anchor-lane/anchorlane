@@ -33,3 +33,4 @@ New ADR: `/new-adr` skill, or copy [0000-template.md](0000-template.md).
 | [0027](0027-dashboards-in-git.md) | Keep the services dashboard in Git and give Grafana storage | Accepted |
 | [0028](0028-permission-required-license.md) | Require permission before anyone uses Anchorlane | Accepted |
 | [0029](0029-register-a-ready-made-image.md) | Register an app from a ready-made image | Accepted |
+| [0030](0030-builds-without-credentials-in-the-build.md) | Builds: no credentials in the build step, and the portal closes the loop | Accepted |

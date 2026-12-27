@@ -62,8 +62,13 @@ builds:
   namespace: anchor-builds # infra/platform/builds
   trivyServer: http://trivy.anchor-builds:4954
   apiServerPort: 6443
-  subIds: "1001:64535" # first ID and count; exists in rootless and in normal clusters
+  # User IDs that BuildKit may give to files and steps: first ID and count. A cluster in a rootless
+  # container has only the IDs 0 to 65535, and images use IDs up to 65534 (distroless: 65532), so
+  # these ranges take all of them except root and BuildKit's own 1000. With real root on the nodes,
+  # ["100000:65536"] keeps builds further away from the node's own users.
+  subIds: ["1001:64535", "1:999"]
   timeoutSeconds: 1800
+  limitsCpu: "10" # quota of the build namespace: one build at a time
   keepSeconds: 259200 # results and logs stay for 3 days
   workspaceSize: 8Gi
   resources:
