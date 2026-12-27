@@ -96,7 +96,7 @@ Done when a push to a team repo is built, scanned, signed and deployed to dev wi
 step, and a Module Federation shell and one remote run in dev.
 - [ ] Argo Workflows + BuildKit `anchor-build` workflow: clone, build, Trivy, Syft, Cosign, push ([ADR 0016](adr/0016-in-cluster-builds-argo-workflows-buildkit.md))
 - [ ] `anchor:repo:analyze` stack detection and Anchorlane stack Dockerfiles for repos without one
-- [ ] Polling CronWorkflow and a "Build & deploy" button in the portal
+- [ ] The portal looks for new commits, starts builds and writes the new version to Git ([ADR 0030](adr/0030-builds-without-credentials-in-the-build.md)), and has a "Build & deploy" button in the portal
 - [ ] Frontends built per environment with that environment's `VITE_*` values
 
 ## Week 10: Routing, migrations, opt-in platform services
