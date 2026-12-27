@@ -20,6 +20,11 @@ install:
 byoTeams:
   enabled: true
 
+# Builds from the teams' repositories (ADR 0016, ADR 0030). Not in cloud mode yet.
+builds:
+  enabled: true
+  parallelism: 1 # builds at the same time in the whole cluster; one needs up to 3 GB of memory
+
 # Scaffolded services from the GitOps repo (60-services). Off in cloud mode: their ingress hosts
 # use the local domain (ADR 0014).
 services:
@@ -69,6 +74,7 @@ versions:
   trustManager: v0.26.0
   metricsServer: 3.14.0
   kyverno: 3.10.0 # app v1.20.0 (CEL policy types only; ADR 0011)
+  argoWorkflows: 2.0.23 # app v4.1.8 (ADR 0030)
   argoRollouts: 2.44.1 # app v1.11.0 (ADR 0012)
   cloudnativePg: 0.30.0
   keycloakOperator: 26.8.3

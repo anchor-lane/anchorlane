@@ -172,7 +172,7 @@ fi
 
 log "Namespaces and secrets"
 # kyverno is created here, before Argo CD installs Kyverno, because it holds ghcr-pull (below).
-for ns in argocd cert-manager monitoring keycloak portal kyverno; do ensure_ns "$ns"; done
+for ns in argocd cert-manager monitoring keycloak portal kyverno anchor-builds; do ensure_ns "$ns"; done
 if [[ $ANCHOR_CLOUD == aws ]]; then
   # Cloud mode: values go to Secrets Manager; infra/platform/aws maps them to the same Secrets
   # (including the copies below: argocd-oidc, grafana-oidc, portal-secrets' Keycloak keys).
@@ -211,6 +211,19 @@ JSON
 echo "  secret portal/portal-secrets: keycloak-scaffolder-client-secret synced"
 copy_secret argocd argocd-oidc "clientSecret=$(secret_value keycloak anchor-realm-secrets argocd-client-secret)" \
   -- app.kubernetes.io/part-of=argocd
+# Builds of Bring Your Own apps (ADR 0030): the token of the scan server and the key that signs images.
+# A new key would make every image signed so far invalid, so an existing one is never replaced.
+ensure_keys anchor-builds build-keys trivy-token cosign-password
+if [[ -z $(secret_value anchor-builds build-keys 'cosign\.key') ]]; then
+  command -v cosign >/dev/null || { echo "error: cosign is missing. Run: make tools" >&2; exit 1; }
+  key_dir=$(mktemp -d); chmod 700 "$key_dir"
+  (cd "$key_dir" && COSIGN_PASSWORD=$(secret_value anchor-builds build-keys cosign-password) cosign generate-key-pair >/dev/null 2>&1)
+  k -n anchor-builds create secret generic build-keys --from-file="$key_dir" --dry-run=client -o json \
+    | python3 -I -c 'import json, sys; print(json.dumps({"data": json.load(sys.stdin)["data"]}))' > "$key_dir/patch.json"
+  k -n anchor-builds patch secret build-keys --type merge --patch-file "$key_dir/patch.json" >/dev/null
+  rm -rf "$key_dir"
+  echo "  secret anchor-builds/build-keys: generated the signing key"
+fi
 copy_secret monitoring grafana-oidc \
   "GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=$(secret_value keycloak anchor-realm-secrets grafana-client-secret)"
 fi

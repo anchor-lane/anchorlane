@@ -47,6 +47,8 @@ spec:
             domain: {{ include "anchor.domain" . | quote }}
             registries: {{`{{ index . "registries" | default list | toJson }}`}}
             quota: {{`{{ index . "quota" | default "small" | quote }}`}}
+            builds:
+              enabled: {{ and .Values.builds.enabled (not .Values.cloud.provider) }}
             anchor:
               repoURL: {{ .Values.repoURL | quote }}
               revision: {{ .Values.targetRevision | quote }}

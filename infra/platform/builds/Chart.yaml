@@ -1,0 +1,5 @@
+apiVersion: v2
+name: anchor-builds
+description: What the builds of Bring Your Own apps share (ADR 0030)
+type: application
+version: 0.1.0
