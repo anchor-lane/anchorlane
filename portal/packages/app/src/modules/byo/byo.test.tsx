@@ -6,6 +6,7 @@ import { EnvField } from './EnvField';
 import { GitopsField } from './GitopsField';
 import { ImageField } from './ImageField';
 import { validateEnv } from './envState';
+import { cleanSource, SourceField, sourceProblem } from './SourceField';
 
 type Reply = { status?: number; body: unknown };
 
@@ -254,5 +255,52 @@ describe('ImageField', () => {
     );
     expect(api.calls.find(c => c.body)?.body.registry).toBe('ghcr.io/acme');
     expect(JSON.stringify(field.seen)).not.toContain('canary');
+  });
+});
+
+describe('SourceField', () => {
+  it.each([
+    [
+      'https://ann@bitbucket.org/acme/users.git',
+      'https://bitbucket.org/acme/users.git',
+    ],
+    ['https://ann:canary@git.test/a/b', 'https://git.test/a/b'],
+    ['https://ann:can@ry@git.test/a/b', 'https://git.test/a/b'],
+    [
+      'git@gitlab.com:acme/sub/users.git',
+      'https://gitlab.com/acme/sub/users.git',
+    ],
+    [
+      'git@ssh.bitbucket.org:acme/users.git',
+      'https://bitbucket.org/acme/users.git',
+    ],
+    [
+      'ssh://git@git.test:7999/acme/users.git',
+      'https://git.test/acme/users.git',
+    ],
+    [' https://github.com/acme/users ', 'https://github.com/acme/users'],
+  ])('accepts %s', (pasted, link) => {
+    expect(cleanSource(pasted)).toBe(link);
+    expect(sourceProblem(link)).toBeUndefined();
+  });
+
+  it('never puts a pasted login into the form', () => {
+    const field = show(SourceField, backend({}));
+    type('Settings', 'https://ann:canary@git.test/a/b');
+    expect(field.last()).toBe('https://git.test/a/b');
+    expect(JSON.stringify(field.seen)).not.toContain('canary');
+    type('Settings', '');
+    expect(field.last()).toBeUndefined();
+  });
+
+  it('says what to enter', () => {
+    for (const text of [
+      'http://git.test/a/b',
+      'my-blogs',
+      'https://git.test',
+    ]) {
+      expect(sourceProblem(cleanSource(text))).toMatch('Enter the address');
+    }
+    expect(sourceProblem(undefined)).toBeUndefined();
   });
 });
