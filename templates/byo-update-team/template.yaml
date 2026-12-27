@@ -45,12 +45,14 @@ spec:
           type: array
           description: Their names, as in the list above.
           items:
+            title: Name
             type: string
         addSources:
           title: Add places that code may come from
           type: array
           description: An account or group such as https://gitlab.com/acme, or one repository.
           items:
+            title: Address
             type: string
             pattern: '^https://\S+$'
         removeSources:
@@ -58,18 +60,21 @@ spec:
           type: array
           description: As in the list above. Apps from there run on, but are not built any more.
           items:
+            title: Address
             type: string
         addRegistries:
           title: Add places for images
           type: array
           description: Such as docker.io/acme, ghcr.io/acme or registry.gitlab.com/acme/images.
           items:
+            title: Registry
             type: string
         removeRegistries:
           title: Remove places for images
           type: array
           description: As in the list above.
           items:
+            title: Registry
             type: string
         gitopsRepoUrl:
           title: New repository for the settings of its apps
