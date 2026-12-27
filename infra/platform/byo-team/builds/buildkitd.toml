@@ -1,0 +1,4 @@
+# A Dockerfile may name another program that reads it ("# syntax=..."). One that a team wrote could
+# return an image with two platforms, one for the scan and one to run. Only Docker's own is allowed.
+[frontend."gateway.v0"]
+  allowedRepositories = ["docker.io/docker/dockerfile"]

@@ -131,24 +131,43 @@ get = lambda kind, name: next(d for d in docs if d["kind"] == kind and d["metada
 assert get("Role", "anchor-build")["rules"] == [{"apiGroups": ["argoproj.io"], "resources": ["workflowtaskresults"], "verbs": ["create", "patch"]}]
 spec = get("WorkflowTemplate", "anchor-build")["spec"]
 assert spec["automountServiceAccountToken"] is False
-secret_volumes = {v["name"] for v in spec["templates"][0]["volumes"] if "secret" in v}
-steps = {c["name"]: c for c in spec["templates"][0]["containerSet"]["containers"]}
-secrets = {
-    name: {m["name"] for m in c.get("volumeMounts", [])} & secret_volumes
-    | {e["name"] for e in c.get("env", []) if "valueFrom" in e}
-    for name, c in steps.items()
-}
-assert secrets == {
-    "clone": {"GIT_USERNAME", "GIT_PASSWORD"}, "build": {"npm"}, "scan": {"TRIVY_TOKEN"}, "sbom": set(),
-    "push": {"registry"}, "sign": {"registry", "signing-key", "COSIGN_PASSWORD"}, "main": set(),
-}, secrets
-assert not {m["name"] for m in spec["templates"][0]["containerSet"]["volumeMounts"]} & secret_volumes
+template = spec["templates"][0]
+volumes = {v["name"]: v for v in template["volumes"]}
+steps = {c["name"]: c for c in template["containerSet"]["containers"]}
+# What each step can read: (Secret, keys). Names of Secrets are fixed and keys are listed one by one.
+def secrets(step):
+    for m in step.get("volumeMounts", []):
+        if "secret" in volumes[m["name"]]:
+            v = volumes[m["name"]]["secret"]
+            yield v["secretName"], tuple(i["key"] for i in v["items"])
+    for e in step.get("env", []):
+        if "valueFrom" in e:
+            yield e["valueFrom"]["secretKeyRef"]["name"], (e["valueFrom"]["secretKeyRef"]["key"],)
+login = lambda kind: "{{workflow.parameters.%s-login}}" % kind
+got = {name: set(secrets(c)) for name, c in steps.items()}
+assert got == {
+    "clone": {("source-logins", (login("source") + "." + k,)) for k in ("url", "username", "password")},
+    "build": {("npm-logins", (login("npm"),))},
+    "scan": {("build-keys", ("trivy-token",))},
+    "sbom": set(),
+    "push": {("registry-logins", (login("registry"),))},
+    "sign": {("registry-logins", (login("registry"),)), ("build-keys", ("cosign.key",)), ("build-keys", ("cosign-password",))},
+    "main": set(),
+}, got
+assert "volumeMounts" not in template["containerSet"], "a volume that every step mounts"
+mounts = {name: {m["name"] for m in c.get("volumeMounts", [])} for name, c in steps.items()}
+assert "result" not in mounts["build"] and "build" == [n for n in steps if "work" in mounts[n]][1], mounts
+assert all("work" not in mounts[n] for n in ("sbom", "push", "sign", "main")), "a step after the scan reads the build's own files"
 order = ["clone", "build", "scan", "sbom", "push", "sign", "main"]
 assert [c.get("dependencies", [None])[0] for c in map(steps.get, order)] == [None, *order[:-1]], "steps run in order"
 for name, c in steps.items():
     assert "@sha256:" in c["image"], f"{name}: image without a digest"
     assert "{{" not in " ".join(c["command"] + c.get("args", [])), f"{name}: a parameter in a command"
     assert name == "build" or c["securityContext"]["capabilities"] == {"drop": ["ALL"]}, name
+    assert "ephemeral-storage" in c["resources"]["limits"], f"{name}: no limit for the disk"
+    # Kubernetes fills $(NAME) in a value from a variable before it.
+    kinds = ["valueFrom" in e for e in c.get("env", [])]
+    assert kinds == sorted(kinds), f"{name}: a secret variable comes before a parameter"
 egress = get("NetworkPolicy", "anchor-build")["spec"]["egress"]
 blocked = [ipaddress.ip_network(n) for r in egress for t in r.get("to", []) for n in t.get("ipBlock", {}).get("except", [])]
 for address in ("10.96.0.1", "172.18.0.2", "192.168.1.1", "169.254.169.254"):

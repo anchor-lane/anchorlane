@@ -217,11 +217,14 @@ ensure_keys anchor-builds build-keys trivy-token cosign-password
 if [[ -z $(secret_value anchor-builds build-keys 'cosign\.key') ]]; then
   command -v cosign >/dev/null || { echo "error: cosign is missing. Run: make tools" >&2; exit 1; }
   key_dir=$(mktemp -d); chmod 700 "$key_dir"
+  trap 'rm -rf "$key_dir"' EXIT
   (cd "$key_dir" && COSIGN_PASSWORD=$(secret_value anchor-builds build-keys cosign-password) cosign generate-key-pair >/dev/null 2>&1)
-  k -n anchor-builds create secret generic build-keys --from-file="$key_dir" --dry-run=client -o json \
-    | python3 -I -c 'import json, sys; print(json.dumps({"data": json.load(sys.stdin)["data"]}))' > "$key_dir/patch.json"
-  k -n anchor-builds patch secret build-keys --type merge --patch-file "$key_dir/patch.json" >/dev/null
+  k -n anchor-builds create secret generic build-keys --dry-run=client -o json \
+      --from-file="$key_dir/cosign.key" --from-file="$key_dir/cosign.pub" \
+    | python3 -I -c 'import json, sys; print(json.dumps({"data": json.load(sys.stdin)["data"]}))' \
+    | k -n anchor-builds patch secret build-keys --type merge --patch-file /dev/stdin >/dev/null
   rm -rf "$key_dir"
+  trap - EXIT
   echo "  secret anchor-builds/build-keys: generated the signing key"
 fi
 copy_secret monitoring grafana-oidc \
