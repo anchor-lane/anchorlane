@@ -49,6 +49,7 @@ spec:
             repository, such as https://bitbucket.org/acme/users. Any Git host works.
           minItems: 1
           items:
+            title: Address
             type: string
             pattern: '^https://\S+$'
     - title: Settings and images
@@ -73,6 +74,7 @@ spec:
             later, with the first app.
           minItems: 1
           items:
+            title: Registry
             type: string
       dependencies:
         where:
