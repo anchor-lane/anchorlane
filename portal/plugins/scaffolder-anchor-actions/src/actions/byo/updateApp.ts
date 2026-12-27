@@ -78,6 +78,11 @@ export function readValues(text: string, file: string): Document {
   if (values.errors.length > 0 || !isMap(values.contents)) {
     throw new InputError(`${file} is not a valid YAML file. Correct it first.`);
   }
+  try {
+    values.toJS();
+  } catch {
+    throw new InputError(`${file} uses too many YAML aliases. Write them out.`);
+  }
   for (const section of [undefined, 'image', 'probes', 'metrics', 'env']) {
     const map = section ? values.get(section) : values.contents;
     if (!isMap(map)) continue;
@@ -99,7 +104,13 @@ export function readValues(text: string, file: string): Document {
  */
 function put(values: Document, path: string[], value: unknown) {
   const node = values.getIn(path, true);
+  const map = values.getIn(path.slice(0, -1));
   if (isScalar(node)) {
+    // A bare `no:` in a file that was written by hand would still be false for Helm.
+    const name = isMap(map) && map.items.find(item => item.value === node)?.key;
+    if (isScalar(name) && YAML_1_1_WORD.test(String(name.value))) {
+      name.type = 'QUOTE_DOUBLE';
+    }
     node.value = value; // keeps its comment
     if (typeof value === 'string') node.type = 'QUOTE_DOUBLE';
     return;

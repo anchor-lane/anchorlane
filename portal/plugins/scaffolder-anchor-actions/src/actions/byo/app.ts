@@ -24,6 +24,9 @@ export const envSettings = (zod: ZodImpl) =>
     .object({
       plain: zod
         .record(zod.string().regex(KEY), zod.string().max(4096))
+        .refine(p => Object.keys(p).length <= 200, {
+          message: 'must have at most 200 settings',
+        })
         .default({})
         .describe('Settings written to the GitOps repository'),
       secretKeys: zod

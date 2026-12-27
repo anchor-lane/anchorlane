@@ -12,6 +12,8 @@
 #   APP_ENV          dev (default) or prod
 #   GITOPS_HOST      github, gitlab, bitbucket or other (default: from the address)
 #   GITOPS_API       address of the host's API (default: from the address)
+#
+# Do not run it with `sh -x` or GIT_TRACE_REDACT=0: both write the token to the log.
 set -eu
 
 fail() { echo "update-image: $*" >&2; exit 1; }
