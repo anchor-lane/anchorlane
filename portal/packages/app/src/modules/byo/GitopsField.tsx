@@ -23,15 +23,15 @@ const TOKEN_HINT: Record<Access['gitops']['host'], string> = {
   github:
     'Create a fine-grained token for this repository only, with read and write access to contents and pull requests.',
   gitlab:
-    'Create a project access token for this repository only, with the role Developer and the scopes api and write_repository.',
+    'Create a project access token for this repository only, with the role Developer and the scopes api and write_repository. If your plan has none, a personal access token with the same scopes works. It reaches everything you can, so give it a short life.',
   bitbucket:
-    'Create a repository access token for this repository only, with write access to repositories and pull requests.',
+    'Create a repository access token (in the settings of the repository, not of the workspace) with write access to repositories and pull requests.',
   other:
     'Create a token that can write to this repository only. This host gets a branch, which your team merges.',
 };
 const USERNAME_HINT: Partial<Record<Access['gitops']['host'], string>> = {
-  gitlab: 'Any name works for a project access token, such as "anchorlane".',
-  bitbucket: 'For a repository access token this is always "x-token-auth".',
+  gitlab: 'Any name works, such as "anchorlane".',
+  bitbucket: 'This is always "x-token-auth".',
 };
 
 /** Shows where the app's settings go and makes sure that the portal may write there. */

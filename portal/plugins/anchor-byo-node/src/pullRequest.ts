@@ -19,8 +19,8 @@ const HOST_NAMES = {
   bitbucket: 'Bitbucket',
 } as const;
 
-/** Username that Bitbucket gives repository access tokens. Other tokens belong to a person. */
-const BITBUCKET_REPO_TOKEN_USER = 'x-token-auth';
+/** Usernames that Bitbucket accepts with any access or API token. Its API takes these as a bearer. */
+const BITBUCKET_TOKEN_USERS = ['x-token-auth', 'x-bitbucket-api-token-auth'];
 
 /** Path of the repository on its host, without the leading slash and `.git`. */
 export const repoPath = (url: string) =>
@@ -72,7 +72,7 @@ export async function openPullRequest(options: {
     const api =
       integrations.bitbucketCloud.byHost(host)?.config.apiBaseUrl ??
       'https://api.bitbucket.org/2.0';
-    if (login.username !== BITBUCKET_REPO_TOKEN_USER) {
+    if (!BITBUCKET_TOKEN_USERS.includes(login.username)) {
       const basic = Buffer.from(`${login.username}:${login.password}`);
       authorization = `Basic ${basic.toString('base64')}`;
     }
