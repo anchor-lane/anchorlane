@@ -76,7 +76,7 @@ export function BuildImageField(
           setPicked(e.target.value);
           setReplacing(false);
         }}
-        helperText="Your team's registries."
+        helperText="Where Anchorlane stores the finished images. It can be another company than the one with your code. Your team chooses its registries under 'Change a team'."
         margin="normal"
         fullWidth
       >

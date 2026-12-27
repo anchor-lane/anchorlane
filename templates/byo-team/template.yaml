@@ -1,0 +1,164 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: byo-team
+  title: Set up a team
+  description: >-
+    A team brings its own apps. Choose where its code, its settings and its images are kept. The
+    platform team approves it.
+  tags: [bring-your-own, team]
+spec:
+  owner: group:platform
+  type: team
+
+  parameters:
+    - title: Team
+      required: [name, description, members]
+      properties:
+        name:
+          title: Name
+          type: string
+          description: Lowercase letters, digits and single dashes, at most 30 characters. Part of the address of its apps, and cannot be changed later.
+          pattern: '^(?!byo-)(?!.*--)[a-z]([a-z0-9-]{0,28}[a-z0-9])?$'
+          ui:autofocus: true
+        description:
+          title: Description
+          type: string
+          description: One sentence on what the team does.
+          maxLength: 200
+        members:
+          title: Members
+          type: array
+          description: They may add apps and store logins for the team. Add yourself.
+          minItems: 1
+          items:
+            type: string
+          ui:field: MultiEntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              kind: User
+    - title: Code
+      required: [sources]
+      properties:
+        sources:
+          title: Where may the code of its apps come from?
+          type: array
+          description: >-
+            An account or group, for all its repositories, such as https://gitlab.com/acme. Or one
+            repository, such as https://bitbucket.org/acme/users. Any Git host works.
+          minItems: 1
+          items:
+            type: string
+            pattern: '^https://\S+$'
+    - title: Settings and images
+      required: [where, registries]
+      properties:
+        where:
+          title: Where are the settings of its apps kept?
+          type: string
+          description: In a Git repository of the team. Every change is a pull request there. Passwords are never written to it.
+          default: create
+          enum: [create, own]
+          enumNames:
+            - Create a repository for us (public, in Anchorlane's GitHub organization)
+            - In a repository that we have
+          ui:widget: radio
+        registries:
+          title: Where are the images of its apps stored?
+          type: array
+          description: >-
+            Registries with your account, such as docker.io/acme, ghcr.io/acme or
+            registry.gitlab.com/acme/images. You can enter several and pick one per app. The login comes
+            later, with the first app.
+          minItems: 1
+          items:
+            type: string
+      dependencies:
+        where:
+          oneOf:
+            - properties:
+                where:
+                  enum: [create]
+            - properties:
+                where:
+                  enum: [own]
+                gitopsRepoUrl:
+                  title: Address of the repository
+                  type: string
+                  description: On any Git host, with a first commit, and used by no other team. GitHub, GitLab and Bitbucket get pull requests; other hosts get a branch to merge.
+                  pattern: '^https://\S+$'
+              required: [gitopsRepoUrl]
+
+  steps:
+    - id: check
+      name: Check the team
+      action: anchor:byo:check-team
+      input:
+        name: ${{ parameters.name }}
+        description: ${{ parameters.description }}
+        members: ${{ parameters.members }}
+        sources: ${{ parameters.sources }}
+        registries: ${{ parameters.registries }}
+        gitopsRepoUrl: ${{ parameters.gitopsRepoUrl if parameters.where === 'own' else '' }}
+
+    - id: preflight
+      name: Check that the repository can be created
+      if: ${{ steps.check.output.createRepoUrl }}
+      action: anchor:scaffolder:preflight
+      input:
+        name: ${{ parameters.name }}-gitops
+        repoUrl: ${{ steps.check.output.createRepoUrl }}
+
+    - id: fetch
+      name: Prepare the repository
+      if: ${{ steps.check.output.createRepoUrl }}
+      action: fetch:template
+      input:
+        url: ./gitops
+        values:
+          name: ${{ parameters.name }}
+
+    - id: publish
+      name: Create the repository for its settings
+      if: ${{ steps.check.output.createRepoUrl }}
+      action: publish:github
+      input:
+        # Marks the repository as this run's, so that a rollback may delete it.
+        topics: ['task-${{ context.task.id }}']
+        gitCommitMessage: 'feat: initial commit'
+        repoUrl: ${{ steps.check.output.createRepoUrl }}
+        description: Settings of the apps of team ${{ parameters.name }} on Anchorlane
+        repoVisibility: public
+        defaultBranch: main
+        # Anchorlane commits the versions that it builds.
+        protectDefaultBranch: false
+
+    - id: add
+      name: Ask the platform team
+      action: anchor:byo:add-team
+      input:
+        team: ${{ steps.check.output.team }}
+
+    # Runs only when a step above failed: removes the repository that this run created.
+    - id: rollback
+      name: Undo the failed run
+      if: ${{ failure() }}
+      action: anchor:scaffolder:rollback
+      input:
+        passed: ${{ steps.preflight.output.passed }}
+        name: ${{ parameters.name }}-gitops
+        repoUrl: ${{ steps.check.output.createRepoUrl or undefined }}
+
+  output:
+    links:
+      - title: Pull request for the platform team
+        url: ${{ steps.add.output.pullRequestUrl }}
+      - title: Repository for the settings
+        if: ${{ steps.publish.output.remoteUrl }}
+        url: ${{ steps.publish.output.remoteUrl }}
+    text:
+      - title: Next step
+        content: >-
+          The platform team merges the pull request. The team is ready about five minutes later. Then
+          choose "Bring your own app". New members may have to sign in again.

@@ -9,7 +9,7 @@ import git, { TreeEntry } from 'isomorphic-git';
 import os from 'os';
 import path from 'path';
 import { GitLogin } from './credentials';
-import { gitHttp } from './gitHttp';
+import { gitHttp, platformGitHttp } from './gitHttp';
 
 const AUTHOR = {
   name: 'Anchorlane',
@@ -123,6 +123,8 @@ export class GitopsRepo {
     url: string,
     login: GitLogin | undefined,
     use: (repo: GitopsRepo) => Promise<T>,
+    /** The platform's own repository, which is trusted and may be larger. */
+    platform = false,
   ): Promise<T> {
     const { branches, defaultBranch } = await GitopsRepo.branches(url, login);
     const head = defaultBranch && branches.get(defaultBranch);
@@ -136,6 +138,7 @@ export class GitopsRepo {
       try {
         await git.clone({
           ...GitopsRepo.remote(url, login),
+          ...(platform && { http: platformGitHttp }),
           fs,
           dir,
           ref: defaultBranch,

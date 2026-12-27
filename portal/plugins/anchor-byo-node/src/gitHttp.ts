@@ -16,7 +16,7 @@ async function collect(body?: AsyncIterableIterator<Uint8Array>) {
  * HTTP for isomorphic-git. Unlike the one it comes with, it has limits for time and size, and
  * it follows no redirect: that would take the login to another address.
  */
-export const gitHttp: HttpClient = {
+export const gitHttpWith = (limits: typeof PACK_LIMITS): HttpClient => ({
   async request(req: GitHttpRequest): Promise<GitHttpResponse> {
     const { url, method = 'GET', headers = {} } = req;
     const body = await collect(req.body);
@@ -38,13 +38,13 @@ export const gitHttp: HttpClient = {
       for await (const chunk of (response.body ??
         []) as AsyncIterable<Uint8Array>) {
         total += chunk.byteLength;
-        if (total > PACK_LIMITS.downloadBytes) {
+        if (total > limits.downloadBytes) {
           throw new RepositoryRefusedError('it is too large');
         }
         chunks.push(chunk);
       }
       const answer = Buffer.concat(chunks);
-      await checkPack(answer);
+      await checkPack(answer, limits);
       yield answer;
     }
     return {
@@ -56,4 +56,14 @@ export const gitHttp: HttpClient = {
       statusMessage: response.statusText,
     };
   },
-};
+});
+
+export const gitHttp = gitHttpWith(PACK_LIMITS);
+/** For the platform's own repository, which holds more than settings. */
+export const platformGitHttp = gitHttpWith({
+  ...PACK_LIMITS,
+  downloadBytes: 60 * 1024 * 1024,
+  unpackedBytes: 200 * 1024 * 1024,
+  objectBytes: 30 * 1024 * 1024,
+  deltaSteps: 2_000_000,
+});

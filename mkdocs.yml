@@ -47,6 +47,7 @@ nav:
       - 0028 Permission-required license: adr/0028-permission-required-license.md
       - 0029 Register a ready-made image: adr/0029-register-a-ready-made-image.md
       - 0030 Builds without credentials: adr/0030-builds-without-credentials-in-the-build.md
+      - 0031 Teams in the portal: adr/0031-teams-are-set-up-in-the-portal.md
   - Demo script: demo-script.md
   - Metrics:
       - Measured: metrics.md

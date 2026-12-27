@@ -12,6 +12,7 @@ import { BuildImageField } from './BuildImageField';
 import { BuildSourceField } from './BuildSourceField';
 import { ImageField } from './ImageField';
 import { SourceField, sourceProblem } from './SourceField';
+import { TeamInfo } from './TeamInfo';
 
 const gitopsField = FormFieldBlueprint.make({
   name: 'byo-gitops',
@@ -106,6 +107,18 @@ const buildImageField = FormFieldBlueprint.make({
   },
 });
 
+const teamInfoField = FormFieldBlueprint.make({
+  name: 'byo-team-info',
+  params: {
+    field: async () =>
+      createFormField({
+        name: 'ByoTeamInfo',
+        component: TeamInfo,
+        schema: makeFieldSchema({ output: z => z.string() }),
+      }),
+  },
+});
+
 const envField = FormFieldBlueprint.make({
   name: 'byo-env',
   params: {
@@ -144,6 +157,7 @@ export const byoModule = createFrontendModule({
     sourceField,
     buildSourceField,
     buildImageField,
+    teamInfoField,
     envField,
   ],
 });

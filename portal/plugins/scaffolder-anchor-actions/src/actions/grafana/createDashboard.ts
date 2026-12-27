@@ -35,7 +35,9 @@ const inputShape = {
       .min(1)
       .max(120)
       .optional()
-      .describe('Dashboard title. Default: "<name> (RED)" or "<name> (<team>)"'),
+      .describe(
+        'Dashboard title. Default: "<name> (RED)" or "<name> (<team>)"',
+      ),
 };
 
 const BYO_NAMESPACE = /^byo-(.+)-(?:dev|prod)$/;

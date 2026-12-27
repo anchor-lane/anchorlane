@@ -12,5 +12,6 @@ export * from './pullRequest';
 export * from './registry';
 export * from './repoUrl';
 export * from './source';
+export * from './teamFile';
 export * from './teams';
 export * from './valuesFile';

@@ -42,6 +42,8 @@ spec:
           releaseName: {{`'{{ .name }}'`}}
           values: |
             team: {{`{{ .name | quote }}`}}
+            description: {{`{{ index . "description" | default "" | quote }}`}}
+            members: {{`{{ index . "members" | default list | toJson }}`}}
             gitopsRepoURL: {{`{{ .gitopsRepoURL | quote }}`}}
             sourcePatterns: {{`{{ .sourcePatterns | toJson }}`}}
             domain: {{ include "anchor.domain" . | quote }}

@@ -22,9 +22,31 @@
           "not": {
             "pattern": "^byo-"
           }
+        },
+        {
+          "not": {
+            "enum": [
+              "platform"
+            ]
+          }
         }
       ],
       "description": "DNS label; namespaces are byo-<team>-<env>. No leading byo- and no double dash."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 200,
+      "pattern": "^[^\\r\\n]*$"
+    },
+    "members": {
+      "type": "array",
+      "uniqueItems": true,
+      "maxItems": 200,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-zA-Z0-9]([a-zA-Z0-9._-]{0,61}[a-zA-Z0-9])?$"
+      },
+      "description": "Names of users in the portal's catalog"
     },
     "gitopsRepoURL": {
       "type": "string",

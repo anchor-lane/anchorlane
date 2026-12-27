@@ -1,6 +1,9 @@
 # Sample BYO team (docs/byo/onboarding-guide.md). Its GitOps repo is public and holds the
 # app `users` (anchor-lane/acme-users); each <env>/<app>/config.yaml there is an Application acme--<app>-<env>.
 name: acme
+description: Example team that brings its own apps
+members:
+  - acme-dev
 gitopsRepoURL: https://github.com/anchor-lane/acme-gitops.git
 sourcePatterns:
   - https://github.com/anchor-lane/acme-*

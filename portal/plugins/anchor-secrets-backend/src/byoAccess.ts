@@ -66,6 +66,8 @@ export type RegistryLoginBody = z.infer<typeof registryLoginSchema>;
 const ENVS = ['dev', 'prod'] as const;
 
 export interface ByoAccess {
+  /** The team file, for the form that changes it. */
+  team: { description?: string; members: string[]; sources: string[] };
   gitops: {
     url: string;
     host: GitHostKind;
@@ -144,6 +146,14 @@ export class ByoAccessService {
       REGISTRY_LOGINS,
     );
     return {
+      team: {
+        description: team.description,
+        members: team.members ?? [],
+        // The project also lists the repository of the charts and the team's GitOps repository.
+        sources: team.sourceRepos.filter(
+          (url, i) => i > 1 || url.includes('*'),
+        ),
+      },
       gitops: {
         url: team.gitopsRepoUrl,
         host: gitHostKind(team.gitopsRepoUrl, integrations),

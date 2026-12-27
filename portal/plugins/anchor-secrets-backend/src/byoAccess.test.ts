@@ -44,7 +44,12 @@ function setup(
               gitopsRepoUrl:
                 options.gitopsRepoUrl ?? 'https://gitlab.com/acme/gitops.git',
               registries: ['ghcr.io/acme', 'docker.io/acme'],
-              sourceRepos: ['https://gitlab.com/acme/*'],
+              sourceRepos: [
+                'https://github.com/platform/charts.git',
+                'https://gitlab.com/acme/gitops.git',
+                'https://gitlab.com/acme/*',
+              ],
+              members: ['ann'],
             }
           : undefined,
       listTeams: async () => [],
@@ -119,6 +124,7 @@ describe('/:team/byo', () => {
   it('stores the GitOps login for the portal and for Argo CD', async () => {
     const t = setup();
     expect(JSON.parse((await t.call('/acme/byo/access')).text)).toEqual({
+      team: { members: ['ann'], sources: ['https://gitlab.com/acme/*'] },
       gitops: {
         url: 'https://gitlab.com/acme/gitops.git',
         host: 'gitlab',

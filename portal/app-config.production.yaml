@@ -102,6 +102,8 @@ catalog:
 # Secrets through env vars set by infra/platform/portal.
 anchor:
   domain: ${ANCHOR_DOMAIN}
+  byo:
+    configRepo: ${ANCHOR_CONFIG_REPO_URL}
   keycloak:
     baseUrl: https://keycloak.${ANCHOR_DOMAIN}
     realm: anchor

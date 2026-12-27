@@ -34,3 +34,4 @@ New ADR: `/new-adr` skill, or copy [0000-template.md](0000-template.md).
 | [0028](0028-permission-required-license.md) | Require permission before anyone uses Anchorlane | Accepted |
 | [0029](0029-register-a-ready-made-image.md) | Register an app from a ready-made image | Accepted |
 | [0030](0030-builds-without-credentials-in-the-build.md) | Builds: no credentials in the build step, and the portal closes the loop | Accepted |
+| [0031](0031-teams-are-set-up-in-the-portal.md) | Teams are set up in the portal and approved in Git | Accepted |

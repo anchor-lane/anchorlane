@@ -7,6 +7,8 @@ import {
 /** Set on the team's AppProject by infra/platform/byo-team, from teams/<team>.yaml. */
 export const GITOPS_REPO_ANNOTATION = 'anchor.dev/gitops-repo-url';
 export const REGISTRIES_ANNOTATION = 'anchor.dev/registries';
+export const DESCRIPTION_ANNOTATION = 'anchor.dev/description';
+export const MEMBERS_ANNOTATION = 'anchor.dev/members';
 
 const ARGOCD_NAMESPACE = 'argocd';
 const PROJECTS = {
@@ -24,6 +26,9 @@ export interface ByoTeam {
   registries: string[];
   /** Repository addresses the team may use as sources, as Argo CD globs. */
   sourceRepos: string[];
+  description?: string;
+  /** User names in the portal's catalog. */
+  members?: string[];
 }
 
 export type TeamSecret = Record<string, string>;
@@ -47,19 +52,23 @@ export function teamFromProject(project: unknown): ByoTeam | undefined {
   const { name, annotations } = (project as AppProject)?.metadata ?? {};
   const gitopsRepoUrl = annotations?.[GITOPS_REPO_ANNOTATION];
   if (!name?.startsWith('byo-') || !gitopsRepoUrl) return undefined;
-  let registries: unknown;
-  try {
-    registries = JSON.parse(annotations?.[REGISTRIES_ANNOTATION] ?? '[]');
-  } catch {
-    registries = [];
-  }
+  const list = (annotation: string): string[] => {
+    try {
+      const value = JSON.parse(annotations?.[annotation] ?? '[]');
+      return Array.isArray(value)
+        ? value.filter((v): v is string => typeof v === 'string' && v !== '')
+        : [];
+    } catch {
+      return [];
+    }
+  };
   return {
     name: name.slice('byo-'.length),
     gitopsRepoUrl,
-    registries: Array.isArray(registries)
-      ? registries.filter((r): r is string => typeof r === 'string' && r !== '')
-      : [],
+    registries: list(REGISTRIES_ANNOTATION),
     sourceRepos: (project as AppProject).spec?.sourceRepos ?? [],
+    description: annotations?.[DESCRIPTION_ANNOTATION] || undefined,
+    members: list(MEMBERS_ANNOTATION),
   };
 }
 

@@ -15,6 +15,8 @@ import yaml
 teams_dir, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 errors, seen = [], {}
+# Groups of the platform itself (portal/catalog/org.yaml): a team with such a name would get their rights.
+RESERVED = {"platform", "team-orders"}
 for fn in sorted(os.listdir(teams_dir)):
     if not fn.endswith(".yaml"):
         continue
@@ -24,6 +26,8 @@ for fn in sorted(os.listdir(teams_dir)):
     want = f"{name}.example.yaml" if example else f"{name}.yaml"
     if fn != want:
         errors.append(f"{fn}: file name must be {want} (name: {name!r})")
+    if name in RESERVED:
+        errors.append(f"{fn}: the name {name} belongs to the platform")
     url = team.get("gitopsRepoURL")
     if not example:
         if url in seen:

@@ -1,6 +1,9 @@
 # Example team file. The byo-teams ApplicationSet ignores teams/*.example.yaml; copy this to
 # teams/<team>.yaml (through a PR) to onboard a team.
 name: acme
+description: What the team does
+members: # user names in the portal
+  - ann
 gitopsRepoURL: https://github.com/acme-corp/acme-gitops.git
 sourcePatterns:
   - https://github.com/acme-corp/*

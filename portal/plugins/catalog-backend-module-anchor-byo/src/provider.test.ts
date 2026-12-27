@@ -35,6 +35,7 @@ describe('ByoEntityProvider', () => {
         gitopsRepoUrl,
         registries: [],
         sourceRepos: [],
+        members: ['ann'],
       }));
     const provider = new ByoEntityProvider({
       cluster: {
@@ -54,9 +55,15 @@ describe('ByoEntityProvider', () => {
       await provider.refresh();
       return applyMutation.mock.calls
         .at(-1)[0]
-        .entities.map((e: any) => e.entity.metadata.name);
+        .entities.filter((e: any) => e.entity.kind !== 'Group')
+        .map((e: any) => e.entity.metadata.name);
     };
-    return { names, logger, known, teams };
+    const groups = () =>
+      applyMutation.mock.calls
+        .at(-1)[0]
+        .entities.map((e: any) => e.entity)
+        .filter((e: any) => e.kind === 'Group');
+    return { names, groups, logger, known, teams };
   }
 
   it('reads the apps, skips what is not the team’s, and follows changes', async () => {
@@ -77,6 +84,25 @@ describe('ByoEntityProvider', () => {
     expect(logger.warn).not.toHaveBeenCalled(); // not downloaded again
     git.commit({ 'dev/config/catalog-info.yaml': page('config') });
     expect(await names()).toEqual(['config', 'users', 'billing']);
+  });
+
+  it('makes a group for each team, and never one of the platform', async () => {
+    git.commit({ 'README.md': 'hi' });
+    const { names, groups } = await setup({
+      acme: git.url,
+      platform: git.url,
+      'team-orders': git.url,
+    });
+    await names();
+    expect(groups()).toEqual([
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          namespace: 'default',
+          name: 'acme',
+        }),
+        spec: { type: 'team', children: [], members: ['user:default/ann'] },
+      }),
+    ]);
   });
 
   it('keeps the entries of a team it cannot read', async () => {

@@ -13,6 +13,8 @@ metadata:
     # The portal reads the team's settings here (ADR 0029). Only the platform can change them.
     anchor.dev/gitops-repo-url: {{ .Values.gitopsRepoURL | quote }}
     anchor.dev/registries: {{ .Values.registries | toJson | quote }}
+    anchor.dev/description: {{ .Values.description | quote }}
+    anchor.dev/members: {{ .Values.members | toJson | quote }}
 spec:
   description: Bring Your Own apps of team {{ .Values.team }}
   sourceRepos:

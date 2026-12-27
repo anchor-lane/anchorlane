@@ -1,9 +1,11 @@
 import {
   ANNOTATION_LOCATION,
   ANNOTATION_ORIGIN_LOCATION,
+  DEFAULT_NAMESPACE,
   Entity,
 } from '@backstage/catalog-model';
 import { APP_NAME_PATTERN } from '@internal/plugin-anchor-byo-common';
+import { ByoTeam } from '@internal/plugin-anchor-byo-node';
 import YAML from 'yaml';
 
 export const TEAM_ANNOTATION = 'anchor.dev/byo-team';
@@ -121,3 +123,26 @@ export const isTeamEntry = (entity: Entity, team: string) =>
   !!entity.metadata.annotations?.[ANNOTATION_ORIGIN_LOCATION]?.startsWith(
     `${LOCATION}:${team}/`,
   );
+
+/** The group of a team, from its file teams/<team>.yaml. */
+export function teamGroup(team: ByoTeam): Entity {
+  const location = `${LOCATION}:${team.name}`;
+  return {
+    apiVersion: 'backstage.io/v1alpha1',
+    kind: 'Group',
+    metadata: {
+      namespace: DEFAULT_NAMESPACE,
+      name: team.name,
+      description: team.description,
+      annotations: {
+        [ANNOTATION_LOCATION]: location,
+        [ANNOTATION_ORIGIN_LOCATION]: location,
+      },
+    },
+    spec: {
+      type: 'team',
+      children: [],
+      members: (team.members ?? []).map(name => `user:default/${name}`),
+    },
+  };
+}
