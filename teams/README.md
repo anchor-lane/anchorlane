@@ -1,6 +1,7 @@
 # Team files
 
-One file per onboarded team: `teams/<team>.yaml`. The portal's forms "Set up a team" and "Change a team"
+One file per onboarded team: `teams/<team>.yaml` in [anchor-lane/teams](https://github.com/anchor-lane/teams)
+(`install.anchorConfigRepo`). This folder has the explanation and an example. The portal's forms "Set up a team" and "Change a team"
 propose them ([ADR 0031](../docs/adr/0031-teams-are-set-up-in-the-portal.md)). A merged PR that adds a file onboards the team
 ([ADR 0018](../docs/adr/0018-team-tenancy-and-onboarding.md)); the `byo-teams` ApplicationSet
 renders `infra/platform/byo-team` for it. Files named `*.example.yaml` are ignored.

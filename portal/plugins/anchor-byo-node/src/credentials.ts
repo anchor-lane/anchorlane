@@ -70,7 +70,11 @@ export async function gitopsLogin(options: {
     buildNamespace(team.name),
     GITOPS_SECRET,
   );
-  return secret?.username && secret.token
+  // For this address only: the team may have moved to another host since.
+  return secret?.username &&
+    secret.token &&
+    secret.url &&
+    normaliseRepoUrl(secret.url) === normaliseRepoUrl(team.gitopsRepoUrl)
     ? { username: secret.username, password: secret.token }
     : undefined;
 }

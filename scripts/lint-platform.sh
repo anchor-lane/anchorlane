@@ -219,6 +219,24 @@ assert v["install"] == {"anchorOrg": "acme", "anchorConfigRepo": "https://git.ex
 assert open(sys.argv[1]).read().count("install:") == 1
 print("  merge-values: ANCHOR_PLATFORM_VALUES with install: merges into one key")
 PY
+# Names that a team cannot have: the portal, the chart, and the addresses and groups that the platform uses.
+python3 -I - "$ROOT" <<'PY'
+import json, re, subprocess, sys, yaml
+root = sys.argv[1]
+schema = json.load(open(f"{root}/infra/platform/byo-team/values.schema.json"))
+chart = {n for rule in schema["properties"]["team"]["allOf"] for n in rule["not"].get("enum", [])}
+code = open(f"{root}/portal/plugins/anchor-byo-node/src/teamFile.ts").read()
+portal = set(re.findall(r"'([^']+)'", re.search(r"RESERVED_TEAMS = \[(.*?)\]", code, re.S).group(1)))
+assert chart == portal, f"the lists differ: {sorted(chart ^ portal)}"
+rendered = subprocess.run(["helm", "template", "p", f"{root}/infra/bootstrap/platform-apps"], check=True, capture_output=True, text=True).stdout
+for name in ("keycloak", "portal"):
+    rendered += subprocess.run(["helm", "template", name, f"{root}/infra/platform/{name}"], check=True, capture_output=True, text=True).stdout
+hosts = {h.split(".")[-1] for h in re.findall(r"([a-z0-9.-]+)\.anchor\.localtest\.me", rendered)}
+groups = {d["metadata"]["name"] for d in yaml.safe_load_all(open(f"{root}/portal/catalog/org.yaml")) if d and d["kind"] == "Group"}
+missing = (hosts | groups | {"dev", "prod", "build"}) - chart
+assert not missing, f"names that the platform uses and a team could take: {sorted(missing)}"
+print(f"  reserved names: {len(chart)}, in the portal and the chart, with all hosts ({len(hosts)}) and groups")
+PY
 # Team files: names, unique repos, and each one must satisfy the chart schema.
 python3 -I "$ROOT/scripts/lib/check-teams.py" "$ROOT/teams" "$OUT/teams"
 for f in "$OUT"/teams/*.values.yaml; do
@@ -233,7 +251,7 @@ if python3 -I "$ROOT/scripts/lib/check-teams.py" "$OUT/badteams" "$OUT/badteams-
   echo "check-teams accepted a duplicate gitopsRepoURL and a wrong file name" >&2; exit 1
 fi
 echo "  rejected: duplicate gitopsRepoURL, file name != team name"
-for bad in "team=Bad_Name" "team=byo-acme" "team=ac--me" "quota=huge" "bogus=1" "gitopsRepoURL=ftp://x" \
+for bad in "team=Bad_Name" "team=keycloak" "team=dev" "team=byo-acme" "team=ac--me" "quota=huge" "bogus=1" "gitopsRepoURL=ftp://x" \
   "gitopsRepoURL=https://github.com/acme/*" 'sourcePatterns={https://*}' 'sourcePatterns={https://github.com/*}' \
   'sourcePatterns={https://github.com/acme*/x}'; do
   if helm template bad "$ROOT/infra/platform/byo-team" "${BYO_VALUES[@]}" --set "$bad" >/dev/null 2>&1; then

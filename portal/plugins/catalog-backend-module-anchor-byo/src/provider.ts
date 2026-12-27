@@ -26,6 +26,7 @@ export interface ByoEntityProviderOptions {
   integrations: ScmIntegrationRegistry;
   githubCredentialsProvider: GithubCredentialsProvider;
   logger: LoggerService;
+  platformGroup: string;
   /** Entries of a team that the catalog already has. */
   known(team: string): Promise<Entity[]>;
 }
@@ -65,7 +66,11 @@ export class ByoEntityProvider implements EntityProvider {
     );
     // A group that belongs to the platform must never come from a team file.
     const groups = teams
-      .filter(team => !RESERVED_TEAMS.includes(team.name))
+      .filter(
+        team =>
+          !RESERVED_TEAMS.includes(team.name) &&
+          team.name !== this.options.platformGroup,
+      )
       .map(teamGroup);
     const all = [...groups, ...results.flat()];
     await this.connection.applyMutation({

@@ -10,6 +10,7 @@ import {
   checkSourceUrl,
   dockerConfig,
   gitHostKind,
+  gitopsLogin,
   githubAppLogin,
   GitHostKind,
   GITOPS_SECRET,
@@ -135,11 +136,7 @@ export class ByoAccessService {
     );
     let access: ByoAccess['gitops']['access'] = 'app';
     if (!app) {
-      const stored = await cluster.readSecret(
-        buildNamespace(name),
-        GITOPS_SECRET,
-      );
-      access = stored ? 'token' : 'missing';
+      access = (await gitopsLogin({ ...this.o, team })) ? 'token' : 'missing';
     }
     const push = await cluster.readSecret(
       buildNamespace(name),
@@ -196,7 +193,11 @@ export class ByoAccessService {
       name: GITOPS_SECRET,
       team: name,
       type: 'Opaque',
-      values: { username: body.username, token: body.token },
+      values: {
+        url: team.gitopsRepoUrl,
+        username: body.username,
+        token: body.token,
+      },
     });
   }
 

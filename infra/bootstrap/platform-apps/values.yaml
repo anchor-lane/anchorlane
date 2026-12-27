@@ -11,7 +11,9 @@ gitopsRepoURL: https://github.com/anchor-lane/gitops.git
 install:
   domain: "" # "" = the top-level domain above (scripts/bootstrap.sh sets that one)
   anchorOrg: anchor-lane # git org of Anchorlane's own repos; the services project accepts https://github.com/<anchorOrg>/*
-  anchorConfigRepo: "" # repo with teams/*.yaml; "" = repoURL at targetRevision (this repo)
+  # Repository with teams/*.yaml, at main. The portal proposes changes there (ADR 0031), so it is not the
+  # repository that the platform is deployed from. "" = repoURL at targetRevision.
+  anchorConfigRepo: https://github.com/anchor-lane/teams.git
   registry: ghcr.io/anchor-lane # default OCI registry for Anchorlane's own images
   cosign: "" # signing key: name of the key Secret (local) or a KMS key ARN (cloud); used by BYO builds (week 9)
 

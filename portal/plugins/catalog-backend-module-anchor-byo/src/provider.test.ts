@@ -41,13 +41,18 @@ describe('ByoEntityProvider', () => {
       cluster: {
         getTeam: async () => undefined,
         listTeams: async () => list(),
-        readSecret: async () => ({ username: 'bot', token: 'token' }),
+        readSecret: async namespace => ({
+          url: teams[namespace.replace(/^byo-|-build$/g, '')],
+          username: 'bot',
+          token: 'token',
+        }),
       },
       integrations: ScmIntegrations.fromConfig(new ConfigReader({})),
       githubCredentialsProvider: {
         getCredentials: async () => ({ type: 'app' }),
       },
       logger,
+      platformGroup: 'admins',
       known,
     });
     await provider.connect({ applyMutation, refresh: jest.fn() });
@@ -91,6 +96,7 @@ describe('ByoEntityProvider', () => {
     const { names, groups } = await setup({
       acme: git.url,
       platform: git.url,
+      admins: git.url,
       'team-orders': git.url,
     });
     await names();

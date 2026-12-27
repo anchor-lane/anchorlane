@@ -26,12 +26,35 @@
         {
           "not": {
             "enum": [
-              "platform"
+              "alertmanager",
+              "anchor",
+              "anchorlane",
+              "api",
+              "argocd",
+              "auth",
+              "build",
+              "dev",
+              "docs",
+              "grafana",
+              "keycloak",
+              "kyverno",
+              "login",
+              "loki",
+              "platform",
+              "portal",
+              "prod",
+              "prometheus",
+              "registry",
+              "sso",
+              "staging",
+              "team-orders",
+              "traefik",
+              "www"
             ]
           }
         }
       ],
-      "description": "DNS label; namespaces are byo-<team>-<env>. No leading byo- and no double dash."
+      "description": "Not a name that the platform uses for itself. DNS label; namespaces are byo-<team>-<env>. No leading byo- and no double dash."
     },
     "description": {
       "type": "string",

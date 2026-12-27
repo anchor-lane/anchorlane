@@ -10,6 +10,7 @@ import {
   gitHostKind,
   githubAppLogin,
   gitopsAddress,
+  GitLogin,
   GitopsRepo,
   memberName,
   openPullRequest,
@@ -37,13 +38,24 @@ export const BYO_UPDATE_TEAM_ID = 'anchor:byo:update-team';
 /** Registries that everyone shares: without a path, a team could run anyone's images. */
 const SHARED_REGISTRIES = [
   'docker.io',
+  'index.docker.io',
+  'registry-1.docker.io',
+  'registry.hub.docker.com',
   'ghcr.io',
+  'gcr.io',
   'quay.io',
+  'mcr.microsoft.com',
   'registry.gitlab.com',
   'public.ecr.aws',
 ];
 
-const text = (max: number) => (z: ZodImpl) => z.string().trim().min(1).max(max);
+const text = (max: number) => (z: ZodImpl) =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(max)
+    .regex(/^[^\r\n]*$/, 'must be one line');
 const list = (what: string) => (z: ZodImpl) =>
   z.array(z.string().max(500)).max(50).nullish().describe(what);
 
@@ -113,13 +125,28 @@ function teamContext(options: ByoActionOptions) {
     };
   };
 
-  const requireFreeRepo = (url: string, teams: ByoTeam[], own?: string) => {
+  const requireFreeRepo = (url: string, name: string, teams: ByoTeam[]) => {
     const other = teams.find(
-      t => t.name !== own && sameRepo(t.gitopsRepoUrl, url),
+      t => t.name !== name && sameRepo(t.gitopsRepoUrl, url),
     );
     if (other) {
       throw new InputError(
         `${url} already holds the settings of team ${other.name}. Every team needs its own.`,
+      );
+    }
+    // The portal can write to the platform's own repositories, so a team must not get one of them.
+    const ours = new URL(created(name).url);
+    const theirs = new URL(url);
+    if (
+      theirs.host === ours.host &&
+      theirs.pathname.split('/')[1].toLowerCase() ===
+        ours.pathname.split('/')[1].toLowerCase() &&
+      !sameRepo(url, created(name).url)
+    ) {
+      throw new InputError(
+        `${url} belongs to the platform. In this organization a team can only use ${
+          created(name).url
+        }.`,
       );
     }
     const shared = config.getOptionalString('anchor.byo.configRepo');
@@ -128,27 +155,55 @@ function teamContext(options: ByoActionOptions) {
     }
   };
 
+  /** Services of the platform's own templates answer on <service>.<domain>, like a team. */
+  const requireFreeAddress = async (name: string) => {
+    const { owner, repo, host } = parseRepoUrl(
+      readGitopsSettings(config, { allowDefaults: false }).repoUrl,
+      integrations,
+    );
+    const url = `https://${host}/${owner}/${repo}`;
+    const login = await githubAppLogin(url, integrations, provider);
+    if (!login) return;
+    const services = await GitopsRepo.open(url, login, async found => [
+      ...(await found.folders('dev')),
+      ...(await found.folders('prod')),
+    ]);
+    if (services.includes(name)) {
+      throw new ConflictError(
+        `A service named ${name} already uses the address of such a team. Choose another name.`,
+      );
+    }
+  };
+
+  /** Every app of a GitOps repository: a folder that is deployed or built. */
+  const readApps = (url: string, login?: GitLogin) =>
+    GitopsRepo.open(url, login, async repo => {
+      const apps: string[] = [];
+      for (const env of ['dev', 'prod']) {
+        for (const app of await repo.folders(env)) {
+          for (const file of ['config.yaml', 'build.yaml']) {
+            const at = `${env}/${app}/${file}`;
+            if ((await repo.readFile(at)) !== undefined) apps.push(at);
+          }
+        }
+      }
+      return apps;
+    });
+
   /**
-   * Folders with apps, if the portal can read them. It asks only the hosts that it is set up for:
-   * nobody has approved this address yet.
+   * The apps in a repository that nobody has approved yet. Undefined when the portal does not look: it
+   * asks only the hosts that it is set up for.
    */
-  const appsIn = async (url: string, team?: ByoTeam) => {
+  const appsIn = async (url: string) => {
     if (gitHostKind(url, integrations) === 'other') return undefined;
-    const login =
-      (await githubAppLogin(url, integrations, provider)) ??
-      (team && sameRepo(team.gitopsRepoUrl, url)
-        ? await byo.login(team).catch(() => undefined)
-        : undefined);
+    const login = await githubAppLogin(url, integrations, provider);
     const { branches } = await sourceBranches(url, login);
     if (branches.size === 0) {
       throw new InputError(
         `${url} is empty. Give it a first commit, such as a README.`,
       );
     }
-    return GitopsRepo.open(url, login, async repo => [
-      ...(await repo.folders('dev')).map(app => `dev/${app}`),
-      ...(await repo.folders('prod')).map(app => `prod/${app}`),
-    ]);
+    return readApps(url, login);
   };
 
   const propose = async (
@@ -200,26 +255,37 @@ function teamContext(options: ByoActionOptions) {
 
   return {
     byo,
-    integrations,
     platform,
     created,
     requireFreeRepo,
+    requireFreeAddress,
+    readApps,
     appsIn,
     propose,
+    reserved: [
+      config.getOptionalString('anchor.secrets.platformGroup') ?? 'platform',
+    ],
   };
 }
 
-const settingsText = (team: TeamSettings) => [
-  `| | |`,
-  `|---|---|`,
-  `| Members | ${team.members.join(', ')} |`,
-  `| Code may come from | ${team.sourcePatterns
-    .map(s => `\`${s}\``)
-    .join('<br>')} |`,
-  `| Settings of its apps | \`${team.gitopsRepoURL}\` |`,
+const code = (value: string) => `\`${value.replace(/[`|\r\n]/g, ' ')}\``;
+const settingsText = (team: TeamSettings, domain: string) => [
+  '| | |',
+  '|---|---|',
+  `| Description | ${code(team.description ?? '')} |`,
+  `| Members | ${team.members.map(code).join(', ')} |`,
+  `| Its apps answer on | ${code(`*.${team.name}.${domain}`)} and ${code(
+    `${team.name}.${domain}`,
+  )} |`,
+  `| Code may come from | ${team.sourcePatterns.map(code).join('<br>')} |`,
+  `| Settings of its apps | ${code(team.gitopsRepoURL)} |`,
   `| Images may come from | ${team.registries
-    .map(r => `\`${r}\``)
+    .map(r => (r.includes('/') ? code(r) : `${code(r)} (**all of it**)`))
     .join('<br>')} |`,
+  '',
+  `If there was a team ${code(
+    team.name,
+  )} before, this one gets its namespaces with the data and logins in them.`,
 ];
 const APPROVAL =
   'Approving this lets these people run code from these places in the cluster, and lets the portal send the logins they enter to these addresses.';
@@ -251,7 +317,7 @@ export function createByoCheckTeamAction(options: ByoActionOptions) {
       if (!ctx.isDryRun && !ctx.user?.ref) {
         throw new NotAllowedError('Sign in to set up a team');
       }
-      const name = checkTeamName(input.name);
+      const name = checkTeamName(input.name, t.reserved);
       const members = mapped(input.members, memberName);
       const sourcePatterns = mapped(input.sources, sourcePattern);
       const registries = mapped(input.registries, registry);
@@ -282,7 +348,8 @@ export function createByoCheckTeamAction(options: ByoActionOptions) {
           `There is a team ${name} already. Use "Change a team".`,
         );
       }
-      t.requireFreeRepo(team.gitopsRepoURL, teams);
+      t.requireFreeRepo(team.gitopsRepoURL, name, teams);
+      await t.requireFreeAddress(name);
       const { url, login } = await t.platform();
       const { branches } = await GitopsRepo.branches(url, login);
       if (branches.has(`team-${name}`)) {
@@ -301,7 +368,7 @@ const settingsShape = {
     z
       .object({
         name: z.string(),
-        description: z.string().optional(),
+        description: text(200)(z).optional(),
         members: z.array(z.string()),
         gitopsRepoURL: z.string(),
         sourcePatterns: z.array(z.string()),
@@ -331,7 +398,7 @@ export function createByoAddTeamAction(options: ByoActionOptions) {
       }
       // Checked again: this action can be called without the one before it.
       const checked: TeamSettings = {
-        name: checkTeamName(team.name),
+        name: checkTeamName(team.name, t.reserved),
         description: team.description,
         members: team.members.map(memberName),
         gitopsRepoURL: gitopsAddress(team.gitopsRepoURL),
@@ -345,7 +412,11 @@ export function createByoAddTeamAction(options: ByoActionOptions) {
         ctx.output('pullRequestUrl', '');
         return;
       }
-      t.requireFreeRepo(checked.gitopsRepoURL, await t.byo.cluster.listTeams());
+      t.requireFreeRepo(
+        checked.gitopsRepoURL,
+        checked.name,
+        await t.byo.cluster.listTeams(),
+      );
       const address = await t.propose(ctx, {
         branch: `team-${checked.name}`,
         title: `Set up team ${checked.name}`,
@@ -358,7 +429,7 @@ export function createByoAddTeamAction(options: ByoActionOptions) {
             body: [
               `${ctx.user!.ref} asks for the team **${checked.name}**.`,
               '',
-              ...settingsText(checked),
+              ...settingsText(checked, t.byo.domain),
               '',
               APPROVAL,
               '',
@@ -374,7 +445,13 @@ export function createByoAddTeamAction(options: ByoActionOptions) {
 
 const updateShape = {
   team: text(30),
-  description: (z: ZodImpl) => z.string().trim().max(200).nullish(),
+  description: (z: ZodImpl) =>
+    z
+      .string()
+      .trim()
+      .max(200)
+      .regex(/^[^\r\n]*$/, 'must be one line')
+      .nullish(),
   gitopsRepoUrl: (z: ZodImpl) => z.string().max(500).nullish(),
   addMembers: list('Users to add, as entity references'),
   removeMembers: list('User names to remove'),
@@ -397,7 +474,7 @@ export function createByoUpdateTeamAction(options: ByoActionOptions) {
     schema: { input: updateShape, output },
     async handler(ctx) {
       const input = parseInput(updateShape, ctx.input);
-      const name = checkTeamName(input.team);
+      const name = checkTeamName(input.team, t.reserved);
       const change = {
         description: input.description || undefined,
         gitopsRepoURL: input.gitopsRepoUrl?.trim()
@@ -426,23 +503,36 @@ export function createByoUpdateTeamAction(options: ByoActionOptions) {
         throw new NotAllowedError(`You are not a member of team ${name}`);
       }
       const team = await t.byo.team(name);
+      const warnings: string[] = [];
       if (
         change.gitopsRepoURL &&
         !sameRepo(change.gitopsRepoURL, team.gitopsRepoUrl)
       ) {
         t.requireFreeRepo(
           change.gitopsRepoURL,
-          await t.byo.cluster.listTeams(),
           name,
+          await t.byo.cluster.listTeams(),
         );
-        const now = (await t.appsIn(team.gitopsRepoUrl, team)) ?? [];
+        const now = await t.readApps(
+          team.gitopsRepoUrl,
+          await t.byo.login(team),
+        );
         const next = await t.appsIn(change.gitopsRepoURL);
         const missing = now.filter(app => next && !next.includes(app));
         if (missing.length > 0) {
           throw new InputError(
-            `Copy the folders of all apps to the new repository first, or they are deleted. Missing: ${missing.join(
+            `Copy all apps to the new repository first, or they are deleted. Missing: ${missing.join(
               ', ',
             )}`,
+          );
+        }
+        if (!next && now.length > 0) {
+          warnings.push(
+            `**Not checked:** the portal does not look at ${
+              new URL(change.gitopsRepoURL).host
+            } before it is approved. If one of these files is missing there, the app is deleted with its data: ${now
+              .map(app => `\`${app}\``)
+              .join(', ')}`,
           );
         }
       }
@@ -466,6 +556,7 @@ export function createByoUpdateTeamAction(options: ByoActionOptions) {
               '',
               ...done.map(line => `- ${line}`),
               '',
+              ...warnings.flatMap(line => [line, '']),
               APPROVAL,
               '',
               'Opened by the Anchorlane portal.',

@@ -121,8 +121,15 @@ describe('a team’s own app', () => {
               }
             : undefined,
         listTeams: async () => [],
-        readSecret: async (ns: string, name: string) =>
-          secrets[`${ns}/${name}`],
+        readSecret: async (ns: string, name: string) => {
+          const values = secrets[`${ns}/${name}`];
+          return name === 'gitops-write' && values
+            ? {
+                url: `https://${o.host ?? 'git.acme.test'}/team/gitops`,
+                ...values,
+              }
+            : values;
+        },
       },
     };
     const action = {

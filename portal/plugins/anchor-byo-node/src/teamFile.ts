@@ -1,9 +1,38 @@
 import { InputError } from '@backstage/errors';
-import { Document, isMap, parseDocument } from 'yaml';
+import { Document, isMap, isScalar, isSeq, parseDocument } from 'yaml';
 import { compileSourceGlob, normaliseRepoUrl, parseRepoUrl } from './repoUrl';
 
-/** Names that a team cannot have: groups with rights of their own. */
-export const RESERVED_TEAMS = ['platform', 'team-orders'];
+/**
+ * Names that a team cannot have. Its apps answer on <team>.<domain> and below, so a team `keycloak` would
+ * own the address where everyone signs in. The same list is in infra/platform/byo-team/values.schema.json,
+ * and `make lint` compares them.
+ */
+export const RESERVED_TEAMS = [
+  'alertmanager',
+  'anchor',
+  'anchorlane',
+  'api',
+  'argocd',
+  'auth',
+  'build',
+  'dev',
+  'docs',
+  'grafana',
+  'keycloak',
+  'kyverno',
+  'login',
+  'loki',
+  'platform',
+  'portal',
+  'prod',
+  'prometheus',
+  'registry',
+  'sso',
+  'staging',
+  'team-orders',
+  'traefik',
+  'www',
+];
 const TEAM = /^(?!byo-)(?!.*--)[a-z]([a-z0-9-]{0,28}[a-z0-9])?$/;
 const MEMBER = /^[a-zA-Z0-9]([a-zA-Z0-9._-]{0,61}[a-zA-Z0-9])?$/;
 // The same as in infra/platform/byo-team/values.schema.json.
@@ -14,13 +43,13 @@ const REPO =
 const REGISTRY =
   /^(?=[^/]*[.:])[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?(\/[a-z0-9]+([._-]+[a-z0-9]+)*)*$/;
 
-export function checkTeamName(name: string): string {
+export function checkTeamName(name: string, reserved: string[] = []): string {
   if (!TEAM.test(name)) {
     throw new InputError(
       'The name must be lowercase letters, digits and single dashes, at most 30 characters, and start with a letter',
     );
   }
-  if (RESERVED_TEAMS.includes(name)) {
+  if ([...RESERVED_TEAMS, ...reserved].includes(name)) {
     throw new InputError(`The name ${name} belongs to the platform`);
   }
   return name;
@@ -44,7 +73,17 @@ function clean(address: string): string {
       )} is not an https address, such as https://gitlab.com/acme`,
     );
   }
-  return `https://${m[1].toLowerCase()}${m[2] ?? ''}`;
+  const host = m[1].toLowerCase();
+  const name = host.split(':')[0];
+  // Nothing inside the cluster or its network: those have no public name.
+  if (
+    !name.includes('.') ||
+    /^[0-9.]+$/.test(name) ||
+    /\.(svc|local|localhost|internal|cluster)$|\.svc\./.test(name)
+  ) {
+    throw new InputError(`${host} is not a public address`);
+  }
+  return `https://${host}${m[2] ?? ''}`;
 }
 
 /**
@@ -85,6 +124,7 @@ export function registryAddress(address: string): string {
     .trim()
     .replace(/^https?:\/\//i, '')
     .replace(/\/+$/, '')
+    .replace(/^([^/]+):443(?=\/|$)/, '$1')
     .toLowerCase();
   if (!REGISTRY.test(registry)) {
     throw new InputError(
@@ -109,15 +149,19 @@ export interface TeamSettings {
 }
 
 export function writeTeamFile(team: TeamSettings): string {
-  const file = new Document({
-    name: team.name,
-    ...(team.description && { description: team.description }),
-    members: unique(team.members),
-    gitopsRepoURL: team.gitopsRepoURL,
-    sourcePatterns: unique(team.sourcePatterns),
-    registries: unique(team.registries),
-    quota: 'small',
-  });
+  // Argo CD reads YAML 1.1, where a bare `no` is false.
+  const file = new Document(
+    {
+      name: team.name,
+      ...(team.description && { description: team.description }),
+      members: unique(team.members),
+      gitopsRepoURL: team.gitopsRepoURL,
+      sourcePatterns: unique(team.sourcePatterns),
+      registries: unique(team.registries),
+      quota: 'small',
+    },
+    { compat: 'yaml-1.1' },
+  );
   file.commentBefore = ' teams/README.md explains the fields.';
   return file.toString({ lineWidth: 0 });
 }
@@ -147,8 +191,10 @@ export function changeTeamFile(
   const done: string[] = [];
   const now = file.toJS();
   if (change.description && change.description !== now.description) {
-    file.set('description', change.description);
-    done.push('Description');
+    const value = file.createNode(change.description);
+    value.type = 'QUOTE_DOUBLE';
+    file.set('description', value);
+    done.push(`Description: \`${change.description.replace(/`/g, "'")}\``);
   }
   if (change.gitopsRepoURL && change.gitopsRepoURL !== now.gitopsRepoURL) {
     file.set('gitopsRepoURL', change.gitopsRepoURL);
@@ -173,7 +219,13 @@ export function changeTeamFile(
     if (list === 'sourcePatterns' && next.length === 0) {
       throw new InputError('A team needs at least one source');
     }
-    file.set(list, file.createNode(next));
+    const items = file.createNode(next);
+    if (isSeq(items)) {
+      for (const item of items.items) {
+        if (isScalar(item)) item.type = 'QUOTE_DOUBLE';
+      }
+    }
+    file.set(list, items);
     if (added.length > 0) {
       done.push(`${label} added: ${added.map(a => `\`${a}\``).join(', ')}`);
     }
