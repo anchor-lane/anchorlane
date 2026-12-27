@@ -128,6 +128,8 @@ spec:
               # Rootless BuildKit cannot give each build step a process namespace of its own here.
               # The steps can see BuildKit, which holds no credentials.
               - { name: BUILDKITD_FLAGS, value: --oci-worker-no-process-sandbox --config=/files/buildkitd.toml }
+              # Seconds to wait for BuildKit: 10 are too few on a busy machine.
+              - { name: BUILDCTL_CONNECT_RETRIES_MAX, value: "90" }
             resources: {{- toYaml $b.resources.build | nindent 14 }}
             securityContext:
               # Rootless BuildKit creates user namespaces, which the default profiles forbid. It has no

@@ -22,10 +22,12 @@ A trial on the local cluster (kind on rootless Podman) gave these numbers for a 
 1. **One pod per build, one container per step, and secrets per container.** The container that runs
    the team's code (its Dockerfile and npm scripts) gets no credentials. The login for the source, the
    login for the registry and the signing key are each mounted only where they are used.
-2. **Scan before push.** The image is written to a folder, scanned there, and pushed only when it
-   passes. The digest is computed from the scanned files, and that digest is signed and deployed.
+2. **Scan before push, on a copy.** The scan step copies the image to a volume that the build step does
+   not mount, and scans the copy. Only that copy is pushed, and its digest is signed and deployed. The
+   image must be for one platform: with several, a scanner looks at one and a node may run another.
 3. **One scan server** in the namespace `anchor-builds` holds the vulnerability database. It needs a
-   token, because its cache is shared: without one, a build could store a false result.
+   token. Its cache trusts the layer IDs that an image states about itself, so a prepared image could
+   leave a false result for others. Each build therefore uses results of its own.
 4. **The portal watches the repositories and writes the new version to Git.** This replaces the
    CronWorkflow in ADR 0016. The portal already reaches every Git host with limits and the right logins,
    among them the GitHub App, whose key must not enter a build.
@@ -56,6 +58,9 @@ A trial on the local cluster (kind on rootless Podman) gave these numbers for a 
   of their own. It holds nothing secret.
 - A build can use the internet but not reach into the cluster, except DNS, the scan server and the
   Kubernetes API, where it has no login.
+- The build step and the steps after it share one pod. Someone who breaks out of BuildKit, but not out of
+  the container, can make a later step start early. It then finds no scanned image and stops.
+- The scan protects honest teams. Someone who hides a package from it on purpose gets past any scanner.
 - Someone who breaks out of the container reaches the node, and with it the signing key. Separate build
   nodes would help; a laptop has one node.
 - Base images come from public registries without a login, so their rate limits apply.
