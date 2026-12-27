@@ -1,4 +1,5 @@
-# Users and groups, baked into the portal image. They mirror the Keycloak realm "anchor"
+# Users, and the groups of the platform, baked into the portal image. Teams that bring their own apps
+# are not here: the portal makes a group from each teams/<team>.yaml (ADR 0031). They mirror the Keycloak realm "anchor"
 # (infra/platform/keycloak/templates/realm.yaml): sign-in matches on email.
 apiVersion: backstage.io/v1alpha1
 kind: Group
@@ -14,15 +15,6 @@ kind: Group
 metadata:
   name: team-orders
   description: Example product team that consumes the golden paths.
-spec:
-  type: team
-  children: []
----
-apiVersion: backstage.io/v1alpha1
-kind: Group
-metadata:
-  name: acme
-  description: Example BYO team that brings its own apps (teams/acme.yaml, docs/byo).
 spec:
   type: team
   children: []
@@ -55,4 +47,5 @@ spec:
   profile:
     displayName: Acme Developer
     email: acme-dev@anchor.localtest.me
-  memberOf: [acme]
+  # Its team acme lists it in teams/acme.yaml.
+  memberOf: []

@@ -16,6 +16,7 @@ spec:
         domain: {{ include "anchor.domain" . }}
         gitopsRepoURL: {{ .Values.gitopsRepoURL | quote }}
         anchorOrg: {{ .Values.install.anchorOrg | quote }}
+        configRepoURL: {{ include "anchor.configRepo" . }}
         repoBlobUrl: {{ printf "%s/blob/%s" (trimSuffix ".git" .Values.repoURL) .Values.targetRevision }}
         {{- if eq .Values.cloud.provider "aws" }}
         secrets:

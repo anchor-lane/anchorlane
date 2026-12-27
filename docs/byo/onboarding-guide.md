@@ -1,6 +1,6 @@
 # BYO onboarding guide
 
-> **Works today (week 8):** section 1 by hand, and section 2, "use my image", for services in dev,
+> **Works today (week 8):** section 1, and section 2, "use my image", for services in dev,
 > with updates, and section 3, "build from repo" (week 9).
 > **Planned:** everything else. Week 10 covers frontends and the gateway, week 12 libraries and
 > removing an app.
@@ -12,21 +12,32 @@ them with your own names. Field names in the planned sections may change.
 Hosts and registries in the examples: git `git.example.com`, registry `registry.example.com`,
 domain `<domain>`.
 
-## 1. Onboard the team (once)
+## 1. Set up the team (once)
 
-Today the platform team does this by hand. A portal action is planned.
+Any user of the portal can do this. The platform team approves it.
 
-1. The team creates an empty GitOps repository, with at least one commit (a README is enough).
-   It is for settings only: the portal refuses a repository with a file over 1 MB.
-2. The platform team adds `teams/acme.yaml`; [`teams/README.md`](https://github.com/anchor-lane/anchorlane/blob/main/teams/README.md)
-   explains the fields. The main ones are `gitopsRepoURL`
-   (`https://git.example.com/acme/gitops.git`), `sourceRepos` and `registries`
-   (`registry.example.com/acme`). The app form accepts images only from these registries.
-3. After the merge, Argo CD creates `byo-acme-dev`, `byo-acme-prod` and `byo-acme-build`, the
-   `byo-acme` AppProject, the NetworkPolicy and the quota.
-4. The platform team adds the group `acme` and its people to `portal/catalog/org.yaml`, and to
-   Keycloak so that they can sign in. The file is part of the portal image, so this needs a new image
-   (`make portal-image`). Only these people, and the platform team, can register apps for the team.
+1. In the portal, open **Create** and choose **Set up a team**.
+2. **Team.** A name such as `acme`, one sentence, and the members. Add yourself. Members may add apps and
+   store logins for the team.
+3. **Code.** Where the code of your apps may come from: an account or group such as
+   `https://git.example.com/acme`, or single repositories. Any Git host works.
+4. **Settings and images.**
+    - **Settings of your apps** are kept in a Git repository of the team. Let Anchorlane create one, or
+      give the address of your own. Your own can be on any Git host. It needs a first commit, such as a
+      README, and is for settings only: the portal refuses a repository with a file over 1 MB.
+    - **Images** are stored in registries that you choose, such as `docker.io/acme`, `ghcr.io/acme` or
+      `registry.example.com/acme`. You can enter several and pick one per app. The login comes later, with
+      the first app.
+5. Press **Create**. The platform team gets a pull request with the file `teams/acme.yaml` and merges it.
+6. About five minutes later the team is ready: `byo-acme-dev`, `byo-acme-prod` and `byo-acme-build`, its
+   own Argo CD project, network rules and quota. If you do not see it, sign in again.
+
+**To change something later,** choose **Change a team**. It shows the settings of today, and changes only
+what you enter. If you move the settings to another repository, copy the folders `dev` and `prod` there
+first.
+
+New people need an account first: the platform team adds them to Keycloak and to
+`portal/catalog/org.yaml`.
 
 ## 2. Register a service: "use my image"
 

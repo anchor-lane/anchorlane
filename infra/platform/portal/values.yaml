@@ -3,6 +3,7 @@ domain: anchor.localtest.me # overridden by platform-apps
 gitopsRepoURL: https://github.com/anchor-lane/gitops.git # overridden by platform-apps
 anchorOrg: anchor-lane # overridden by platform-apps
 # The Anchorlane repo at the revision Argo CD tracks: catalog-info.yaml and templates/ are read from here.
+configRepoURL: https://github.com/anchor-lane/anchorlane.git # repository with teams/*.yaml
 repoBlobUrl: https://github.com/anchor-lane/anchorlane/blob/main
 
 # Local development: built by `make portal-image` and loaded into kind (never pulled).

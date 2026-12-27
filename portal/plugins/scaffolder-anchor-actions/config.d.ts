@@ -8,6 +8,8 @@ export interface Config {
     /** Base domain of the platform. Default: anchor.localtest.me */
     domain?: string;
     byo?: {
+      /** Repository with the team files teams/*.yaml, as an https address. */
+      configRepo?: string;
       /**
        * Host of the login service for a registry whose own host does not answer logins, such as
        * `registry.example.com: gitlab.example.com`. The portal sends a registry login nowhere else.

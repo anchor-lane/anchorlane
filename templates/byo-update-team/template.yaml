@@ -1,0 +1,105 @@
+apiVersion: scaffolder.backstage.io/v1beta3
+kind: Template
+metadata:
+  name: byo-update-team
+  title: Change a team
+  description: >-
+    Change the members of a team, or where its code, its settings and its images are kept. The platform
+    team approves it.
+  tags: [bring-your-own, team]
+spec:
+  owner: group:platform
+  type: team
+
+  parameters:
+    - title: Team
+      required: [owner]
+      properties:
+        owner:
+          title: Team
+          type: string
+          description: Your team.
+          ui:field: OwnerPicker
+          ui:options:
+            catalogFilter:
+              kind: [Group]
+    - title: What changes
+      description: Leave everything empty that should stay as it is.
+      properties:
+        today:
+          title: Today
+          type: string
+          ui:field: ByoTeamInfo
+        addMembers:
+          title: Add members
+          type: array
+          items:
+            type: string
+          ui:field: MultiEntityPicker
+          ui:options:
+            allowArbitraryValues: false
+            catalogFilter:
+              kind: User
+        removeMembers:
+          title: Remove members
+          type: array
+          description: Their names, as in the list above.
+          items:
+            type: string
+        addSources:
+          title: Add places that code may come from
+          type: array
+          description: An account or group such as https://gitlab.com/acme, or one repository.
+          items:
+            type: string
+            pattern: '^https://\S+$'
+        removeSources:
+          title: Remove places that code may come from
+          type: array
+          description: As in the list above. Apps from there run on, but are not built any more.
+          items:
+            type: string
+        addRegistries:
+          title: Add places for images
+          type: array
+          description: Such as docker.io/acme, ghcr.io/acme or registry.gitlab.com/acme/images.
+          items:
+            type: string
+        removeRegistries:
+          title: Remove places for images
+          type: array
+          description: As in the list above.
+          items:
+            type: string
+        gitopsRepoUrl:
+          title: New repository for the settings of its apps
+          type: string
+          description: Copy the folders dev and prod there first. The portal checks that no app is missing.
+          pattern: '^https://\S+$'
+        description:
+          title: New description
+          type: string
+          maxLength: 200
+
+  steps:
+    - id: update
+      name: Ask the platform team
+      action: anchor:byo:update-team
+      input:
+        team: ${{ parameters.owner | parseEntityRef | pick('name') }}
+        description: ${{ parameters.description }}
+        gitopsRepoUrl: ${{ parameters.gitopsRepoUrl }}
+        addMembers: ${{ parameters.addMembers }}
+        removeMembers: ${{ parameters.removeMembers }}
+        addSources: ${{ parameters.addSources }}
+        removeSources: ${{ parameters.removeSources }}
+        addRegistries: ${{ parameters.addRegistries }}
+        removeRegistries: ${{ parameters.removeRegistries }}
+
+  output:
+    links:
+      - title: Pull request for the platform team
+        url: ${{ steps.update.output.pullRequestUrl }}
+    text:
+      - title: Next step
+        content: The change works about five minutes after the platform team merges the pull request.

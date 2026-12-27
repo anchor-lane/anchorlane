@@ -3,6 +3,8 @@
 # sourcePatterns, registry and quota from the team file and anchor.* from the platform install.
 
 team: "" # DNS label, required
+description: "" # one sentence, shown in the portal
+members: [] # portal user names; they may use the portal for this team
 gitopsRepoURL: "" # the team's GitOps repo (https URL), required
 sourcePatterns: [] # repo URL patterns the team's Applications may use as sources
 domain: anchor.localtest.me # base domain; a team may only use hosts under <team>.<domain>

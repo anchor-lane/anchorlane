@@ -92,6 +92,9 @@ spec:
           env:
             - name: ANCHOR_DOMAIN
               value: {{ .Values.domain | quote }}
+            # Repository with teams/*.yaml, where the portal proposes teams (ADR 0031).
+            - name: ANCHOR_CONFIG_REPO_URL
+              value: {{ .Values.configRepoURL | quote }}
             - name: ANCHOR_REPO_BLOB_URL
               value: {{ .Values.repoBlobUrl | quote }}
             # RepoUrlPicker format (host?owner=<owner>&repo=<repo>) built from the GitOps repo URL.

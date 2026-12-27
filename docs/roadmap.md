@@ -98,6 +98,7 @@ step, and a Module Federation shell and one remote run in dev.
 - [x] Standard Dockerfiles for repositories without one, chosen by the build itself
 - [x] The portal looks for new commits, starts builds and writes the new version to Git ([ADR 0030](adr/0030-builds-without-credentials-in-the-build.md)), with a page of builds and "Build now"
   - Verified on kind on 2026-12-27 with a public app on GitLab and GitLab's registry: the build started 3 s after the merge, and the app was ready 3 min 41 s after it. No Dockerfile, no change to its code
+- [ ] Teams set up and changed in the portal: members, sources, GitOps repository and registries of their choice ([ADR 0031](adr/0031-teams-are-set-up-in-the-portal.md))
 - [ ] Frontends built per environment with that environment's `VITE_*` values
 
 ## Week 10: Routing, migrations, opt-in platform services

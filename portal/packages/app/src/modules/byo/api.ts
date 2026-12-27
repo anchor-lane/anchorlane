@@ -6,6 +6,7 @@ import {
 import { useMemo } from 'react';
 
 export interface Access {
+  team?: { description?: string; members: string[]; sources: string[] };
   gitops: {
     url: string;
     host: 'github' | 'gitlab' | 'bitbucket' | 'other';

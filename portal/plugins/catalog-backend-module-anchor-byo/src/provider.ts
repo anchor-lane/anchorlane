@@ -14,8 +14,9 @@ import {
   gitopsLogin,
   GitopsRepo,
   RepositoryRefusedError,
+  RESERVED_TEAMS,
 } from '@internal/plugin-anchor-byo-node';
-import { readAppEntity } from './entity';
+import { readAppEntity, teamGroup } from './entity';
 
 const MAX_APPS = 200;
 const TEAMS_AT_ONCE = 4;
@@ -62,7 +63,11 @@ export class ByoEntityProvider implements EntityProvider {
         }
       }),
     );
-    const all = results.flat();
+    // A group that belongs to the platform must never come from a team file.
+    const groups = teams
+      .filter(team => !RESERVED_TEAMS.includes(team.name))
+      .map(teamGroup);
+    const all = [...groups, ...results.flat()];
     await this.connection.applyMutation({
       type: 'full',
       entities: all.map(entity => ({ entity, locationKey: 'anchor-byo' })),

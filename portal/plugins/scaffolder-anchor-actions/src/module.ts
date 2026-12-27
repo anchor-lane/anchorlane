@@ -5,6 +5,11 @@ import {
 import { scaffolderActionsExtensionPoint } from '@backstage/plugin-scaffolder-node';
 import { createByoAddAppAction } from './actions/byo/addApp';
 import { createByoCheckAppAction } from './actions/byo/checkApp';
+import {
+  createByoAddTeamAction,
+  createByoCheckTeamAction,
+  createByoUpdateTeamAction,
+} from './actions/byo/team';
 import { createByoUpdateAppAction } from './actions/byo/updateApp';
 import { createByoRepoCredentialsAction } from './actions/byo/repoCredentials';
 import { createGitopsAddAppAction } from './actions/gitops/addApp';
@@ -35,6 +40,9 @@ export const scaffolderModuleAnchorActions = createBackendModule({
           createByoCheckAppAction({ config }),
           createByoAddAppAction({ config }),
           createByoUpdateAppAction({ config }),
+          createByoCheckTeamAction({ config }),
+          createByoAddTeamAction({ config }),
+          createByoUpdateTeamAction({ config }),
           createPreflightAction({ config }),
           createRollbackAction({ config }),
         );
