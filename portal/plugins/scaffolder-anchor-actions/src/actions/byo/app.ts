@@ -8,7 +8,10 @@ import {
   PLATFORM_KEYS,
   TAG_PATTERN,
 } from '@internal/plugin-anchor-byo-common';
-import { pullSecretName } from '@internal/plugin-anchor-byo-node';
+import {
+  pullSecretName,
+  writeBuildFile,
+} from '@internal/plugin-anchor-byo-node';
 import YAML from 'yaml';
 import { z } from 'zod/v3';
 import { ZodImpl } from '../../lib/input';
@@ -90,6 +93,9 @@ export function settingsProblems(
   return problems;
 }
 
+const isFrontend = (app: { build?: { kind: string } | null }) =>
+  app.build?.kind === 'frontend';
+
 /** Everything a team says about an app whose image already exists. */
 export const appShape = (zod: ZodImpl) =>
   zod
@@ -129,7 +135,27 @@ export const appShape = (zod: ZodImpl) =>
               'Set when the image is private: the registry to log in to',
             ),
         })
-        .strict(),
+        .strict()
+        .nullish()
+        .describe(
+          'A ready-made image. Leave it out when Anchorlane builds the app.',
+        ),
+      build: zod
+        .object({
+          source: zod
+            .object({
+              repo: zod.string().max(500),
+              branch: zod.string().max(200),
+              folder: zod.string().max(200).default('.'),
+            })
+            .strict(),
+          kind: zod.enum(['service', 'frontend']).default('service'),
+          image: zod.string().max(255).describe('Where builds are pushed'),
+          registry: zod.string().describe("The team's registry it is in"),
+        })
+        .strict()
+        .nullish()
+        .describe('Set when Anchorlane builds the app from its repository'),
       port: zod.number().int().min(1024).max(65535),
       healthPath: zod.string().max(200).regex(PATH),
       readinessPath: zod.string().max(200).regex(PATH).nullish(),
@@ -139,6 +165,24 @@ export const appShape = (zod: ZodImpl) =>
     })
     .strict()
     .superRefine((app, ctx) => {
+      if (!app.image === !app.build) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['image'],
+          message: 'give either a ready-made image or a build',
+        });
+      }
+      if (isFrontend(app)) {
+        for (const env of ['dev', 'prod'] as const) {
+          for (const key of app[env]?.secretKeys ?? []) {
+            ctx.addIssue({
+              code: 'custom',
+              path: [env, key],
+              message: 'a frontend cannot keep a secret: everyone can read it',
+            });
+          }
+        }
+      }
       for (const env of ['dev', 'prod'] as const) {
         const target = `${app.team}/${app.name}/${env}`;
         for (const [key, message] of settingsProblems(app[env] ?? {}, target)) {
@@ -163,13 +207,23 @@ export const appBranch = (app: ByoApp) => `add-${app.name}`;
 /** values.yaml for charts/anchor-app. */
 export function buildByoValues(app: ByoApp, env: AppEnv, domain: string) {
   const { plain = {}, secretKeys = [] } = app[env] ?? {};
+  const registry = app.build?.registry ?? app.image?.registry;
+  const common = {
+    ...(systemName(app) && { system: systemName(app) }),
+    image: app.build
+      ? { repository: app.build.image }
+      : { repository: app.image!.repository, tag: app.image!.tag },
+    ...(registry && {
+      imagePullSecrets: [{ name: pullSecretName(registry) }],
+    }),
+  };
+  const ingress = { host: appHost(app, env, domain) };
+  // nginx serves it: the port and the health path are Anchorlane's, and the settings are in the build.
+  if (isFrontend(app))
+    return { kind: 'static', ...common, port: 8080, ingress };
   return {
     kind: 'service',
-    ...(systemName(app) && { system: systemName(app) }),
-    image: { repository: app.image.repository, tag: app.image.tag },
-    ...(app.image.registry && {
-      imagePullSecrets: [{ name: pullSecretName(app.image.registry) }],
-    }),
+    ...common,
     port: app.port,
     probes: {
       livenessPath: app.healthPath,
@@ -178,9 +232,18 @@ export function buildByoValues(app: ByoApp, env: AppEnv, domain: string) {
     ...(app.metricsPath && { metrics: { path: app.metricsPath } }),
     ...(Object.keys(plain).length > 0 && { env: plain }),
     ...(secretKeys.length > 0 && { envFromSecret: [envSecretName(app.name)] }),
-    ingress: { host: appHost(app, env, domain) },
+    ingress,
   };
 }
+
+/** build.yaml: how Anchorlane builds the app in this environment. */
+export const buildConfig = (app: ByoApp, env: AppEnv) =>
+  app.build && {
+    source: app.build.source,
+    kind: app.build.kind,
+    image: app.build.image,
+    env: isFrontend(app) ? app[env]?.plain ?? {} : {},
+  };
 
 /** Says which settings are in the Secret. An update rewrites this line. */
 export const secretComment = (name: string, keys: string[]) =>
@@ -215,15 +278,24 @@ export function buildByoFiles(
   domain: string,
 ): Record<string, string> {
   const dev = appFolder(app, 'dev');
+  const sourceUrl = app.build?.source.repo ?? app.sourceUrl;
   const links = [
     { url: `https://${appHost(app, 'dev', domain)}`, title: 'App (dev)' },
-    ...(app.sourceUrl ? [{ url: app.sourceUrl, title: 'Source' }] : []),
+    ...(sourceUrl
+      ? [{ url: sourceUrl.replace(/\.git$/, ''), title: 'Source' }]
+      : []),
   ];
+  const build = buildConfig(app, 'dev');
   return {
-    [`${dev}/config.yaml`]:
-      comment(
-        `Deploys this folder as the Argo CD application ${app.team}--${app.name}-dev.`,
-      ) + YAML.stringify({ name: app.name }, { compat: 'yaml-1.1' }),
+    // Without a config.yaml nothing is deployed. The first build adds it, when there is an image.
+    ...(build
+      ? { [`${dev}/build.yaml`]: writeBuildFile(build) }
+      : {
+          [`${dev}/config.yaml`]:
+            comment(
+              `Deploys this folder as the Argo CD application ${app.team}--${app.name}-dev.`,
+            ) + YAML.stringify({ name: app.name }, { compat: 'yaml-1.1' }),
+        }),
     [`${dev}/values.yaml`]: valuesYaml(app, 'dev', domain),
     [`${dev}/catalog-info.yaml`]:
       comment(
@@ -235,7 +307,7 @@ export function buildByoFiles(
           kind: 'Component',
           metadata: { name: app.name, description: app.description, links },
           spec: {
-            type: 'service',
+            type: isFrontend(app) ? 'website' : 'service',
             lifecycle: 'experimental',
             owner: app.team,
             ...(systemName(app) && { system: systemName(app) }),
@@ -249,6 +321,11 @@ export function buildByoFiles(
         'prod',
         domain,
       ),
+      ...(isFrontend(app) && {
+        [`${appFolder(app, 'prod')}/build.yaml`]: writeBuildFile(
+          buildConfig(app, 'prod')!,
+        ),
+      }),
     }),
   };
 }

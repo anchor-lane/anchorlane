@@ -22,8 +22,10 @@ import {
   putValue,
   readBuildFile,
   readValues,
+  sourceBranches,
   sourceLogin,
 } from '@internal/plugin-anchor-byo-node';
+import { createHash } from 'crypto';
 import YAML from 'yaml';
 import { BuildEngine, Step } from './engine';
 import { Build, BuildStore } from './store';
@@ -48,9 +50,15 @@ export interface BuildServiceOptions {
   pollSeconds: number;
   now?: () => Date;
   /** Replaced in tests: a source address must be https. */
-  sourceBranches?: typeof GitopsRepo.branches;
+  sourceBranches?: typeof sourceBranches;
 }
 
+/** A change of build.yaml, such as another VITE_API_URL, also needs a build. */
+const hashOf = (config: BuildConfig) =>
+  createHash('sha256')
+    .update(JSON.stringify(config))
+    .digest('hex')
+    .slice(0, 16);
 const finished = (b: Build) =>
   b.status === 'succeeded' || b.status === 'failed';
 const messageOf = (e: unknown) =>
@@ -172,7 +180,9 @@ export class BuildService {
       try {
         const builds = await this.o.store.list(team.name, app, 50);
         const commit = await this.newest(team, config);
-        if (builds.some(b => b.commit === commit)) continue;
+        const hash = hashOf(config);
+        if (builds.some(b => b.commit === commit && b.config === hash))
+          continue;
         await this.start(team, app, config, commit, 'push');
         return;
       } catch (e) {
@@ -189,7 +199,7 @@ export class BuildService {
       url: repo,
       cluster: this.o.cluster,
     });
-    const { branches } = await (this.o.sourceBranches ?? GitopsRepo.branches)(
+    const { branches } = await (this.o.sourceBranches ?? sourceBranches)(
       repo,
       login,
     );
@@ -218,6 +228,7 @@ export class BuildService {
       app,
       commit,
       branch: config.source.branch,
+      config: hashOf(config),
       trigger,
       requestedBy,
       status: 'queued',

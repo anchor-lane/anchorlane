@@ -114,7 +114,16 @@ export class ByoEntityProvider implements EntityProvider {
         const content = await repo.readFile(file, 16 * 1024);
         if (content === undefined) continue;
         try {
-          entities.set(app, readAppEntity({ team: team.name, app, content }));
+          const build = await repo.readFile(`dev/${app}/build.yaml`);
+          entities.set(
+            app,
+            readAppEntity({
+              team: team.name,
+              app,
+              content,
+              built: build !== undefined,
+            }),
+          );
         } catch (e) {
           this.options.logger.warn(
             `Skipped ${file} of team ${team.name}: ${(e as Error).message}`,

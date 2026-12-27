@@ -2,6 +2,9 @@ import { discoveryApiRef, fetchApiRef } from '@backstage/core-plugin-api';
 import { TestApiProvider } from '@backstage/frontend-test-utils';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ComponentType, useState } from 'react';
+import { BuildImageField } from './BuildImageField';
+import { Build, describeBuild, duration } from './BuildsContent';
+import { BuildSourceField } from './BuildSourceField';
 import { EnvField } from './EnvField';
 import { GitopsField } from './GitopsField';
 import { ImageField } from './ImageField';
@@ -163,7 +166,7 @@ const access = (over: object = {}) => ({
     host: 'gitlab',
     access: 'missing',
   },
-  registries: [{ registry: 'ghcr.io/acme', login: false }],
+  registries: [{ registry: 'ghcr.io/acme', login: false, push: false }],
   ...over,
 });
 
@@ -251,7 +254,7 @@ describe('ImageField', () => {
       'GET acme/byo/access': () => ({ body: state }),
       'POST acme/byo/registry-login': () => {
         state = access({
-          registries: [{ registry: 'ghcr.io/acme', login: true }],
+          registries: [{ registry: 'ghcr.io/acme', login: true, push: false }],
         });
         return { body: { stored: true } };
       },
@@ -321,5 +324,134 @@ describe('SourceField', () => {
       expect(sourceProblem(cleanSource(text))).toMatch('Enter the address');
     }
     expect(sourceProblem(undefined)).toBeUndefined();
+  });
+});
+
+describe('BuildSourceField', () => {
+  const url = 'https://gitlab.com/acme/users.git';
+  it('asks for a login only when the repository is private', async () => {
+    let login = 'missing';
+    const api = backend({
+      'POST acme/byo/source': () => ({
+        body:
+          login === 'missing'
+            ? { url, login, branches: [] }
+            : { url, login, branches: ['dev', 'main'], defaultBranch: 'main' },
+      }),
+      'POST acme/byo/source-login': () => {
+        login = 'stored';
+        return { body: { stored: true } };
+      },
+    });
+    const field = show(BuildSourceField, api);
+    type('Address', 'https://ann@gitlab.com/acme/users.git');
+    press('Check');
+    await screen.findByLabelText('Token');
+    expect(field.last()).toBeUndefined();
+    type('Username', 'bot');
+    type('Token', 'canary');
+    press('Save login');
+    await screen.findByText('The stored login can read it.');
+    await waitFor(() =>
+      expect(field.last()).toEqual({ repo: url, branch: 'main', folder: '.' }),
+    );
+    type('Folder', '../x');
+    await waitFor(() => expect(field.last()).toBeUndefined());
+    type('Folder', 'apps/web');
+    await waitFor(() => expect(field.last().folder).toBe('apps/web'));
+    expect(JSON.stringify(field.seen)).not.toContain('canary');
+    // Another address must be checked again.
+    type('Address', 'https://gitlab.com/acme/other');
+    await waitFor(() => expect(field.last()).toBeUndefined());
+  });
+
+  it('shows why a repository cannot be used', async () => {
+    const api = backend({
+      'POST acme/byo/source': () => ({
+        status: 400,
+        body: { error: { message: 'not on the list of team acme' } },
+      }),
+    });
+    show(BuildSourceField, api);
+    type('Address', 'https://evil.test/a/b');
+    press('Check');
+    expect(await screen.findByText(/not on the list/)).toBeInTheDocument();
+  });
+});
+
+describe('BuildImageField', () => {
+  it('suggests the name of the app and needs a login that can push', async () => {
+    let state = access();
+    const api = backend({
+      'GET acme/byo/access': () => ({ body: state }),
+      'POST acme/byo/registry-login': () => {
+        state = access({
+          registries: [{ registry: 'ghcr.io/acme', login: true, push: true }],
+        });
+        return { body: { stored: true } };
+      },
+    });
+    const field = show(BuildImageField, api);
+    expect(await screen.findByLabelText('Image name')).toHaveValue('users');
+    expect(field.last()).toBeUndefined();
+    type('Username', 'bot');
+    type('Token', 'canary');
+    press('Save login');
+    await waitFor(() =>
+      expect(field.last()).toEqual({
+        image: 'ghcr.io/acme/users',
+        registry: 'ghcr.io/acme',
+      }),
+    );
+    expect(api.calls.find(c => c.body)?.body).toMatchObject({ push: true });
+    type('Image name', 'Users');
+    await waitFor(() => expect(field.last()).toBeUndefined());
+    expect(JSON.stringify(field.seen)).not.toContain('canary');
+  });
+});
+
+it('a frontend keeps no secrets', async () => {
+  const field = show(EnvField, backend({}), {
+    uiSchema: { 'ui:options': { env: 'dev' } },
+  });
+  field.change({ kind: 'frontend' });
+  type('Contents of the .env file', 'VITE_API_URL=https://a.test\nAPI_TOKEN=x');
+  press('Read settings');
+  expect(screen.getByRole('alert')).toHaveTextContent('without API_TOKEN');
+  expect(screen.queryByText(/^Store 1/)).not.toBeInTheDocument();
+  expect(validateEnv(field.last())).toMatch('Store the secret');
+});
+
+describe('the builds page', () => {
+  const build = (over: Partial<Build>): Build => ({
+    id: 'users-1',
+    commit: 'a'.repeat(40),
+    branch: 'main',
+    trigger: 'push',
+    status: 'succeeded',
+    createdAt: '2026-01-01T00:00:00Z',
+    finishedAt: '2026-01-01T00:01:40Z',
+    ...over,
+  });
+  it('says in words what happened', () => {
+    expect(describeBuild(build({ status: 'queued' }))).toBe(
+      'Waiting for its turn',
+    );
+    expect(describeBuild(build({ status: 'running', step: 'scan' }))).toMatch(
+      'Scanning',
+    );
+    expect(describeBuild(build({ status: 'failed', step: 'scan' }))).toMatch(
+      'critical vulnerability',
+    );
+    expect(describeBuild(build({ status: 'failed', message: 'gone' }))).toBe(
+      'gone',
+    );
+    expect(describeBuild(build({ deploy: 'committed' }))).toBe(
+      'Deployed to dev',
+    );
+    expect(
+      describeBuild(build({ deploy: 'skipped', deployNote: 'Older.' })),
+    ).toBe('Built, not deployed. Older.');
+    expect(duration(build({}))).toBe('1 min 40 s');
   });
 });

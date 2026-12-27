@@ -96,6 +96,7 @@ async function authorize(
   path: string,
   tokenHost: string,
   login?: RegistryLogin,
+  actions = 'pull',
 ): Promise<string | undefined> {
   const basic =
     login &&
@@ -119,7 +120,7 @@ async function authorize(
     );
   }
   if (fields.service) url.searchParams.set('service', fields.service);
-  url.searchParams.set('scope', `repository:${path}:pull`);
+  url.searchParams.set('scope', `repository:${path}:${actions}`);
   const response = await call(url.href, {
     headers: basic ? { authorization: basic } : {},
   });
@@ -190,4 +191,58 @@ export async function checkImage(options: {
     throw new InputError(`${repository}:${tag} does not exist`);
   }
   throw new Error(`${image.host} answered with HTTP ${response.status}`);
+}
+
+/** Checks that this login may push an image. Starts an upload and cancels it: nothing is stored. */
+export async function checkPush(options: {
+  repository: string;
+  registries: string[];
+  login: RegistryLogin;
+  tokenHosts?: Record<string, string>;
+}): Promise<void> {
+  const { repository, registries, login, tokenHosts } = options;
+  const image = parseImageName(repository);
+  if (!image || !matchRegistry(repository, registries)) {
+    throw new InputError(
+      `${repository} is not in a registry of this team. Allowed: ${
+        registries.join(', ') || 'none'
+      }`,
+    );
+  }
+  const api = image.host === DOCKER_HUB ? 'registry-1.docker.io' : image.host;
+  const url = `https://${api}/v2/${image.path}/blobs/uploads/`;
+  const headers: Record<string, string> = { 'content-length': '0' };
+  let response: Response;
+  try {
+    response = await call(url, { method: 'POST', headers });
+    if (response.status === 401) {
+      const authorization = await authorize(
+        response.headers.get('www-authenticate') ?? '',
+        image.path,
+        tokenHosts?.[image.host] ?? TOKEN_HOSTS[image.host] ?? api,
+        login,
+        'pull,push',
+      );
+      if (authorization) {
+        headers.authorization = authorization;
+        response = await call(url, { method: 'POST', headers });
+      }
+    }
+  } catch (e) {
+    if (e instanceof InputError) throw e;
+    throw new Error(`The registry ${image.host} cannot be reached`);
+  }
+  if (response.status !== 202) {
+    if ([401, 403, 404].includes(response.status)) {
+      throw new InputError(
+        `The registry login may not push ${repository}. Enter one that can read and write.`,
+      );
+    }
+    throw new Error(`${image.host} answered with HTTP ${response.status}`);
+  }
+  const upload = response.headers.get('location');
+  const address = upload && new URL(upload, url);
+  if (address && address.origin === new URL(url).origin) {
+    await call(address.href, { method: 'DELETE', headers }).catch(() => {});
+  }
 }

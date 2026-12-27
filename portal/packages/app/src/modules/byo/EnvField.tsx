@@ -99,6 +99,8 @@ export function EnvField(
     onChange(undefined);
   };
   const secrets = rows?.filter(r => r.secret) ?? [];
+  /** Its settings end up in the bundle, where everyone can read them. */
+  const frontend = formContext?.formData?.kind === 'frontend';
   const store = async (replace: boolean) => {
     setBusy(true);
     setError(undefined);
@@ -235,9 +237,16 @@ export function EnvField(
             </TableBody>
           </Table>
           <Typography variant="body2" color="textSecondary">
-            Settings that are not secret are written to your GitOps repository,
-            where everyone with access can read them.
+            {frontend
+              ? 'These become part of the frontend, where everyone can read them.'
+              : 'Settings that are not secret are written to your GitOps repository, where everyone with access can read them.'}
           </Typography>
+          {frontend && secrets.length > 0 && (
+            <Typography variant="body2" color="error" role="alert">
+              A frontend cannot keep a secret. Start over without{' '}
+              {secrets.map(r => r.key).join(', ')}.
+            </Typography>
+          )}
           {error && (
             <Typography variant="body2" color="error" role="alert">
               {error}
@@ -255,7 +264,7 @@ export function EnvField(
             </Typography>
           )}
           <Box mt={1} display="flex" alignItems="center" gridGap={8}>
-            {secrets.length > 0 && !stored && (
+            {secrets.length > 0 && !stored && !frontend && (
               <Button
                 variant="contained"
                 color="primary"

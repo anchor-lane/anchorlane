@@ -11,5 +11,6 @@ export { RepositoryRefusedError } from './packLimits';
 export * from './pullRequest';
 export * from './registry';
 export * from './repoUrl';
+export * from './source';
 export * from './teams';
 export * from './valuesFile';

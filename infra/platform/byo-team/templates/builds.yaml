@@ -272,6 +272,42 @@ roleRef:
 subjects:
   - { kind: ServiceAccount, name: anchor-build, namespace: {{ $ns }} }
 ---
+# The portal starts builds, and reads their state and output. The controller refuses a Workflow that does
+# more than name the template (templateReferencing: Strict).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: anchor-portal-builds
+  namespace: {{ $ns }}
+  labels:
+    {{- include "byo.labels" . | nindent 4 }}
+rules:
+  - apiGroups: [argoproj.io]
+    resources: [workflows]
+    verbs: [create, get]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: anchor-portal-builds
+  namespace: {{ $ns }}
+  labels:
+    {{- include "byo.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: anchor-portal-builds
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.portal.serviceAccount }}
+    namespace: {{ .Values.portal.namespace }}
+---
 # A build runs code that Anchorlane has not seen. It may use the internet, but not reach into the
 # cluster, the network around it, or the cloud's metadata service.
 apiVersion: networking.k8s.io/v1

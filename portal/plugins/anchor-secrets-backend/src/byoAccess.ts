@@ -7,6 +7,7 @@ import {
   buildNamespace,
   ByoCluster,
   ByoTeam,
+  checkSourceUrl,
   dockerConfig,
   gitHostKind,
   githubAppLogin,
@@ -14,7 +15,13 @@ import {
   GITOPS_SECRET,
   GitLogin,
   GitopsRepo,
+  loginKey,
+  normaliseRepoUrl,
   pullSecretName,
+  REGISTRY_LOGINS,
+  SOURCE_LOGINS,
+  sourceBranches,
+  sourceLogin,
 } from '@internal/plugin-anchor-byo-node';
 import { z } from 'zod';
 import { RepoCredentialService } from './repoCredentials';
@@ -39,8 +46,20 @@ const loginShape = {
 };
 export const gitopsLoginSchema = z.object(loginShape).strict();
 export const registryLoginSchema = z
-  .object({ registry: z.string().min(1).max(256), ...loginShape })
+  .object({
+    registry: z.string().min(1).max(256),
+    ...loginShape,
+    /** Also for builds, which push images. */
+    push: z.boolean().optional(),
+  })
   .strict();
+export const sourceBodySchema = z
+  .object({ url: z.string().min(1).max(500) })
+  .strict();
+export const sourceLoginSchema = z
+  .object({ url: z.string().min(1).max(500), ...loginShape })
+  .strict();
+export type SourceLoginBody = z.infer<typeof sourceLoginSchema>;
 export type GitopsLoginBody = z.infer<typeof gitopsLoginSchema>;
 export type RegistryLoginBody = z.infer<typeof registryLoginSchema>;
 
@@ -53,8 +72,21 @@ export interface ByoAccess {
     /** `app`: the GitHub App writes. `token`: the team's stored token. `missing`: one is needed. */
     access: 'app' | 'token' | 'missing';
   };
-  registries: { registry: string; login: boolean }[];
+  /** `push`: a login that builds use to push images. */
+  registries: { registry: string; login: boolean; push: boolean }[];
 }
+
+export interface SourceAccess {
+  url: string;
+  /** `none`: public. `stored`: the team's login works. `missing`: a login is needed. */
+  login: 'none' | 'stored' | 'missing';
+  /** What to correct, when a stored login does not work. */
+  problem?: string;
+  branches: string[];
+  defaultBranch?: string;
+}
+
+const MAX_BRANCHES = 500;
 
 /** What a team may use, and the logins it entered for its GitOps repository and registries. */
 export class ByoAccessService {
@@ -70,6 +102,8 @@ export class ByoAccessService {
         url: string,
         login: { username: string; password: string },
       ) => Promise<unknown>;
+      /** Replaced in tests. */
+      sourceBranches?: typeof sourceBranches;
     },
   ) {}
 
@@ -105,6 +139,10 @@ export class ByoAccessService {
       );
       access = stored ? 'token' : 'missing';
     }
+    const push = await cluster.readSecret(
+      buildNamespace(name),
+      REGISTRY_LOGINS,
+    );
     return {
       gitops: {
         url: team.gitopsRepoUrl,
@@ -120,6 +158,7 @@ export class ByoAccessService {
               name: pullSecretName(registry),
             })
           ).exists,
+          push: push?.[loginKey(registry)] !== undefined,
         })),
       ),
     };
@@ -151,7 +190,62 @@ export class ByoAccessService {
     });
   }
 
-  /** Stores a registry login as a pull secret in dev and prod. */
+  /** Whether the portal can read a source repository, and its branches. */
+  async source(name: string, input: string): Promise<SourceAccess> {
+    const team = await this.team(name);
+    const url = checkSourceUrl(input, team);
+    const read = this.o.sourceBranches ?? sourceBranches;
+    const found = async (login?: GitLogin) => {
+      const { branches, defaultBranch } = await read(url, login);
+      return {
+        url,
+        branches: [...branches.keys()].slice(0, MAX_BRANCHES),
+        defaultBranch,
+      };
+    };
+    try {
+      return { ...(await found()), login: 'none' };
+    } catch (e) {
+      if (!(e instanceof InputError)) throw e;
+    }
+    const login = await sourceLogin({
+      team: name,
+      url,
+      cluster: this.o.cluster,
+    });
+    if (!login) return { url, login: 'missing', branches: [] };
+    try {
+      return { ...(await found(login)), login: 'stored' };
+    } catch (e) {
+      if (!(e instanceof InputError)) throw e;
+      return { url, login: 'missing', problem: e.message, branches: [] };
+    }
+  }
+
+  /** Stores a login that can read one source repository, for builds and for finding new commits. */
+  async putSourceLogin(name: string, body: SourceLoginBody) {
+    const team = await this.team(name);
+    const url = checkSourceUrl(body.url, team);
+    await (this.o.sourceBranches ?? sourceBranches)(url, {
+      username: body.username,
+      password: body.token,
+    });
+    const key = loginKey(normaliseRepoUrl(url));
+    await this.o.secrets.write({
+      namespace: buildNamespace(name),
+      name: SOURCE_LOGINS,
+      team: name,
+      type: 'Opaque',
+      values: {
+        [`${key}.url`]: url,
+        [`${key}.username`]: body.username,
+        [`${key}.password`]: body.token,
+      },
+      keepOthers: true,
+    });
+  }
+
+  /** Stores a registry login as a pull secret in dev and prod, and for builds if they push there. */
   async putRegistryLogin(name: string, body: RegistryLoginBody) {
     const team = await this.team(name);
     if (!team.registries.includes(body.registry)) {
@@ -172,6 +266,16 @@ export class ByoAccessService {
         team: name,
         type: 'kubernetes.io/dockerconfigjson',
         values: { '.dockerconfigjson': content },
+      });
+    }
+    if (body.push) {
+      await this.o.secrets.write({
+        namespace: buildNamespace(name),
+        name: REGISTRY_LOGINS,
+        team: name,
+        type: 'Opaque',
+        values: { [loginKey(body.registry)]: content },
+        keepOthers: true,
       });
     }
   }

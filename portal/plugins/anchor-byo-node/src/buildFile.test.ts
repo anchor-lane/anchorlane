@@ -52,12 +52,12 @@ describe('build.yaml', () => {
     [
       'https://git.test/acme/users.git',
       'git@git.test:acme/users',
-      'https address',
+      'source.repo',
     ],
     [
       'https://git.test/acme/users.git',
       'https://x@git.test/acme/users',
-      'https address',
+      'source.repo',
     ],
     ['branch: main', 'branch: --upload-pack=x', 'branch name'],
     ['branch: main', 'folder: ../x', 'folder in the repository'],

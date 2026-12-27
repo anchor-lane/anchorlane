@@ -204,8 +204,31 @@ export function createByoUpdateAppAction(options: ByoActionOptions) {
         team.gitopsRepoUrl,
         login,
         async repo => {
-          const file = `${env}/${name}/values.yaml`;
-          const text = await repo.readFile(file, MAX_VALUES);
+          const folder = `${env}/${name}`;
+          const build = await repo.readFile(`${folder}/build.yaml`, MAX_VALUES);
+          const frontend =
+            build !== undefined &&
+            readValues(build, 'build.yaml').get('kind') === 'frontend';
+          if (build !== undefined && change.tag) {
+            throw new InputError(
+              'Anchorlane builds this app and sets its version. Push a commit to its source instead.',
+            );
+          }
+          if (
+            frontend &&
+            (wanted.length > 0 ||
+              change.port ||
+              change.healthPath ||
+              change.readinessPath ||
+              change.metricsPath)
+          ) {
+            throw new InputError(
+              'A frontend has settings only: they are public, and Anchorlane sets its port and paths.',
+            );
+          }
+          // The settings of a frontend are part of its build.
+          const file = `${folder}/${frontend ? 'build' : 'values'}.yaml`;
+          const text = frontend ? build : await repo.readFile(file, MAX_VALUES);
           if (text === undefined) {
             throw new NotFoundError(
               `The GitOps repository of team ${team.name} has no ${file}.`,

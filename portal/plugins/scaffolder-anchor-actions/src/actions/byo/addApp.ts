@@ -29,11 +29,21 @@ function pullRequestBody(app: ByoApp, host: string) {
       : [];
   };
   return [
-    `Adds **${app.name}** of team ${app.team}, from the ready-made image \`${app.image.repository}:${app.image.tag}\`.`,
+    app.build
+      ? `Adds **${app.name}** of team ${app.team}. Anchorlane builds it from the branch \`${app.build.source.branch}\` of ${app.build.source.repo}.`
+      : `Adds **${app.name}** of team ${
+          app.team
+        }, from the ready-made image \`${app.image!.repository}:${
+          app.image!.tag
+        }\`.`,
     '',
-    `**Merging this deploys it to dev:** https://${host}`,
+    app.build
+      ? `**Merging this starts the first build.** Anchorlane then commits the version to this repository, which deploys it to dev: https://${host}. Every new commit in the source does the same.`
+      : `**Merging this deploys it to dev:** https://${host}`,
     '',
-    '- `config.yaml` makes Argo CD deploy the folder',
+    app.build
+      ? '- `build.yaml` says how it is built'
+      : '- `config.yaml` makes Argo CD deploy the folder',
     '- `values.yaml` holds the settings that are not secret',
     '- `catalog-info.yaml` is its page in the portal',
     ...(app.prod
@@ -103,11 +113,14 @@ export function createByoAddAppAction(options: ByoActionOptions) {
         });
       });
       ctx.output('pullRequestUrl', pullRequestUrl ?? '');
+      const what = pullRequestUrl
+        ? 'the pull request'
+        : `the branch ${branch} in ${url}`;
       ctx.output(
         'nextStep',
-        pullRequestUrl
-          ? 'Merge the pull request to deploy the app to dev.'
-          : `Merge the branch ${branch} in ${url} to deploy the app to dev.`,
+        app.build
+          ? `Merge ${what} to start the first build.`
+          : `Merge ${what} to deploy the app to dev.`,
       );
     },
   });

@@ -109,18 +109,18 @@ python3 -I - "$OUT/byo-team-small.yaml" <<'PY'
 import sys, yaml
 docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
 assert not [d for d in docs if d["kind"] in ("ClusterRole", "ClusterRoleBinding")], "byo-team renders a cluster role"
-roles = [d for d in docs if d["kind"] == "Role" and d["metadata"]["name"] != "anchor-build"]
+roles = [d for d in docs if d["kind"] == "Role" and d["metadata"]["name"] == "anchor-portal-secrets"]
 assert sorted(r["metadata"]["namespace"] for r in roles) == ["byo-acme-build", "byo-acme-dev", "byo-acme-prod"], "one Role per namespace"
 secrets = {"apiGroups": [""], "resources": ["secrets"]}
 for r in roles:
     want = [{**secrets, "verbs": ["get", "create", "update"]}]
     if r["metadata"]["namespace"] == "byo-acme-build":
-        want = [{**secrets, "verbs": ["create"]}, {**secrets, "resourceNames": ["gitops-write"], "verbs": ["get", "update"]}]
+        want = [{**secrets, "verbs": ["create"]}, {**secrets, "resourceNames": ["gitops-write", "source-logins", "registry-logins"], "verbs": ["get", "update"]}]
     assert r["rules"] == want, r["rules"]
 project = next(d for d in docs if d["kind"] == "AppProject")["metadata"]["annotations"]
 assert project["anchor.dev/gitops-repo-url"] == "https://github.com/acme-corp/acme-gitops.git", project
 assert project["anchor.dev/registries"] == '["ghcr.io/acme-corp"]', project
-print("  portal Roles: secrets get/create/update in dev and prod, only the GitOps token in build, no ClusterRole")
+print("  portal Roles: secrets get/create/update in dev and prod, only the three logins in build, no ClusterRole")
 PY
 # Builds (ADR 0030): the container that runs the team's code gets no credential, the account of a build
 # may only report results, and a build reaches the internet but not the cluster.
@@ -129,6 +129,13 @@ import ipaddress, sys, yaml
 docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
 get = lambda kind, name: next(d for d in docs if d["kind"] == kind and d["metadata"]["name"] == name)
 assert get("Role", "anchor-build")["rules"] == [{"apiGroups": ["argoproj.io"], "resources": ["workflowtaskresults"], "verbs": ["create", "patch"]}]
+assert get("Role", "anchor-portal-builds")["rules"] == [
+    {"apiGroups": ["argoproj.io"], "resources": ["workflows"], "verbs": ["create", "get"]},
+    {"apiGroups": [""], "resources": ["pods"], "verbs": ["list"]},
+    {"apiGroups": [""], "resources": ["pods/log"], "verbs": ["get"]},
+]
+roles = {d["metadata"]["name"] for d in docs if d["kind"] == "Role"}
+assert roles == {"anchor-build", "anchor-portal-builds", "anchor-portal-secrets"}, roles
 spec = get("WorkflowTemplate", "anchor-build")["spec"]
 assert spec["automountServiceAccountToken"] is False
 template = spec["templates"][0]
