@@ -438,6 +438,13 @@ resources:
       );
     });
 
+    it('quotes a bare key that Helm would read as false', () => {
+      const values = readValues('env:\n  no: a # why\n', file);
+      const change1 = { settings: { plain: { no: 'yes' }, secretKeys: [] } };
+      applyChange(values, change1, { name: 'users', now: '' });
+      expect(values.toString()).toBe('env:\n  "no": "yes" # why\n');
+    });
+
     it('describes a change safely', () => {
       const values = readValues(
         'image: { tag: "x` @someone [a](b)", digest: sha256:00 }',
@@ -500,6 +507,16 @@ resources:
           'stored for another app',
         ],
         [change({ tag: 'latest' }), 'fixed version'],
+        [
+          change({
+            settings: {
+              plain: Object.fromEntries(
+                Array.from({ length: 201 }, (_, i) => [`K${i}`, '1']),
+              ),
+            },
+          }),
+          'at most 200 settings',
+        ],
         [
           change({ port: 3001 }, { team: 'other' }),
           'not a member of team other',
