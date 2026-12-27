@@ -3,9 +3,13 @@
  *
  * @packageDocumentation
  */
+export * from './authz';
+export * from './buildFile';
 export * from './credentials';
 export * from './gitopsRepo';
 export { RepositoryRefusedError } from './packLimits';
 export * from './pullRequest';
 export * from './registry';
+export * from './repoUrl';
 export * from './teams';
+export * from './valuesFile';

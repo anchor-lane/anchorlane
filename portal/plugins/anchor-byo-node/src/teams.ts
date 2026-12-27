@@ -22,6 +22,8 @@ export interface ByoTeam {
   gitopsRepoUrl: string;
   /** Registry prefixes the team's images may come from, such as ghcr.io/acme. */
   registries: string[];
+  /** Repository addresses the team may use as sources, as Argo CD globs. */
+  sourceRepos: string[];
 }
 
 export type TeamSecret = Record<string, string>;
@@ -36,6 +38,7 @@ export interface ByoCluster {
 }
 
 interface AppProject {
+  spec?: { sourceRepos?: string[] };
   metadata?: { name?: string; annotations?: Record<string, string> };
 }
 
@@ -56,6 +59,7 @@ export function teamFromProject(project: unknown): ByoTeam | undefined {
     registries: Array.isArray(registries)
       ? registries.filter((r): r is string => typeof r === 'string' && r !== '')
       : [],
+    sourceRepos: (project as AppProject).spec?.sourceRepos ?? [],
   };
 }
 

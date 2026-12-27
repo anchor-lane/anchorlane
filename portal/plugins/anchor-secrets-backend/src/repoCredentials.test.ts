@@ -12,7 +12,7 @@ import {
   RepoCredentialService,
   RepoSecretData,
 } from './repoCredentials';
-import { repoSecretName } from './repoUrl';
+import { repoSecretName } from '@internal/plugin-anchor-byo-node';
 import { DEFAULT_LIMITS } from './validation';
 
 // The first test of each file also starts the mock backend; under parallel load that can exceed 5 s.

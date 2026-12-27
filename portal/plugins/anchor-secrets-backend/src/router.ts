@@ -11,7 +11,7 @@ import {
 } from '@backstage/errors';
 import express from 'express';
 import Router from 'express-promise-router';
-import { isPlatform, mayWrite } from './authz';
+import { isPlatform, mayWrite } from '@internal/plugin-anchor-byo-node';
 import {
   ByoAccessService,
   gitopsLoginSchema,

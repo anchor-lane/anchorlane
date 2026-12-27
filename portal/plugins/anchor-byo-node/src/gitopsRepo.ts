@@ -246,24 +246,22 @@ export class GitopsRepo {
     return git.writeTree({ fs, dir: this.dir, tree: [...entries.values()] });
   }
 
-  /** Pushes a new branch with one commit on top of the default branch. */
-  async pushBranch(options: {
-    branch: string;
-    files: Record<string, string>;
-    message: string;
-  }): Promise<string> {
-    const { branch, files, message } = options;
+  /** One commit on top of the default branch, not pushed yet. */
+  private async commit(
+    ref: string,
+    files: Record<string, string>,
+    message: string,
+  ): Promise<string> {
     for (const file of Object.keys(files)) {
       if (!SAFE_PATH.test(file)) throw new InputError(`Invalid path ${file}`);
     }
-    const { dir, url, login, head } = this;
+    const { dir, head } = this;
     const tree = await this.writeTree(
       await this.tree(),
       new Map(Object.entries(files)),
     );
-    const ref = `refs/heads/${branch}`;
     await git.writeRef({ fs, dir, ref, value: head, force: true });
-    const commit = await git.commit({
+    return git.commit({
       fs,
       dir,
       message,
@@ -272,24 +270,50 @@ export class GitopsRepo {
       parent: [head],
       ref,
     });
-    const { branches } = await GitopsRepo.branches(url, login);
-    if (branches.has(branch)) {
-      throw new ConflictError(
-        `The GitOps repository already has a branch ${branch}. Merge it, or close its pull request and delete the branch.`,
-      );
-    }
+  }
+
+  /** Never forced: if the branch changed meanwhile, the host refuses the push. */
+  private async push(ref: string) {
     try {
-      // Not forced: if someone else creates the branch right now, the host refuses this push.
       await git.push({
-        ...GitopsRepo.remote(url, login),
+        ...GitopsRepo.remote(this.url, this.login),
         fs,
-        dir,
+        dir: this.dir,
         ref,
         remoteRef: ref,
       });
     } catch (e) {
       throw explain(e);
     }
+  }
+
+  /** Pushes a new branch with one commit on top of the default branch. */
+  async pushBranch(options: {
+    branch: string;
+    files: Record<string, string>;
+    message: string;
+  }): Promise<string> {
+    const { branch, files, message } = options;
+    const ref = `refs/heads/${branch}`;
+    const commit = await this.commit(ref, files, message);
+    const { branches } = await GitopsRepo.branches(this.url, this.login);
+    if (branches.has(branch)) {
+      throw new ConflictError(
+        `The GitOps repository already has a branch ${branch}. Merge it, or close its pull request and delete the branch.`,
+      );
+    }
+    await this.push(ref);
+    return commit;
+  }
+
+  /** Commits to the default branch itself. Fails with a ConflictError if a branch rule forbids it. */
+  async pushCommit(
+    files: Record<string, string>,
+    message: string,
+  ): Promise<string> {
+    const ref = `refs/heads/${this.defaultBranch}`;
+    const commit = await this.commit(ref, files, message);
+    await this.push(ref);
     return commit;
   }
 

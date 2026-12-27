@@ -11,7 +11,7 @@ import {
   matchesSourceRepos,
   parseRepoUrl,
   repoSecretName,
-} from './repoUrl';
+} from '@internal/plugin-anchor-byo-node';
 
 export const ARGOCD_NAMESPACE = 'argocd';
 

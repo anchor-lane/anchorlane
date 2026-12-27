@@ -34,6 +34,7 @@ describe('ByoEntityProvider', () => {
         name,
         gitopsRepoUrl,
         registries: [],
+        sourceRepos: [],
       }));
     const provider = new ByoEntityProvider({
       cluster: {
