@@ -64,3 +64,8 @@
         - url: https://github.com/anchor-lane/anchorlane
           label: Anchorlane source
           icon: github
+# All apps, not only those of the user's own teams: the platform team would otherwise not see the apps
+# that other teams bring.
+- catalog-filter:catalog/list:
+    config:
+      initialFilter: all

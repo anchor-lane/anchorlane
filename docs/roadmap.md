@@ -96,7 +96,8 @@ Done when a push to a team repo is built, scanned, signed and deployed to dev wi
 step, and a Module Federation shell and one remote run in dev.
 - [x] Argo Workflows + BuildKit `anchor-build` workflow: clone, build, Trivy, Syft, Cosign, push ([ADR 0016](adr/0016-in-cluster-builds-argo-workflows-buildkit.md))
 - [x] Standard Dockerfiles for repositories without one, chosen by the build itself
-- [ ] The portal looks for new commits, starts builds and writes the new version to Git ([ADR 0030](adr/0030-builds-without-credentials-in-the-build.md)), and has a "Build & deploy" button in the portal
+- [x] The portal looks for new commits, starts builds and writes the new version to Git ([ADR 0030](adr/0030-builds-without-credentials-in-the-build.md)), with a page of builds and "Build now"
+  - Verified on kind on 2026-12-27 with a public app on GitLab and GitLab's registry: built 3 s after the merge, live 3 min after it. No Dockerfile, no change to its code
 - [ ] Frontends built per environment with that environment's `VITE_*` values
 
 ## Week 10: Routing, migrations, opt-in platform services
