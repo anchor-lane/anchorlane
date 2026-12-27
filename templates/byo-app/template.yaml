@@ -48,7 +48,7 @@ spec:
           title: Source repository
           type: string
           description: Shown as a link in the catalog. Anchorlane does not read it.
-          pattern: '^https://[^@\s]+$'
+          ui:field: ByoSource
     - title: Access and image
       required: [gitops, image]
       properties:

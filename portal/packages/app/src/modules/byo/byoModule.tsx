@@ -8,6 +8,7 @@ import { EnvField } from './EnvField';
 import { validateEnv } from './envState';
 import { GitopsField } from './GitopsField';
 import { ImageField } from './ImageField';
+import { SourceField, sourceProblem } from './SourceField';
 
 const gitopsField = FormFieldBlueprint.make({
   name: 'byo-gitops',
@@ -45,6 +46,22 @@ const imageField = FormFieldBlueprint.make({
   },
 });
 
+const sourceField = FormFieldBlueprint.make({
+  name: 'byo-source',
+  params: {
+    field: async () =>
+      createFormField({
+        name: 'ByoSource',
+        component: SourceField,
+        schema: makeFieldSchema({ output: z => z.string() }),
+        validation: (data, field) => {
+          const problem = sourceProblem(data);
+          if (problem) field.addError(problem);
+        },
+      }),
+  },
+});
+
 const envField = FormFieldBlueprint.make({
   name: 'byo-env',
   params: {
@@ -77,5 +94,5 @@ const envField = FormFieldBlueprint.make({
 /** Form fields of the "Bring your own app" template (ADR 0029). */
 export const byoModule = createFrontendModule({
   pluginId: 'scaffolder',
-  extensions: [gitopsField, imageField, envField],
+  extensions: [gitopsField, imageField, sourceField, envField],
 });
