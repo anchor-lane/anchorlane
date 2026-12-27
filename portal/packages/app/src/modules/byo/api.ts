@@ -25,6 +25,8 @@ export interface SourceAccess {
 
 export type Env = 'dev' | 'prod';
 
+const asking = new Map<string, Promise<Access>>();
+
 /** Calls to the secrets endpoint: the only place that secret values are sent to. */
 export function useByoApi() {
   const discovery = useApi(discoveryApiRef);
@@ -51,7 +53,15 @@ export function useByoApi() {
     const secret = (name: string, env: Env) =>
       `${encodeURIComponent(name)}?env=${env}`;
     return {
-      access: (team: string): Promise<Access> => call(team, 'byo/access'),
+      access: (team: string): Promise<Access> => {
+        // Several fields of one page ask at the same time.
+        let answer = asking.get(team);
+        if (!answer) {
+          answer = call(team, 'byo/access').finally(() => asking.delete(team));
+          asking.set(team, answer);
+        }
+        return answer;
+      },
       saveGitopsLogin: (team: string, username: string, token: string) =>
         call(team, 'byo/gitops-login', { username, token }),
       saveRegistryLogin: (
