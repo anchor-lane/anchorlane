@@ -1,6 +1,8 @@
 # Builds the image into /work/image. This runs the team's code, so nothing here is secret, except an
 # .npmrc that the team gave for exactly this step.
 set -eu
+# A fork bomb ends here and not at the limit of the node.
+ulimit -u 8192 2>/dev/null || true
 set -- --frontend dockerfile.v0 --progress plain \
   --local "context=$(cat /work/context)" --local dockerfile=/work/dockerfile \
   --secret id=build-env,src=/work/build.env \

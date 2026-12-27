@@ -74,13 +74,13 @@ builds:
   resources:
     small:
       requests: { cpu: 10m, memory: 32Mi }
-      limits: { cpu: 500m, memory: 256Mi }
+      limits: { cpu: 500m, memory: 256Mi, ephemeral-storage: 1Gi }
     scan:
       requests: { cpu: 50m, memory: 64Mi }
-      limits: { cpu: "1", memory: 512Mi }
+      limits: { cpu: "1", memory: 512Mi, ephemeral-storage: 4Gi }
     build:
       requests: { cpu: 250m, memory: 512Mi }
-      limits: { cpu: "4", memory: 3Gi }
+      limits: { cpu: "4", memory: 3Gi, ephemeral-storage: 20Gi }
   images:
     git: docker.io/alpine/git:v2.56.1@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5
     buildkit: docker.io/moby/buildkit:v0.35.2-rootless@sha256:0d706fe3ed5604c894881c3c2b15a15f786f90520c3e40d3954b93c03db52585

@@ -24,6 +24,12 @@ spec:
           rbac:
             create: false # infra/platform/byo-team grants what a build needs
         controller:
+          image:
+            tag: v4.1.8@sha256:87c01c73eb277bc16cf84ce24e3acbbbbaa16aa32be614ecad4bc2f8de803e51
+          extraEnv:
+            # Text from a team, such as a value for the build, must not run as an expression.
+            - name: EXPRESSION_TEMPLATES
+              value: "false"
           # Builds that run at the same time in the whole cluster. The others wait.
           parallelism: {{ .Values.builds.parallelism }}
           workflowRestrictions:
@@ -35,6 +41,10 @@ spec:
             requests: { cpu: 20m, memory: 64Mi }
             limits: { memory: 256Mi }
         executor:
+          # Starts every step, also the one that signs. Same version as the chart's.
+          image:
+            tag: v4.1.8@sha256:b041871f5110d3233f95ccb5e69b3226e19cfad99f7e7d8745285a331efc29ee
+            pullPolicy: IfNotPresent
           resources:
             requests: { cpu: 10m, memory: 32Mi }
             limits: { cpu: 500m, memory: 128Mi }
