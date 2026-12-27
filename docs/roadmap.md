@@ -87,6 +87,8 @@ a health probe in Grafana, with no change to the app's code.
   GitLab and Bitbucket so far only against a test server
 - [x] Updates as pull requests: an "Update your own app" form and a script for the team's own pipeline ([ADR 0029](adr/0029-register-a-ready-made-image.md))
 - [x] Monitoring baseline: Traefik RED per app, Loki logs, blackbox probe on the health path, alerts, BYO dashboard
+  - Verified on kind on 2026-12-27 with `anchor-lane/acme-users`, a private image: health, traffic, latency, resources and logs show in
+    Grafana, and the app's code did not change. Answered over HTTPS 138 s after the merge; updates ran 132 s and 178 s after theirs.
 
 ## Week 9: Build from repo
 Done when a push to a team repo is built, scanned, signed and deployed to dev without a manual
