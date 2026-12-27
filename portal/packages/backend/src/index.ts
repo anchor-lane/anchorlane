@@ -83,4 +83,10 @@ backend.add(import('@backstage/plugin-signals-backend'));
 // mcp actions plugin
 backend.add(import('@backstage/plugin-mcp-actions-backend'));
 
-backend.start();
+// Without this, a start that failed (the database was not up yet) leaves a process that answers the
+// liveness check and never works. Kubernetes starts it again when it ends.
+backend.start().catch(error => {
+  // eslint-disable-next-line no-console
+  console.error('The portal could not start:', error);
+  process.exit(1);
+});
