@@ -112,12 +112,8 @@ export function readBuildFile(text: string, team: ByoTeam): BuildConfig {
   return checkBuildConfig(value, team);
 }
 
-export const writeBuildFile = (config: BuildConfig) =>
-  '# How Anchorlane builds this app. A new commit on the branch starts a build.\n' +
-  YAML.stringify(
-    {
-      ...config,
-      env: Object.keys(config.env).length > 0 ? config.env : undefined,
-    },
-    { lineWidth: 0 },
-  );
+export const writeBuildFile = ({ env, ...config }: BuildConfig) => {
+  const values = Object.keys(env).length > 0 ? { ...config, env } : config;
+  return `# How Anchorlane builds this app. A new commit on the branch starts a build.
+${YAML.stringify(values, { lineWidth: 0 })}`;
+};

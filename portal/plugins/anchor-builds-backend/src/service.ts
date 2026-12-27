@@ -165,14 +165,16 @@ export class BuildService {
     const last = this.polled.get(team.name) ?? 0;
     if (now - last < this.o.pollSeconds * 1000) return;
     this.polled.set(team.name, now);
+    // One build per team at a time: the cluster runs few at once, and other teams wait too.
+    if ((await this.o.store.open(team.name)).some(b => !finished(b))) return;
     for (const [app, { config }] of await this.apps(team)) {
       if (!config) continue;
       try {
         const builds = await this.o.store.list(team.name, app, 50);
-        if (builds.some(b => !finished(b))) continue;
         const commit = await this.newest(team, config);
         if (builds.some(b => b.commit === commit)) continue;
         await this.start(team, app, config, commit, 'push');
+        return;
       } catch (e) {
         this.o.logger.warn(`Source of ${team.name}/${app}: ${messageOf(e)}`);
       }
@@ -340,9 +342,8 @@ export class BuildService {
       files[file] = values.toString({ lineWidth: 0 });
     }
     if ((await repo.readFile(config)) === undefined) {
-      files[config] =
-        '# Argo CD deploys a folder that has this file.\n' +
-        YAML.stringify({ name: app }, { compat: 'yaml-1.1' });
+      const name = YAML.stringify({ name: app }, { compat: 'yaml-1.1' });
+      files[config] = `# Argo CD deploys a folder that has this file.\n${name}`;
     }
     return Object.keys(files).length > 0 ? files : undefined;
   }

@@ -154,6 +154,19 @@ describe('BuildService', () => {
     expect(started).toEqual(['users-1', 'users-2']);
   });
 
+  it('runs one build of a team at a time', async () => {
+    git.commit({
+      'dev/zeta/build.yaml': BUILD,
+      'dev/zeta/values.yaml': VALUES,
+    });
+    await tick();
+    await tick();
+    expect(started).toEqual(['users-1']);
+    states.set('users-1', { status: 'failed', step: 'build' });
+    await tick();
+    expect(started).toEqual(['users-1', 'zeta-2']);
+  });
+
   it('does not repeat a build that failed, and deploys nothing', async () => {
     await tick();
     states.set('users-1', { status: 'failed', step: 'scan' });
