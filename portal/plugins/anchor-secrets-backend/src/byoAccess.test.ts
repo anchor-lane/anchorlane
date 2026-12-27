@@ -125,7 +125,6 @@ describe('/:team/byo', () => {
         { registry: 'ghcr.io/acme', login: false },
         { registry: 'docker.io/acme', login: false },
       ],
-      sourceRepos: [],
     });
     expect((await t.call('/acme/byo/gitops-login', gitops)).status).toBe(200);
     expect(t.written).toEqual([
