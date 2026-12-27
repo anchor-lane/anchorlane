@@ -222,7 +222,11 @@ in it. [ADR 0030](../adr/0030-builds-without-credentials-in-the-build.md) has th
 A build that breaks out of its container reaches the node, and with it the secrets on it. Builds on
 separate nodes would help; a local cluster has one node.
 
-**Known limits of builds:** all teams share one signing key; the signature names the team. A local cluster
+**Who can do what:** whoever can write to a team's GitOps repository can start builds of the team's
+sources and push to its registries, with the stored logins but without seeing them. Someone who takes over
+the portal can have images signed.
+
+**Known limits of builds:** stored logins cannot be removed in the portal yet; all teams share one signing key; the signature names the team. A local cluster
 sets no limit for the processes of a pod, so a build limits its own to 8192. Values for a build are
 public: with the team's own Dockerfile they can end up in the history of the image.
 

@@ -78,6 +78,10 @@ export function checkBuildConfig(value: unknown, team: ByoTeam): BuildConfig {
     const text = ['string', 'number', 'boolean'].includes(typeof raw)
       ? String(raw)
       : undefined;
+    // The check for secrets below gets slow with very long text.
+    if (text && text.length > 2000) {
+      return fail(`env.${key.slice(0, 100)} is longer than 2000 characters`);
+    }
     if (!KEY.test(key) || text === undefined || /[\r\n\0]/.test(text)) {
       return fail(
         `env.${key.slice(0, 100)} must be a name with one line of text`,

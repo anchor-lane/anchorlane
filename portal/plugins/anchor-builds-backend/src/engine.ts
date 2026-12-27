@@ -10,7 +10,6 @@ import {
   CustomObjectsApi,
   KubeConfig,
 } from '@kubernetes/client-node';
-import { randomBytes } from 'crypto';
 import { BuildStatus } from './store';
 
 export const STEPS = [
@@ -24,7 +23,7 @@ export const STEPS = [
 export type Step = (typeof STEPS)[number];
 
 export const TEMPLATE = 'anchor-build';
-const MAX_LOG_BYTES = 256 * 1024;
+const MAX_LOG = 256 * 1024;
 
 export interface BuildState {
   id: string;
@@ -39,13 +38,14 @@ export interface BuildState {
 
 /** Runs builds. Behind an interface, so tests can use a fake. */
 export interface BuildEngine {
-  /** Starts a build and returns its name. */
+  /** Starts a build under this name. */
   start(options: {
+    name: string;
     team: string;
     app: string;
     config: BuildConfig;
     registries: string[];
-  }): Promise<string>;
+  }): Promise<void>;
   /** Undefined when the build is no longer known. */
   state(team: string, id: string): Promise<BuildState | undefined>;
   /** The end of a step's output; undefined when there is none (any more). */
@@ -68,6 +68,10 @@ interface Workflow {
     nodes?: Record<string, WorkflowNode>;
   };
 }
+
+const COMMIT = /^[0-9a-f]{40}([0-9a-f]{24})?$/;
+const TAG = /^[0-9a-f]{12}(-dev|-prod)?$/;
+const DIGEST = /^sha256:[0-9a-f]{64}$/;
 
 /** What a Workflow object says about its build. */
 export function readWorkflow(workflow: unknown): BuildState {
@@ -95,6 +99,19 @@ export function readWorkflow(workflow: unknown): BuildState {
   };
   switch (status.phase) {
     case 'Succeeded':
+      // These go into Git, a branch name and a pull request.
+      if (
+        !COMMIT.test(common.commit ?? '') ||
+        !TAG.test(common.tag ?? '') ||
+        !DIGEST.test(common.digest ?? '')
+      ) {
+        return {
+          id,
+          finishedAt: common.finishedAt,
+          status: 'failed',
+          message: 'The build gave no valid version',
+        };
+      }
       return { ...common, status: 'succeeded' };
     case 'Failed':
     case 'Error': {
@@ -210,13 +227,11 @@ export class ArgoBuildEngine implements BuildEngine {
   }
 
   async start(options: Parameters<BuildEngine['start']>[0]) {
-    const name = `${options.app}-${randomBytes(4).toString('hex')}`;
     await this.client().custom.createNamespacedCustomObject({
       ...WORKFLOWS,
       namespace: buildNamespace(options.team),
-      body: buildWorkflow({ ...options, name }),
+      body: buildWorkflow(options),
     });
-    return name;
   }
 
   async state(team: string, id: string) {
@@ -244,13 +259,15 @@ export class ArgoBuildEngine implements BuildEngine {
       });
       const pod = items[0]?.metadata?.name;
       if (!pod) return undefined;
-      return await core.readNamespacedPodLog({
+      const log = await core.readNamespacedPodLog({
         namespace,
         name: pod,
         container: step,
         tailLines: 1000,
-        limitBytes: MAX_LOG_BYTES,
+        // Counted from the start of these lines, so read more and keep the end.
+        limitBytes: 16 * MAX_LOG,
       });
+      return log.slice(-MAX_LOG);
     } catch (e) {
       // 400: the container has not started yet.
       if (isNotFound(e) || (e as { code?: number })?.code === 400) {

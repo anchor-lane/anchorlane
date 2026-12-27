@@ -34,6 +34,10 @@ describe('BuildService', () => {
   let time: number;
   let states: Map<string, Omit<BuildState, 'id'>>;
   let started: string[];
+  let names: Map<string, string>;
+  let refuse: boolean;
+  let team: any;
+  let looks: number;
 
   beforeEach(async () => {
     git = await startGitServer(LOGIN);
@@ -52,7 +56,10 @@ describe('BuildService', () => {
     time = Date.parse('2026-01-01T00:00:00Z');
     states = new Map();
     started = [];
-    const team = {
+    names = new Map();
+    refuse = false;
+    looks = 0;
+    team = {
       name: 'acme',
       gitopsRepoUrl: git.url,
       registries: ['ghcr.io/acme'],
@@ -68,14 +75,17 @@ describe('BuildService', () => {
             : undefined,
       },
       engine: {
-        async start({ app }) {
+        async start({ app, name }) {
+          if (refuse) throw new Error('refused');
           const id = `${app}-${started.length + 1}`;
           started.push(id);
+          names.set(name, id);
           states.set(id, { status: 'queued' });
-          return id;
         },
-        state: async (_, id) =>
-          states.has(id) ? { id, ...states.get(id)! } : undefined,
+        state: async (_, name) => {
+          const state = states.get(names.get(name) ?? '');
+          return state && { id: name, ...state };
+        },
         log: async (_, id, step) => `${id} ${step}`,
       },
       store,
@@ -86,10 +96,13 @@ describe('BuildService', () => {
       logger: mockServices.logger.mock(),
       pollSeconds: 120,
       now: () => new Date(time),
-      sourceBranches: async () => ({
-        branches: new Map([['main', head]]),
-        defaultBranch: 'main',
-      }),
+      sourceBranches: async () => {
+        looks += 1;
+        return {
+          branches: new Map([['main', head]]),
+          defaultBranch: 'main',
+        };
+      },
     });
   });
   afterEach(() => git.close());
@@ -154,6 +167,55 @@ describe('BuildService', () => {
     expect(started).toEqual(['users-1', 'users-2']);
   });
 
+  it('starts one build, however many people press the button', async () => {
+    git.commit({
+      'dev/zeta/build.yaml': BUILD,
+      'dev/zeta/values.yaml': VALUES,
+    });
+    const press = (app: string) =>
+      service.buildNow('acme', app, 'user:default/ann').then(
+        () => 'started',
+        e => e.message,
+      );
+    const answers = await Promise.all([
+      press('users'),
+      press('users'),
+      press('zeta'),
+    ]);
+    expect(answers.filter(a => a === 'started')).toHaveLength(1);
+    expect(started).toHaveLength(1);
+  });
+
+  it('asks a repository once for all apps in it', async () => {
+    git.commit(
+      Object.fromEntries(
+        ['b1', 'b2', 'b3'].map(n => [
+          `dev/app-${n}/build.yaml`,
+          BUILD.replace('/users.git }', `/users.git, folder: ${n} }`),
+        ]),
+      ),
+    );
+    refuse = true; // so that no build ends the round
+    await tick();
+    expect(looks).toBe(1);
+    expect((await store.list('acme', 'users'))[0]).toMatchObject({
+      status: 'failed',
+      message: 'The cluster did not accept the build',
+    });
+  });
+
+  it('stops with a source that the platform team took away', async () => {
+    await tick();
+    states.set('users-1', { status: 'failed', step: 'build' });
+    head = B;
+    team.sourceRepos = [];
+    await tick();
+    expect(started).toHaveLength(1);
+    expect((await service.overview('acme', 'users')).problem).toMatch(
+      'not on the list',
+    );
+  });
+
   it('builds again when build.yaml changes', async () => {
     await tick();
     done('users-1', A);
@@ -191,7 +253,7 @@ describe('BuildService', () => {
     expect(started).toHaveLength(2);
     await expect(
       service.buildNow('acme', 'users', 'user:default/ann'),
-    ).rejects.toThrow('still running');
+    ).rejects.toThrow('not finished');
     expect((await store.list('acme', 'users'))[0]).toMatchObject({
       trigger: 'manual',
       requestedBy: 'user:default/ann',
@@ -248,11 +310,10 @@ describe('BuildService', () => {
     await expect(service.overview('nobody', 'users')).rejects.toThrow(
       'no team',
     );
-    await expect(
-      service.log('acme', 'other', 'users-1', 'build'),
-    ).rejects.toThrow('no such build');
-    expect(await service.log('acme', 'users', 'users-1', 'build')).toBe(
-      'users-1 build',
+    const [{ id }] = await store.list('acme', 'users');
+    await expect(service.log('acme', 'other', id, 'build')).rejects.toThrow(
+      'no such build',
     );
+    expect(await service.log('acme', 'users', id, 'build')).toBe(`${id} build`);
   });
 });

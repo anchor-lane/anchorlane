@@ -78,6 +78,12 @@ describe('build.yaml', () => {
     ['kind: service', 'kind: service\nenv: { A: "x\\ny" }', 'one line'],
     ['kind: service', 'kind: service\nenv: { A: { b: 1 } }', 'one line'],
     ['kind: service', 'kind: [', 'valid YAML'],
+    ['acme/users.git', 'acme/gitops.git', 'GitOps repository'],
+    [
+      'kind: service',
+      `kind: service\nenv: { A: ${'x'.repeat(2001)} }`,
+      'longer than',
+    ],
   ])('refuses %s changed to %s', (from, to, message) => {
     expect(() => readBuildFile(file().replace(from, to), team)).toThrow(
       message,
