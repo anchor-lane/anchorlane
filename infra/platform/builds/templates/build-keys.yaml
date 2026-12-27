@@ -1,0 +1,40 @@
+# Copies the Secret anchor-builds/build-keys (scripts/bootstrap.sh) into every byo-<team>-build
+# namespace: the token of the scan server, and the key that signs images. A step can only mount a
+# Secret of its own namespace. Only the steps that need them get them, never the step that runs the
+# team's code. Works like infra/platform/kyverno/ghcr-pull.yaml.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+metadata:
+  name: anchor-build-keys
+  annotations:
+    policies.kyverno.io/title: Build keys for the build namespaces of teams
+spec:
+  evaluation:
+    admission:
+      enabled: true
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+    orphanDownstreamOnPolicyDelete:
+      enabled: false
+    skipBackgroundRequests: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  matchConditions:
+    - name: byo-build-namespace
+      expression: >-
+        has(object.metadata.labels) && 'app.kubernetes.io/managed-by' in object.metadata.labels
+        && object.metadata.labels['app.kubernetes.io/managed-by'] == 'anchor-byo-team'
+        && 'anchor.dev/env' in object.metadata.labels && object.metadata.labels['anchor.dev/env'] == 'build'
+  variables:
+    - name: nsName
+      expression: object.metadata.name
+    - name: source
+      expression: resource.get("v1", "secrets", "anchor-builds", "build-keys")
+  generate:
+    - expression: generator.apply(variables.nsName, [variables.source])

@@ -1,0 +1,42 @@
+{{- if and .Values.builds.enabled (not .Values.cloud.provider) }}
+# Wave 1: Argo Workflows (ADR 0016), the engine of the builds of Bring Your Own apps. Only the
+# controller: the portal starts builds and shows their results, so the server and its UI are off.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+{{ include "anchor.meta" (list "argo-workflows" "1") }}
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argo-workflows
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-workflows
+    targetRevision: {{ .Values.versions.argoWorkflows }}
+    helm:
+      valuesObject:
+        crds:
+          # The full CRDs need a Helm hook Job. The templates are checked by kubeconform instead.
+          full: false
+        server:
+          enabled: false
+        workflow:
+          rbac:
+            create: false # infra/platform/byo-team grants what a build needs
+        controller:
+          # Builds that run at the same time in the whole cluster. The others wait.
+          parallelism: {{ .Values.builds.parallelism }}
+          workflowRestrictions:
+            # Only Workflows that name a WorkflowTemplate run, and they cannot add to it.
+            templateReferencing: Strict
+          clusterWorkflowTemplates:
+            enabled: false
+          resources:
+            requests: { cpu: 20m, memory: 64Mi }
+            limits: { memory: 256Mi }
+        executor:
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { cpu: 500m, memory: 128Mi }
+  {{- include "anchor.syncPolicy" . | nindent 2 }}
+{{- end }}

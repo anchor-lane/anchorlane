@@ -109,7 +109,7 @@ python3 -I - "$OUT/byo-team-small.yaml" <<'PY'
 import sys, yaml
 docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
 assert not [d for d in docs if d["kind"] in ("ClusterRole", "ClusterRoleBinding")], "byo-team renders a cluster role"
-roles = [d for d in docs if d["kind"] == "Role"]
+roles = [d for d in docs if d["kind"] == "Role" and d["metadata"]["name"] != "anchor-build"]
 assert sorted(r["metadata"]["namespace"] for r in roles) == ["byo-acme-build", "byo-acme-dev", "byo-acme-prod"], "one Role per namespace"
 secrets = {"apiGroups": [""], "resources": ["secrets"]}
 for r in roles:
@@ -121,6 +121,39 @@ project = next(d for d in docs if d["kind"] == "AppProject")["metadata"]["annota
 assert project["anchor.dev/gitops-repo-url"] == "https://github.com/acme-corp/acme-gitops.git", project
 assert project["anchor.dev/registries"] == '["ghcr.io/acme-corp"]', project
 print("  portal Roles: secrets get/create/update in dev and prod, only the GitOps token in build, no ClusterRole")
+PY
+# Builds (ADR 0030): the container that runs the team's code gets no credential, the account of a build
+# may only report results, and a build reaches the internet but not the cluster.
+python3 -I - "$OUT/byo-team-small.yaml" <<'PY'
+import ipaddress, sys, yaml
+docs = [d for d in yaml.safe_load_all(open(sys.argv[1])) if d]
+get = lambda kind, name: next(d for d in docs if d["kind"] == kind and d["metadata"]["name"] == name)
+assert get("Role", "anchor-build")["rules"] == [{"apiGroups": ["argoproj.io"], "resources": ["workflowtaskresults"], "verbs": ["create", "patch"]}]
+spec = get("WorkflowTemplate", "anchor-build")["spec"]
+assert spec["automountServiceAccountToken"] is False
+secret_volumes = {v["name"] for v in spec["volumes"] if "secret" in v}
+steps = {c["name"]: c for c in spec["templates"][0]["containerSet"]["containers"]}
+secrets = {
+    name: {m["name"] for m in c.get("volumeMounts", [])} & secret_volumes
+    | {e["name"] for e in c.get("env", []) if "valueFrom" in e}
+    for name, c in steps.items()
+}
+assert secrets == {
+    "clone": {"GIT_USERNAME", "GIT_PASSWORD"}, "build": {"npm"}, "scan": {"TRIVY_TOKEN"}, "sbom": set(),
+    "push": {"registry"}, "sign": {"registry", "signing-key", "COSIGN_PASSWORD"}, "main": set(),
+}, secrets
+assert not {m["name"] for m in spec["templates"][0]["containerSet"]["volumeMounts"]} & secret_volumes
+order = ["clone", "build", "scan", "sbom", "push", "sign", "main"]
+assert [c.get("dependencies", [None])[0] for c in map(steps.get, order)] == [None, *order[:-1]], "steps run in order"
+for name, c in steps.items():
+    assert "@sha256:" in c["image"], f"{name}: image without a digest"
+    assert "{{" not in " ".join(c["command"] + c.get("args", [])), f"{name}: a parameter in a command"
+    assert name == "build" or c["securityContext"]["capabilities"] == {"drop": ["ALL"]}, name
+egress = get("NetworkPolicy", "anchor-build")["spec"]["egress"]
+blocked = [ipaddress.ip_network(n) for r in egress for t in r.get("to", []) for n in t.get("ipBlock", {}).get("except", [])]
+for address in ("10.96.0.1", "172.18.0.2", "192.168.1.1", "169.254.169.254"):
+    assert any(ipaddress.ip_address(address) in n for n in blocked), address
+print("  builds: no credential in the build step, steps in order, no parameter in a command, no way into the cluster")
 PY
 # Namespaces are byo-<team>-<env>; the team AppProject has no cluster-scoped kinds and only those
 # destinations; applications are named <team>--<name>-<env>.

@@ -1,0 +1,18 @@
+{{- if and .Values.builds.enabled (not .Values.cloud.provider) }}
+# Wave 2: what the builds share (ADR 0030): the vulnerability scan server, and the copies of the build
+# keys in every byo-<team>-build namespace. The build itself is a WorkflowTemplate per team, in
+# infra/platform/byo-team.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+{{ include "anchor.meta" (list "builds" "2") }}
+spec:
+  project: default
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: anchor-builds # created by scripts/bootstrap.sh (it holds the build keys)
+  source:
+    repoURL: {{ .Values.repoURL }}
+    targetRevision: {{ .Values.targetRevision }}
+    path: infra/platform/builds
+  {{- include "anchor.syncPolicy" . | nindent 2 }}
+{{- end }}
