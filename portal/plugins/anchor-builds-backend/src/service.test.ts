@@ -71,7 +71,11 @@ describe('BuildService', () => {
         listTeams: async () => [team],
         readSecret: async (_, name) =>
           name === 'gitops-write'
-            ? { username: LOGIN.username, token: LOGIN.password }
+            ? {
+                url: git.url,
+                username: LOGIN.username,
+                token: LOGIN.password,
+              }
             : undefined,
       },
       engine: {

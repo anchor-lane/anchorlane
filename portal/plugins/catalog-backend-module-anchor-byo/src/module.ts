@@ -42,6 +42,9 @@ export const catalogModuleAnchorByo = createBackendModule({
           githubCredentialsProvider:
             DefaultGithubCredentialsProvider.fromIntegrations(integrations),
           logger,
+          platformGroup:
+            config.getOptionalString('anchor.secrets.platformGroup') ??
+            'platform',
           async known(team) {
             const { items } = await catalog.getEntities(
               { filter: { [`metadata.annotations.${TEAM_ANNOTATION}`]: team } },

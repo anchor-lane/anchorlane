@@ -28,7 +28,9 @@ Any user of the portal can do this. The platform team approves it.
     - **Images** are stored in registries that you choose, such as `docker.io/acme`, `ghcr.io/acme` or
       `registry.example.com/acme`. You can enter several and pick one per app. The login comes later, with
       the first app.
-5. Press **Create**. The platform team gets a pull request with the file `teams/acme.yaml` and merges it.
+5. Press **Create**. The platform team gets a pull request with the file `teams/acme.yaml` in
+   [anchor-lane/teams](https://github.com/anchor-lane/teams) and merges it. That repository is public, so
+   everyone can read the names and addresses that you enter.
 6. About five minutes later the team is ready: `byo-acme-dev`, `byo-acme-prod` and `byo-acme-build`, its
    own Argo CD project, network rules and quota. If you do not see it, sign in again.
 

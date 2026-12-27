@@ -142,7 +142,7 @@ describe('/:team/byo', () => {
         name: 'gitops-write',
         team: 'acme',
         type: 'Opaque',
-        values: gitops,
+        values: { url: 'https://gitlab.com/acme/gitops.git', ...gitops },
       },
     ]);
     expect(t.repoCredentials.put).toHaveBeenCalledWith(

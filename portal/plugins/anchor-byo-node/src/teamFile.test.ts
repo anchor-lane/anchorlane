@@ -39,6 +39,8 @@ describe('team files', () => {
     [registryAddress, 'ghcr.io/a b'],
     [memberName, 'group:default/platform'],
     [checkTeamName, 'platform'],
+    [checkTeamName, 'keycloak'],
+    [gitopsAddress, 'https://10.0.0.1/a/b'],
     [checkTeamName, 'team-orders'],
     [checkTeamName, 'byo-x'],
     [checkTeamName, 'A'],
@@ -86,14 +88,20 @@ quota: large
     const file = writeTeamFile({
       name: 'acme',
       description: 'a: b # c\nmembers: [x]',
-      members: ['ann', 'ann', 'no'],
+      members: ['ann', 'ann', 'no', '1_000'],
       gitopsRepoURL: 'https://git.test/a/b.git',
       sourcePatterns: ['https://git.test/a/*'],
       registries: [],
     });
     expect(YAML.parse(file)).toMatchObject({
       description: 'a: b # c\nmembers: [x]',
-      members: ['ann', 'no'],
+      members: ['ann', 'no', '1_000'],
     });
+    // As Argo CD reads it.
+    expect(YAML.parse(file, { version: '1.1' }).members).toEqual([
+      'ann',
+      'no',
+      '1_000',
+    ]);
   });
 });

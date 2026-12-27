@@ -41,7 +41,7 @@ describe('teams', () => {
     );
     // Larger than a team's repository may be.
     platform.commit({ 'teams/acme.yaml': FILE, 'big.bin': 'x'.repeat(3e6) });
-    old.commit({ 'dev/users/values.yaml': 'a: 1\n' });
+    old.commit({ 'dev/users/config.yaml': 'name: users\n' });
     fresh.commit({ 'README.md': 'hi' });
     pulls = [];
     teams = [
@@ -79,6 +79,7 @@ describe('teams', () => {
     server.resetHandlers(
       http.all(/^http:\/\/127\.0\.0\.1:/, () => passthrough()),
       at('platform/config', platform.url),
+      at('platform/gitops', old.url),
       at('acme/gitops.git', old.url),
       at('acme/new.git', fresh.url),
       http.post(
@@ -178,6 +179,7 @@ describe('teams', () => {
     expect(pulls[0].body).toContain(
       'user:default/ann asks for the team **shop**',
     );
+    expect(pulls[0].body).toContain('`*.shop.anchor.localtest.me`');
     // Asked again while it waits.
     await expect(run('check', request()).done).rejects.toThrow(
       'already waiting',
@@ -204,6 +206,19 @@ describe('teams', () => {
       [{ gitopsRepoUrl: 'https://github.com/acme/gitops' }, 'of team acme'],
       [{ gitopsRepoUrl: CONFIG }, 'belongs to the platform'],
       [{ sources: ['https://*.test/a'] }, 'is not an'],
+      [{ sources: ['https://169.254.169.254/latest'] }, 'not a public address'],
+      [{ sources: ['https://argocd-server.argocd.svc/x'] }, 'not a public'],
+      [{ sources: ['https://argocd-server/x'] }, 'not a public address'],
+      [{ name: 'keycloak' }, 'belongs to the platform'],
+      [{ name: 'dev' }, 'belongs to the platform'],
+      [{ name: 'users' }, 'A service named users'],
+      [{ registries: ['ghcr.io:443'] }, 'shared by everyone'],
+      [{ registries: ['index.docker.io'] }, 'shared by everyone'],
+      [{ description: 'a\nb' }, 'must be one line'],
+      [
+        { gitopsRepoUrl: 'https://github.com/platform/gitops' },
+        'can only use https://github.com/platform/shop-gitops.git',
+      ],
     ];
     for (const [over, message] of cases) {
       await expect(run('check', request(over)).done).rejects.toThrow(message);
@@ -257,11 +272,23 @@ describe('teams', () => {
         team: 'acme',
         gitopsRepoUrl: 'https://github.com/acme/new',
       });
-    await expect(move().done).rejects.toThrow('Missing: dev/users');
+    await expect(move().done).rejects.toThrow('Missing: dev/users/config.yaml');
+    // A copy that Argo CD would not deploy.
     fresh.commit({ 'dev/users/values.yaml': 'a: 1\n' });
+    await expect(move().done).rejects.toThrow('Missing: dev/users/config.yaml');
+    fresh.commit({ 'dev/users/config.yaml': 'name: users\n' });
     await move().done;
     expect(pulls[0].body).toContain(
       '`https://github.com/acme/gitops.git` → `https://github.com/acme/new.git`',
     );
+  });
+
+  it('warns when it cannot check the new place', async () => {
+    await run('update', {
+      team: 'acme',
+      gitopsRepoUrl: 'https://git.test/acme/gitops',
+    }).done;
+    expect(pulls[0].body).toContain('**Not checked:**');
+    expect(pulls[0].body).toContain('`dev/users/config.yaml`');
   });
 });

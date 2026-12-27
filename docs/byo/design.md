@@ -30,7 +30,7 @@ Self-installed copies and the shared instance use the same chart. The difference
 |---|---|
 | `domain` | Base domain for ingress hosts. Empty means the top-level domain set by `scripts/bootstrap.sh`. |
 | `anchorOrg` | Git org where Anchorlane's own repos live |
-| `anchorConfigRepo` | Repo with `teams/*.yaml`. Empty means this repo, at its tracked revision. |
+| `anchorConfigRepo` | Repo with `teams/*.yaml`, by default `anchor-lane/teams` ([ADR 0031](../adr/0031-teams-are-set-up-in-the-portal.md)). Empty means this repo, at its tracked revision. |
 | `registry` | Default OCI registry for Anchorlane's own images. Defined now; used from week 9. |
 | `cosign` | Name of the signing key Secret (local) or a KMS key ARN (cloud). Defined now; used from week 9. |
 
@@ -49,7 +49,7 @@ paths keep working with the current values.
 Onboarding happens once per team. It is separate from registering an app. The platform team
 gates it.
 
-1. A portal action opens a PR that adds `teams/<team>.yaml` to the Anchorlane config repo. The file
+1. The form "Set up a team" opens a PR that adds `teams/<team>.yaml` to the Anchorlane config repo. The file
    has five fields: `name`, `gitopsRepoURL`, `sourcePatterns` (a list), `registry` and `quota`
    (`small`, `medium` or `large`). Example: `teams/acme.example.yaml`. The format is described in
    `teams/README.md`.

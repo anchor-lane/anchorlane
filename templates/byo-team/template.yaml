@@ -5,7 +5,7 @@ metadata:
   title: Set up a team
   description: >-
     A team brings its own apps. Choose where its code, its settings and its images are kept. The
-    platform team approves it.
+    platform team approves it. What you enter can be read by everyone who can see the list of teams.
   tags: [bring-your-own, team]
 spec:
   owner: group:platform
