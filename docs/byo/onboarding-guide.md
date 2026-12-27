@@ -1,6 +1,7 @@
 # BYO onboarding guide
 
-> **Works today (week 8):** section 1 by hand, and section 2, "use my image", for services in dev, with updates.
+> **Works today (week 8):** section 1 by hand, and section 2, "use my image", for services in dev,
+> with updates, and section 3, "build from repo" (week 9).
 > **Planned:** everything else. Week 10 covers frontends and the gateway, week 12 libraries and
 > removing an app.
 
@@ -99,16 +100,46 @@ Any other system that has `sh`, `git` 2.31 or later, `curl`, `awk` and `base64` 
 
 **By hand.** Edit `dev/users/values.yaml`.
 
-## 3. Register a service: "build from repo"
+## 3. Register an app: "build from repo"
 
-1. Create the entity as in step 2. Set **Kind** to `service`.
-2. **Source:** Git URL `https://git.example.com/acme/config.git`, with its token.
-3. **Image:** `build from repo`. **Dockerfile path** is empty, so `anchor:repo:analyze` detects the
-   stack and uses the Anchorlane stack Dockerfile if the repo has none. **Registry** is
-   `registry.example.com/acme`, with a push credential.
-4. **Runtime** and **Env** as in step 2.
-5. Click **Create**. The first registration opens a PR for `dev/config/`. Later pushes are
-   built by the poll (every 5 minutes) or by the **Build & deploy** button, then deployed to dev.
+Anchorlane builds the image itself, for every new commit. Your repository needs no pipeline, and no
+Dockerfile if it is one of these:
+
+| Your repository has | Anchorlane builds it as |
+|---|---|
+| A `Dockerfile` | What it says. It must give an image for one platform that runs as a user that is not root. |
+| `package.json` | A Node.js service that starts with your `start` script, such as `node server.js` |
+| `pyproject.toml` or `requirements.txt` | A Python service: the `web` line of a `Procfile`, `python -m app`, `main.py` or `app.py` |
+| `package.json`, and you choose **Frontend** | The site that your `build` script puts into `dist`, `build` or `out`, served by nginx |
+
+A service must listen on all addresses, not only `127.0.0.1`. The standard Dockerfile sets `HOST=0.0.0.0`,
+which many frameworks read. It can write only to `/tmp`.
+
+1. In the portal, open **Create** and choose **Bring your own app, built from its repository**.
+2. **App.** Name, description, team, and whether it is a service or a frontend.
+3. **Code and image.**
+    - The GitOps repository, as in section 2.
+    - **Source repository:** enter its address and press **Check**. If it is private, enter a token that
+      can only read it. The platform team decides which addresses your team may use (`sourcePatterns` in
+      `teams/<team>.yaml`). Pick the branch, and the folder if the app is not at the top.
+    - **Where the images go:** the registry, a name, and a login that can push, such as a GitLab deploy
+      token with `read_registry` and `write_registry`.
+4. **Runtime.** For a service, the port and the health path. A frontend needs nothing here.
+5. **Settings.** As in section 2. The settings of a frontend become part of its files, where everyone can
+   read them, so secrets are refused.
+6. Press **Create** and merge the pull request.
+
+The first build starts within two minutes. Anchorlane then commits the version to your GitOps repository,
+which deploys it. The page of the app has a tab **Builds** with every build, its log, and **Build now**.
+
+- **A build fails at the scan** when the image has a critical vulnerability that has a fix. The log names
+  the package. Update it, or leave it out of the final image. A common one is the `npm` inside the official
+  Node.js images.
+- **A branch rule** that forbids commits to your GitOps repository is fine: Anchorlane then opens a pull
+  request for every version.
+- **To go back to an older version,** put its `tag` and `digest` into `dev/<name>/values.yaml`. It stays
+  until the next commit in the source.
+- **Not yet:** private npm registries, private base images, and a build cache.
 
 ## 4. Register the gateway with its route table
 
