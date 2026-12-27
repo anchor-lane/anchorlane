@@ -609,9 +609,15 @@ for path in sys.argv[1:]:
     steps = yaml.safe_load(open(path))["spec"]["steps"]
     if not any(s["action"].startswith("publish:") for s in steps):
         continue
+    # A read-only check may come before it, to work out which repository is needed, if any.
+    if steps[0]["action"] == "anchor:byo:check-team":
+        steps = steps[1:]
     first = steps[0]
-    assert first["action"] == "anchor:scaffolder:preflight" and "if" not in first, f"{path}: preflight must be the first step, without a condition"
-    urls = {s["input"]["repoUrl"] for s in steps if "repoUrl" in s.get("input", {})}
+    assert first["action"] == "anchor:scaffolder:preflight", f"{path}: preflight must be the first step"
+    for s in steps:
+        if s["action"].startswith("publish:"):
+            assert s.get("if") == first.get("if"), f"{path}: a repository can be created without the preflight"
+    urls = {s["input"]["repoUrl"].replace(" or undefined }}", " }}") for s in steps if "repoUrl" in s.get("input", {})}
     assert urls == {first["input"].get("repoUrl")}, f"{path}: steps use different repoUrl values: {urls}"
 print(f"  {len(sys.argv) - 1} templates: preflight first, one repoUrl")
 PY
