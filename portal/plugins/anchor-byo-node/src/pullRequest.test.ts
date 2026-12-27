@@ -92,6 +92,9 @@ describe('openPullRequest', () => {
     expect(await open(repo, 'x-token-auth')).toContain('/pull-requests/1');
     expect(first.auth).toBe('Bearer git-token');
     expect(first.body.source.branch.name).toBe('add-users');
+    const api = answer(url, body);
+    await open(repo, 'x-bitbucket-api-token-auth');
+    expect(api.auth).toBe('Bearer git-token');
     const second = answer(url, body);
     await open(repo, 'me@acme.test');
     expect(second.auth).toMatch(/^Basic /);

@@ -48,9 +48,12 @@ Then:
       | Host | Token | Username |
       |---|---|---|
       | GitHub | Fine-grained token: contents and pull requests, read and write. Not needed when the Anchorlane GitHub App can write to the repository. | Your GitHub name |
-      | GitLab | Project access token, role Developer, scopes `api` and `write_repository` | Any name |
-      | Bitbucket Cloud | Repository access token: write access to repositories and pull requests | `x-token-auth` |
+      | GitLab | Project access token, role Developer, scopes `api` and `write_repository`. If your plan has none: a personal access token with the same scopes | Any name |
+      | Bitbucket Cloud | Repository access token, from the settings of the repository: write access to repositories and pull requests. Tokens for a workspace or project need a paid plan | `x-token-auth` |
       | Other | A token that can push to the repository | As the host asks |
+
+      A personal token, such as a personal access token on GitLab, reaches every
+      repository of that person. Give it a short life, or use an account that sees only this repository.
 
     - Pick the registry, then enter the image name and version.
     - Tick **The image is private** if it needs a login, and enter one that can only read.
