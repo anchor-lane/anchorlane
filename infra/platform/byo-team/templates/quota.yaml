@@ -14,7 +14,12 @@ metadata:
 spec:
   hard:
     requests.cpu: {{ $size.requestsCpu | quote }}
+    {{- if and (eq $env "build") $.Values.builds.enabled }}
+    # The limits of all steps of a build count, although the steps run one after another.
+    limits.cpu: {{ $.Values.builds.limitsCpu | quote }}
+    {{- else }}
     limits.cpu: {{ $size.limitsCpu | quote }}
+    {{- end }}
     requests.memory: {{ $size.requestsMemory }}
     limits.memory: {{ $size.limitsMemory }}
     pods: {{ $size.pods | quote }}

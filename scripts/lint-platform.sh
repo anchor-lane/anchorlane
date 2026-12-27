@@ -131,7 +131,7 @@ get = lambda kind, name: next(d for d in docs if d["kind"] == kind and d["metada
 assert get("Role", "anchor-build")["rules"] == [{"apiGroups": ["argoproj.io"], "resources": ["workflowtaskresults"], "verbs": ["create", "patch"]}]
 spec = get("WorkflowTemplate", "anchor-build")["spec"]
 assert spec["automountServiceAccountToken"] is False
-secret_volumes = {v["name"] for v in spec["volumes"] if "secret" in v}
+secret_volumes = {v["name"] for v in spec["templates"][0]["volumes"] if "secret" in v}
 steps = {c["name"]: c for c in spec["templates"][0]["containerSet"]["containers"]}
 secrets = {
     name: {m["name"] for m in c.get("volumeMounts", [])} & secret_volumes

@@ -47,37 +47,39 @@ spec:
     runAsGroup: 1000
     fsGroup: 1000
     seccompProfile: { type: RuntimeDefault }
-  volumes:
-    - name: work
-      emptyDir: { sizeLimit: {{ $b.workspaceSize }} }
-    - name: buildkit
-      emptyDir: { sizeLimit: {{ $b.workspaceSize }} }
-    - name: tmp-scan
-      emptyDir: {}
-    - name: tmp-sbom
-      emptyDir: {}
-    - name: tmp-sign
-      emptyDir: {}
-    - name: files
-      configMap: { name: anchor-build-files }
-    - name: registry
-      secret:
-        secretName: "{{`{{workflow.parameters.registry-secret}}`}}"
-        optional: true
-        items: [{ key: .dockerconfigjson, path: config.json }]
-    - name: npm
-      secret:
-        secretName: "{{`{{workflow.parameters.npm-secret}}`}}"
-        optional: true
-    - name: signing-key
-      secret:
-        secretName: build-keys
-        items: [{ key: cosign.key, path: cosign.key }]
   templates:
     - name: build
       metadata:
         labels:
           anchor.dev/build: "true"
+      # Here and not in the Workflow's own list: from that one, Argo Workflows takes only volumes that all
+      # containers mount.
+      volumes:
+        - name: work
+          emptyDir: { sizeLimit: {{ $b.workspaceSize }} }
+        - name: buildkit
+          emptyDir: { sizeLimit: {{ $b.workspaceSize }} }
+        - name: tmp-scan
+          emptyDir: {}
+        - name: tmp-sbom
+          emptyDir: {}
+        - name: tmp-sign
+          emptyDir: {}
+        - name: files
+          configMap: { name: anchor-build-files }
+        - name: registry
+          secret:
+            secretName: "{{`{{workflow.parameters.registry-secret}}`}}"
+            optional: true
+            items: [{ key: .dockerconfigjson, path: config.json }]
+        - name: npm
+          secret:
+            secretName: "{{`{{workflow.parameters.npm-secret}}`}}"
+            optional: true
+        - name: signing-key
+          secret:
+            secretName: build-keys
+            items: [{ key: cosign.key, path: cosign.key }]
       outputs:
         parameters:
           - { name: commit, valueFrom: { path: /work/out/commit } }
@@ -209,10 +211,10 @@ metadata:
   labels:
     {{- include "byo.labels" . | nindent 4 }}
 data:
-  # User IDs for the user namespace of BuildKit. In a cluster that itself runs in a rootless container
-  # only the IDs below 65536 exist, so the range that the image brings does not work.
   subid: |
-    user:{{ $b.subIds }}
+    {{- range $b.subIds }}
+    user:{{ . }}
+    {{- end }}
   {{- range $path, $_ := .Files.Glob "builds/*" }}
   {{ base $path }}: |-
     {{- $.Files.Get $path | nindent 4 }}
