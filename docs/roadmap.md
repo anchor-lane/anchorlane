@@ -94,8 +94,8 @@ a health probe in Grafana, with no change to the app's code.
 ## Week 9: Build from repo
 Done when a push to a team repo is built, scanned, signed and deployed to dev without a manual
 step, and a Module Federation shell and one remote run in dev.
-- [ ] Argo Workflows + BuildKit `anchor-build` workflow: clone, build, Trivy, Syft, Cosign, push ([ADR 0016](adr/0016-in-cluster-builds-argo-workflows-buildkit.md))
-- [ ] `anchor:repo:analyze` stack detection and Anchorlane stack Dockerfiles for repos without one
+- [x] Argo Workflows + BuildKit `anchor-build` workflow: clone, build, Trivy, Syft, Cosign, push ([ADR 0016](adr/0016-in-cluster-builds-argo-workflows-buildkit.md))
+- [x] Standard Dockerfiles for repositories without one, chosen by the build itself
 - [ ] The portal looks for new commits, starts builds and writes the new version to Git ([ADR 0030](adr/0030-builds-without-credentials-in-the-build.md)), and has a "Build & deploy" button in the portal
 - [ ] Frontends built per environment with that environment's `VITE_*` values
 
