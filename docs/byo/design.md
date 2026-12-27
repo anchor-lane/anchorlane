@@ -311,8 +311,8 @@ WorkflowTemplate `anchor-build` in every `byo-<team>-build` namespace
 | Step | Does | Credentials it can see |
 |---|---|---|
 | `clone` | Fetches the newest commit of the branch, without history | Login for the source, if it is private |
-| `build` | Rootless BuildKit with the repository's Dockerfile or a standard one | None. An `.npmrc`, if the team gives one |
-| `scan` | Trivy. Stops at a CRITICAL vulnerability that has a fix | Token of the scan server |
+| `build` | Rootless BuildKit with the repository's Dockerfile, or a standard one if it has none | None. An `.npmrc`, if the team gives one |
+| `scan` | Copies the image out of reach of the build step, then Trivy. Stops at a CRITICAL vulnerability that has a fix | Token of the scan server |
 | `sbom` | Syft, as SPDX | None |
 | `push` | Pushes the scanned image, tagged with the first 12 characters of the commit | Login for the registry |
 | `sign` | Cosign signs the digest and attaches the SBOM | Login for the registry, signing key |
@@ -324,6 +324,8 @@ Other parts of the build design:
 - **Standard Dockerfiles** for repositories without one, in `infra/platform/byo-team/builds/`:
   `node-service`, `python-service` and `static-spa`. They use the lockfile's package manager, run the
   `build` script, and start what `start` starts. They are never added to the team's repository.
+- **Logins** are in three Secrets per build namespace: `source-logins`, `registry-logins` and
+  `npm-logins`. A build names a key in them, never another Secret.
 - **Scan server.** One Trivy server in `anchor-builds` holds the vulnerability database for all builds.
 - **Keys.** `scripts/bootstrap.sh` creates the signing key and the token of the scan server in
   `anchor-builds/build-keys`. Kyverno copies them into each build namespace.

@@ -212,12 +212,18 @@ in it. [ADR 0030](../adr/0030-builds-without-credentials-in-the-build.md) has th
 |---|---|
 | No credentials for the team's code | Each step mounts only its own secret. The build step has none, and the pod mounts no Kubernetes token. `make lint` checks it. |
 | No way into the cluster | A NetworkPolicy blocks private addresses and the cloud's metadata service. |
-| No false scan result | The scan server needs a token that only the scan step has. |
-| What was scanned is what runs | The digest comes from the scanned files, and that digest is signed. |
+| No false scan result | The scan server needs a token that only the scan step has, and no build uses the results of another. |
+| What was scanned is what runs | The scan step works on a copy that the build step cannot reach. Only that copy is pushed, and its digest is signed. Images for several platforms are refused. |
+| Logins go to one address | The login for a source is stored with its address, and redirects are refused. |
+| Only the team's registries | The push step refuses other addresses. |
 | No other Workflows | The controller runs only Workflows that name our template and add nothing to it. |
 
 A build that breaks out of its container reaches the node, and with it the secrets on it. Builds on
 separate nodes would help; a local cluster has one node.
+
+**Known limits of builds:** all teams share one signing key; the signature names the team. A local cluster
+sets no limit for the processes of a pod, so a build limits its own to 8192. Values for a build are
+public: with the team's own Dockerfile they can end up in the history of the image.
 
 ## Audit
 
