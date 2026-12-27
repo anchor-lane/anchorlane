@@ -106,6 +106,10 @@ spec:
             # Trust the local CA for Keycloak, GitHub-independent HTTPS inside the cluster.
             - name: NODE_EXTRA_CA_CERTS
               value: /etc/anchor-ca/ca.crt
+            # Node gives up on a connection after 250 ms when a host also has an IPv6 address. Where
+            # IPv6 does not work, one lost packet to gitlab.com then fails the whole request.
+            - name: NODE_OPTIONS
+              value: --network-family-autoselection-attempt-timeout=2500
             {{- with .Values.secrets }}
             # Cloud mode only (ADR 0017): team secrets go to Secrets Manager, not to Kubernetes.
             - name: ANCHOR_SECRETS_STORE

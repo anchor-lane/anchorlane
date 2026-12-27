@@ -23,8 +23,9 @@ Today the platform team does this by hand. A portal action is planned.
    (`registry.example.com/acme`). The app form accepts images only from these registries.
 3. After the merge, Argo CD creates `byo-acme-dev`, `byo-acme-prod` and `byo-acme-build`, the
    `byo-acme` AppProject, the NetworkPolicy and the quota.
-4. The people of the team are members of the Keycloak group `acme`. Only they, and the platform
-   team, can register apps for it.
+4. The platform team adds the group `acme` and its people to `portal/catalog/org.yaml`, and to
+   Keycloak so that they can sign in. The file is part of the portal image, so this needs a new image
+   (`make portal-image`). Only these people, and the platform team, can register apps for the team.
 
 ## 2. Register a service: "use my image"
 
