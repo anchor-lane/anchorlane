@@ -4,7 +4,7 @@ import {
   mustBeSecret,
 } from '@internal/plugin-anchor-byo-common';
 import YAML from 'yaml';
-import { matchesSourceRepos, parseRepoUrl } from './repoUrl';
+import { checkSourceUrl } from './source';
 import { ByoTeam } from './teams';
 
 /** `dev/<app>/build.yaml` in the team's GitOps repository: how Anchorlane builds the app. */
@@ -44,20 +44,14 @@ export function checkBuildConfig(value: unknown, team: ByoTeam): BuildConfig {
   const fail = (message: string): never => {
     throw new InputError(message);
   };
-  const repo = typeof source.repo === 'string' ? source.repo : '';
-  let parsed;
+  let repo: string;
   try {
-    parsed = parseRepoUrl(repo);
-  } catch {
-    return fail('source.repo must be the https address of a repository');
-  }
-  if (parsed.kind !== 'https') {
-    return fail('source.repo must be the https address of a repository');
-  }
-  if (!matchesSourceRepos(parsed.normalised, team.sourceRepos)) {
-    return fail(
-      `${repo} is not on the list of team ${team.name}. Ask the platform team to add it to sourcePatterns in teams/${team.name}.yaml.`,
+    repo = checkSourceUrl(
+      typeof source.repo === 'string' ? source.repo : '',
+      team,
     );
+  } catch (e) {
+    return fail(`source.repo: ${(e as Error).message}`);
   }
   const { branch = 'main', folder = '.' } = source;
   if (typeof branch !== 'string' || !BRANCH.test(branch)) {

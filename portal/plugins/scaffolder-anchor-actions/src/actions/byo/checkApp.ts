@@ -1,4 +1,3 @@
-import { InputError } from '@backstage/errors';
 import { createTemplateAction } from '@backstage/plugin-scaffolder-node';
 import { JsonObject } from '@backstage/types';
 import { GitopsRepo } from '@internal/plugin-anchor-byo-node';
@@ -18,8 +17,8 @@ export function createByoCheckAppAction(options: ByoActionOptions) {
     id: BYO_CHECK_APP_ID,
     description:
       "Checks that a team's own app can be registered: the user is in the team, the team is set " +
-      'up, the name is free in its GitOps repository, the image is in one of its registries, ' +
-      'exists and can be pulled, and the secret settings are stored. Read-only. Outputs `app` ' +
+      'up, the name is free in its GitOps repository, the image exists and can be pulled (or the ' +
+      'source can be read and builds can be pushed), and the secret settings are stored. Read-only. Outputs `app` ' +
       'for anchor:byo:add-app. Supports dry-run (checks the input only).',
     supportsDryRun: true,
     schema: {
@@ -56,26 +55,13 @@ export function createByoCheckAppAction(options: ByoActionOptions) {
         requireNewApp(app, repo, branches.keys()),
       );
 
-      const { registry, repository, tag } = app.image;
-      if (registry && !team.registries.includes(registry)) {
-        throw new InputError(`${registry} is not a registry of ${team.name}`);
-      }
-      if (registry && !repository.startsWith(`${registry}/`)) {
-        throw new InputError(`${repository} is not in ${registry}`);
-      }
-      const pull = registry && (await byo.registryLogin(team, registry));
-      if (registry && !pull) {
-        throw new InputError(
-          `No login is stored for ${registry}. Enter it in the form.`,
-        );
-      }
-      await byo.checkImage({
-        repository,
-        tag,
-        registries: team.registries,
-        login: pull || undefined,
-      });
-      ctx.logger.info(`The image ${repository}:${tag} exists`);
+      if (app.build) await byo.checkBuild(team, app);
+      else await byo.checkReadyImage(team, app.image!);
+      ctx.logger.info(
+        app.build
+          ? `Anchorlane can build ${app.build.source.repo} and push ${app.build.image}`
+          : `The image ${app.image!.repository}:${app.image!.tag} exists`,
+      );
 
       for (const env of ['dev', 'prod'] as const) {
         const wanted = app[env]?.secretKeys ?? [];

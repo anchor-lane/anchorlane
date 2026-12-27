@@ -6,21 +6,31 @@ import {
   ScmIntegrationRegistry,
   ScmIntegrations,
 } from '@backstage/integration';
-import { envSecretName } from '@internal/plugin-anchor-byo-common';
 import {
+  envSecretName,
+  matchRegistry,
+} from '@internal/plugin-anchor-byo-common';
+import {
+  buildNamespace,
   ByoCluster,
   ByoTeam,
+  checkBuildConfig,
   checkImage,
+  checkPush,
   gitopsLogin,
   GitopsRepo,
   KubernetesByoCluster,
   loginFromDockerConfig,
+  loginKey,
   openPullRequest,
   pullSecretName,
+  REGISTRY_LOGINS,
+  sourceBranches,
+  sourceLogin,
 } from '@internal/plugin-anchor-byo-node';
 import { commitTaskTrailer } from '../../lib/ownership';
 import { mayWriteTeam } from '../../lib/repoCredential';
-import { AppEnv } from './app';
+import { AppEnv, buildConfig, ByoApp } from './app';
 
 export interface ByoActionOptions {
   config: Config;
@@ -41,6 +51,9 @@ export function byoContext(options: ByoActionOptions) {
     options.githubCredentialsProvider ??
     DefaultGithubCredentialsProvider.fromIntegrations(integrations);
   const cluster = options.cluster ?? new KubernetesByoCluster();
+  const tokenHosts = config.getOptional<Record<string, string>>(
+    'anchor.byo.registryTokenHosts',
+  );
 
   return {
     integrations,
@@ -105,12 +118,68 @@ export function byoContext(options: ByoActionOptions) {
       return loginFromDockerConfig(registry, secret?.['.dockerconfigjson']);
     },
 
+    async checkReadyImage(team: ByoTeam, image: NonNullable<ByoApp['image']>) {
+      const { registry, repository, tag } = image;
+      if (registry && !team.registries.includes(registry)) {
+        throw new InputError(`${registry} is not a registry of ${team.name}`);
+      }
+      if (registry && !repository.startsWith(`${registry}/`)) {
+        throw new InputError(`${repository} is not in ${registry}`);
+      }
+      const pull = registry && (await this.registryLogin(team, registry));
+      if (registry && !pull) {
+        throw new InputError(
+          `No login is stored for ${registry}. Enter it in the form.`,
+        );
+      }
+      await this.checkImage({
+        repository,
+        tag,
+        registries: team.registries,
+        login: pull || undefined,
+      });
+    },
+
+    /** The source can be read, and the image can be pushed. */
+    async checkBuild(team: ByoTeam, app: ByoApp) {
+      const build = app.build!;
+      const { source } = checkBuildConfig(buildConfig(app, 'dev'), team);
+      if (app.prod) checkBuildConfig(buildConfig(app, 'prod'), team);
+      if (matchRegistry(build.image, [build.registry]) !== build.registry) {
+        throw new InputError(`${build.image} is not in ${build.registry}`);
+      }
+      const { branches } = await sourceBranches(
+        source.repo,
+        await sourceLogin({ team: team.name, url: source.repo, cluster }),
+      );
+      if (!branches.has(source.branch)) {
+        throw new InputError(`${source.repo} has no branch ${source.branch}`);
+      }
+      const stored = await cluster.readSecret(
+        buildNamespace(team.name),
+        REGISTRY_LOGINS,
+      );
+      const login = loginFromDockerConfig(
+        build.registry,
+        stored?.[loginKey(build.registry)],
+      );
+      if (!login) {
+        throw new InputError(
+          `No login that can push is stored for ${build.registry}. Enter it in the form.`,
+        );
+      }
+      await checkPush({
+        repository: build.image,
+        registries: team.registries,
+        login,
+        tokenHosts,
+      });
+    },
+
     checkImage: (image: Parameters<typeof checkImage>[0]) =>
       checkImage({
         ...image,
-        tokenHosts: config.getOptional<Record<string, string>>(
-          'anchor.byo.registryTokenHosts',
-        ),
+        tokenHosts,
       }),
 
     /**

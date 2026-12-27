@@ -11,7 +11,16 @@ export interface Access {
     host: 'github' | 'gitlab' | 'bitbucket' | 'other';
     access: 'app' | 'token' | 'missing';
   };
-  registries: { registry: string; login: boolean }[];
+  /** `push`: a login that builds use to push images. */
+  registries: { registry: string; login: boolean; push: boolean }[];
+}
+
+export interface SourceAccess {
+  url: string;
+  login: 'none' | 'stored' | 'missing';
+  problem?: string;
+  branches: string[];
+  defaultBranch?: string;
 }
 
 export type Env = 'dev' | 'prod';
@@ -50,7 +59,23 @@ export function useByoApi() {
         registry: string,
         username: string,
         token: string,
-      ) => call(team, 'byo/registry-login', { registry, username, token }),
+        /** The login is for builds, which push images. */
+        push = false,
+      ) =>
+        call(team, 'byo/registry-login', {
+          registry,
+          username,
+          token,
+          ...(push && { push }),
+        }),
+      source: (team: string, url: string): Promise<SourceAccess> =>
+        call(team, 'byo/source', { url }),
+      saveSourceLogin: (
+        team: string,
+        url: string,
+        username: string,
+        token: string,
+      ) => call(team, 'byo/source-login', { url, username, token }),
       secretExists: async (team: string, name: string, env: Env) =>
         (await call(team, `${encodeURIComponent(name)}/status?env=${env}`))
           .exists as boolean,

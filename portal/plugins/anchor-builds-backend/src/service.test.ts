@@ -154,6 +154,15 @@ describe('BuildService', () => {
     expect(started).toEqual(['users-1', 'users-2']);
   });
 
+  it('builds again when build.yaml changes', async () => {
+    await tick();
+    done('users-1', A);
+    await tick();
+    git.commit({ 'dev/users/build.yaml': `${BUILD}env: { MODE: x }\n` });
+    await tick();
+    expect(started).toEqual(['users-1', 'users-2']);
+  });
+
   it('runs one build of a team at a time', async () => {
     git.commit({
       'dev/zeta/build.yaml': BUILD,

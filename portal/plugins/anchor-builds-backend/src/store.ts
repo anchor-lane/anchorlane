@@ -9,6 +9,8 @@ export interface Build {
   app: string;
   commit: string;
   branch: string;
+  /** Hash of the build.yaml it was built with. */
+  config: string;
   trigger: 'push' | 'manual';
   requestedBy?: string;
   status: BuildStatus;
@@ -36,6 +38,7 @@ const COLUMNS: Record<keyof Build, string> = {
   app: 'app',
   commit: 'commit',
   branch: 'branch',
+  config: 'config',
   trigger: 'trigger',
   requestedBy: 'requested_by',
   status: 'status',

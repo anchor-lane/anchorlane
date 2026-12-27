@@ -1,7 +1,12 @@
 /** @jest-environment node */
 import { InputError } from '@backstage/errors';
 import { JsonObject } from '@backstage/types';
-import { dockerConfig, pullSecretName } from '@internal/plugin-anchor-byo-node';
+import {
+  dockerConfig,
+  loginKey,
+  pullSecretName,
+  readValues,
+} from '@internal/plugin-anchor-byo-node';
 import { http, HttpResponse, passthrough } from 'msw';
 import { setupServer } from 'msw/node';
 import Ajv from 'ajv';
@@ -15,7 +20,6 @@ import { config, mockContext } from '../../__testUtils__';
 import { createByoAddAppAction } from './addApp';
 import { appShape, buildByoValues } from './app';
 import { createByoCheckAppAction } from './checkApp';
-import { readValues } from '@internal/plugin-anchor-byo-node';
 import { applyChange, createByoUpdateAppAction } from './updateApp';
 
 jest.setTimeout(30_000); // runs a real Git server
@@ -113,7 +117,7 @@ describe('a team’s own app', () => {
                   o.host ?? 'git.acme.test'
                 }/team/gitops.git`,
                 registries,
-                sourceRepos: [],
+                sourceRepos: ['https://gitlab.com/team/*'],
               }
             : undefined,
         listTeams: async () => [],
@@ -336,6 +340,169 @@ describe('a team’s own app', () => {
     const add = run('add', check.outputs().app as object, o);
     await add.done;
     expect(add.logged()).toContain('dev/users/values.yaml');
+  });
+
+  describe('built by Anchorlane', () => {
+    const built = (over: object = {}, build: object = {}) =>
+      app({
+        image: undefined,
+        sourceUrl: undefined,
+        dev: { plain: { LOG_LEVEL: 'info' } },
+        build: {
+          source: { repo: 'https://gitlab.com/team/gitops', branch: 'trunk' },
+          image: 'ghcr.io/acme/users',
+          registry: REGISTRY,
+          ...build,
+        },
+        ...over,
+      });
+    let pushes: string[];
+    beforeEach(() => {
+      pushes = [];
+      const key = loginKey(REGISTRY);
+      secrets['byo-acme-build/registry-logins'] = {
+        [key]: dockerConfig(REGISTRY, { username: 'p', password: 'push' }),
+      };
+      const source = loginKey('https://gitlab.com/team/gitops');
+      secrets['byo-acme-build/source-logins'] = {
+        [`${source}.username`]: 'bot',
+        [`${source}.password`]: TOKEN,
+      };
+      server.use(
+        http.post(
+          'https://ghcr.io/v2/acme/users/blobs/uploads/',
+          ({ request }) => {
+            const auth = request.headers.get('authorization') ?? '';
+            pushes.push(auth);
+            return auth
+              ? new HttpResponse(null, {
+                  status: 202,
+                  headers: { location: '/v2/acme/users/blobs/uploads/1' },
+                })
+              : new HttpResponse(null, {
+                  status: 401,
+                  headers: { 'www-authenticate': 'Basic realm="x"' },
+                });
+          },
+        ),
+        http.delete('https://ghcr.io/v2/acme/users/blobs/uploads/1', () => {
+          pushes.push('cancelled');
+          return new HttpResponse(null, { status: 204 });
+        }),
+      );
+    });
+
+    it('is proposed without a version, and not deployed yet', async () => {
+      const check = run('check', built());
+      await check.done;
+      expect(pushes).toEqual([
+        '',
+        expect.stringMatching(/^Basic /),
+        'cancelled',
+      ]);
+      const add = run('add', check.outputs().app as object);
+      await add.done;
+      expect(add.outputs().nextStep).toMatch('start the first build');
+      const branch = 'add-users';
+      expect(
+        git.git('diff', '--name-only', 'trunk', branch).split('\n'),
+      ).toEqual([
+        'dev/users/build.yaml',
+        'dev/users/catalog-info.yaml',
+        'dev/users/values.yaml',
+      ]);
+      expect(YAML.parse(show(`${branch}:dev/users/build.yaml`))).toEqual({
+        source: {
+          repo: 'https://gitlab.com/team/gitops',
+          branch: 'trunk',
+          folder: '.',
+        },
+        kind: 'service',
+        image: 'ghcr.io/acme/users',
+      });
+      const values = YAML.parse(show(`${branch}:dev/users/values.yaml`));
+      expect(values.image).toEqual({ repository: 'ghcr.io/acme/users' });
+      expect(values.imagePullSecrets).toEqual([
+        { name: pullSecretName(REGISTRY) },
+      ]);
+      expect(values.env).toEqual({ LOG_LEVEL: 'info' });
+    });
+
+    it('puts the settings of a frontend into its build', async () => {
+      const dev = { plain: { VITE_API_URL: 'https://api.test' } };
+      const add = run('add', built({ dev, prod: dev }, { kind: 'frontend' }));
+      await add.done;
+      const read = (file: string) =>
+        YAML.parse(show(`add-users:${file}/users/build.yaml`));
+      expect(read('dev').env).toEqual(dev.plain);
+      expect(read('prod').env).toEqual(dev.plain);
+      const values = YAML.parse(show('add-users:dev/users/values.yaml'));
+      expect(values).toMatchObject({ kind: 'static', port: 8080 });
+      expect(values.env).toBeUndefined();
+      expect(values.probes).toBeUndefined();
+    });
+
+    it('refuses what cannot be built', async () => {
+      const repo = (over: object) => ({
+        source: {
+          repo: 'https://gitlab.com/team/gitops',
+          branch: 'trunk',
+          ...over,
+        },
+      });
+      const cases: [object, string][] = [
+        [built({}, repo({ branch: 'nope' })), 'has no branch nope'],
+        [built({}, repo({ repo: 'https://evil.test/a/b' })), 'not on the list'],
+        [built({}, repo({ folder: '../x' })), 'source.folder'],
+        [built({}, { image: 'ghcr.io/other/users' }), 'not in a registry'],
+        [
+          built({ dev: { secretKeys: ['A'] } }, { kind: 'frontend' }),
+          'cannot keep a secret',
+        ],
+        [app({ image: undefined }), 'either a ready-made image or a build'],
+        [built({ image: app().image }), 'either a ready-made image or a build'],
+      ];
+      for (const [input, message] of cases) {
+        await expect(run('check', input).done).rejects.toThrow(message);
+      }
+      server.use(
+        http.post('https://ghcr.io/v2/acme/users/blobs/uploads/', () =>
+          HttpResponse.json({}, { status: 403 }),
+        ),
+      );
+      await expect(run('check', built()).done).rejects.toThrow(
+        'may not push ghcr.io/acme/users',
+      );
+      delete secrets['byo-acme-build/registry-logins'];
+      await expect(run('check', built()).done).rejects.toThrow(
+        'No login that can push',
+      );
+    });
+
+    it('is updated in the file where the setting lives', async () => {
+      git.commit({
+        'dev/web/build.yaml': 'kind: frontend # public\nenv: { VITE_A: "1" }\n',
+        'dev/web/values.yaml': 'kind: static\n',
+      });
+      const update = (change: object) =>
+        run('update', { team: 'acme', name: 'web', change });
+      const done = update({ settings: { plain: { VITE_B: 'yes' } } });
+      await done.done;
+      const { branch } = done.outputs();
+      expect(git.git('diff', '--name-only', 'trunk', `${branch}`)).toBe(
+        'dev/web/build.yaml',
+      );
+      expect(YAML.parse(show(`${branch}:dev/web/build.yaml`)).env).toEqual({
+        VITE_A: '1',
+        VITE_B: 'yes',
+      });
+      await expect(update({ tag: '1.0.0' }).done).rejects.toThrow(
+        'sets its version',
+      );
+      await expect(update({ port: 3000 }).done).rejects.toThrow(
+        'settings only',
+      );
+    });
   });
 
   describe('is updated', () => {

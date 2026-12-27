@@ -7,6 +7,8 @@ import { APP_NAME_PATTERN } from '@internal/plugin-anchor-byo-common';
 import YAML from 'yaml';
 
 export const TEAM_ANNOTATION = 'anchor.dev/byo-team';
+/** Set when Anchorlane builds the app: its page then shows the builds. */
+export const BUILD_ANNOTATION = 'anchor.dev/build';
 
 /** Location type of the entries that come from the provider. */
 const LOCATION = 'anchor-byo';
@@ -47,8 +49,10 @@ export function readAppEntity(options: {
   /** Folder name in the GitOps repository. */
   app: string;
   content: string;
+  /** Anchorlane builds the app: the folder has a build.yaml. */
+  built?: boolean;
 }): Entity {
-  const { team, app, content } = options;
+  const { team, app, content, built } = options;
   if (!APP_NAME_PATTERN.test(app))
     throw new Error('the folder name is invalid');
   let file: Record<string, unknown>;
@@ -93,6 +97,7 @@ export function readAppEntity(options: {
         [ANNOTATION_LOCATION]: location,
         [ANNOTATION_ORIGIN_LOCATION]: location,
         [TEAM_ANNOTATION]: team,
+        ...(built && { [BUILD_ANNOTATION]: 'true' }),
         'backstage.io/kubernetes-label-selector': `app.kubernetes.io/name=${app},anchor.dev/team=${team}`,
         'argocd/app-name': `${team}--${app}-dev`,
         'grafana/dashboard-selector': `tags @> '${app}' && tags @> '${team}'`,

@@ -1,3 +1,4 @@
+import { InputError } from '@backstage/errors';
 import { mockCredentials, mockServices } from '@backstage/backend-test-utils';
 import { ConfigReader } from '@backstage/config';
 import { NotAllowedError } from '@backstage/errors';
@@ -15,6 +16,7 @@ const CANARY = 'canary-TOKEN-51c09e';
 
 function setup(
   options: {
+    sourceBranches?: any;
     refs?: string[];
     gitopsRepoUrl?: string;
     appToken?: string;
@@ -42,7 +44,7 @@ function setup(
               gitopsRepoUrl:
                 options.gitopsRepoUrl ?? 'https://gitlab.com/acme/gitops.git',
               registries: ['ghcr.io/acme', 'docker.io/acme'],
-              sourceRepos: [],
+              sourceRepos: ['https://gitlab.com/acme/*'],
             }
           : undefined,
       listTeams: async () => [],
@@ -66,6 +68,7 @@ function setup(
       getCredentials: async () => ({ type: 'app', token: options.appToken }),
     },
     checkGitLogin,
+    sourceBranches: options.sourceBranches,
   });
   const app = express();
   app.use(
@@ -122,8 +125,8 @@ describe('/:team/byo', () => {
         access: 'missing',
       },
       registries: [
-        { registry: 'ghcr.io/acme', login: false },
-        { registry: 'docker.io/acme', login: false },
+        { registry: 'ghcr.io/acme', login: false, push: false },
+        { registry: 'docker.io/acme', login: false, push: false },
       ],
     });
     expect((await t.call('/acme/byo/gitops-login', gitops)).status).toBe(200);
@@ -182,7 +185,7 @@ describe('/:team/byo', () => {
         .password,
     ).toBe(CANARY);
     expect((await t.call('/acme/byo/access')).text).toContain(
-      '{"registry":"ghcr.io/acme","login":true}',
+      '{"registry":"ghcr.io/acme","login":true,"push":false}',
     );
   });
 
@@ -225,5 +228,64 @@ describe('/:team/byo', () => {
     const res = await t.call('/acme/byo/gitops-login', gitops);
     expect(res.status).toBe(500);
     expect(res.text).toContain('Internal error');
+  });
+
+  it('stores a push login for builds as well', async () => {
+    const t = setup();
+    const body = { registry: 'ghcr.io/acme', username: 'u', token: CANARY };
+    await t.call('/acme/byo/registry-login', body);
+    expect(t.written.map(w => w.namespace)).toEqual([
+      'byo-acme-dev',
+      'byo-acme-prod',
+    ]);
+    await t.call('/acme/byo/registry-login', { ...body, push: true });
+    expect(t.written.at(-1)).toMatchObject({
+      namespace: 'byo-acme-build',
+      name: 'registry-logins',
+      keepOthers: true,
+    });
+    const { registries } = JSON.parse((await t.call('/acme/byo/access')).text);
+    expect(registries[0]).toEqual({
+      registry: 'ghcr.io/acme',
+      login: true,
+      push: true,
+    });
+  });
+
+  it('knows whether a source repository needs a login, and stores it', async () => {
+    const url = 'https://gitlab.com/acme/users';
+    const branches = {
+      branches: new Map([['main', 'a']]),
+      defaultBranch: 'main',
+    };
+    const sourceBranches = jest.fn(async (_: string, login?: any) => {
+      if (login?.password !== CANARY) throw new InputError('private');
+      return branches;
+    });
+    const t = setup({ sourceBranches });
+    const source = async () =>
+      JSON.parse((await t.call('/acme/byo/source', { url })).text);
+    expect(await source()).toMatchObject({ login: 'missing', branches: [] });
+    const login = { url, username: 'u', token: CANARY };
+    expect(
+      (await t.call('/acme/byo/source-login', { ...login, token: 'wrong' }))
+        .status,
+    ).toBe(400);
+    expect(t.written).toEqual([]);
+    expect((await t.call('/acme/byo/source-login', login)).status).toBe(200);
+    expect(await source()).toEqual({
+      url: `${url}.git`,
+      login: 'stored',
+      branches: ['main'],
+      defaultBranch: 'main',
+    });
+    // Only addresses on the team's list, whoever asks.
+    const other = await t.call('/acme/byo/source', {
+      url: 'https://10.0.0.1/a/b',
+    });
+    expect(other.status).toBe(400);
+    expect(other.text).toContain('not on the list');
+    const stranger = setup({ refs: ['group:default/other'], sourceBranches });
+    expect((await stranger.call('/acme/byo/source', { url })).status).toBe(403);
   });
 });

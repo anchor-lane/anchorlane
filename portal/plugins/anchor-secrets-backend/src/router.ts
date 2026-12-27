@@ -16,6 +16,8 @@ import {
   ByoAccessService,
   gitopsLoginSchema,
   registryLoginSchema,
+  sourceBodySchema,
+  sourceLoginSchema,
 } from './byoAccess';
 import {
   RepoCredentialService,
@@ -248,6 +250,26 @@ export function createRouter(o: RouterOptions): express.Router {
         byo.putRegistryLogin(team, body),
       );
       o.logger.info(`${user} stored a registry login of team ${team}`);
+      res.json({ stored: true });
+    });
+
+    router.post('/:team/byo/source', text, async (req, res) => {
+      const { team } = await enter(req);
+      const { url } = read(req, sourceBodySchema);
+      res.json(
+        await guard(`Reading a source repository of team ${team}`, () =>
+          byo.source(team, url),
+        ),
+      );
+    });
+
+    router.post('/:team/byo/source-login', text, async (req, res) => {
+      const { team, user } = await enter(req);
+      const body = read(req, sourceLoginSchema);
+      await guard(`Storing a source login of team ${team}`, () =>
+        byo.putSourceLogin(team, body),
+      );
+      o.logger.info(`${user} stored a source login of team ${team}`);
       res.json({ stored: true });
     });
   }

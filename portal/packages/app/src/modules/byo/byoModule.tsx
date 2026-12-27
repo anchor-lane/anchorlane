@@ -3,10 +3,13 @@ import {
   createFormField,
   FormFieldBlueprint,
 } from '@backstage/plugin-scaffolder-react/alpha';
+import { EntityContentBlueprint } from '@backstage/plugin-catalog-react/alpha';
 import { makeFieldSchema } from '@backstage/plugin-scaffolder-react';
 import { EnvField } from './EnvField';
 import { validateEnv } from './envState';
 import { GitopsField } from './GitopsField';
+import { BuildImageField } from './BuildImageField';
+import { BuildSourceField } from './BuildSourceField';
 import { ImageField } from './ImageField';
 import { SourceField, sourceProblem } from './SourceField';
 
@@ -62,6 +65,47 @@ const sourceField = FormFieldBlueprint.make({
   },
 });
 
+const buildSourceField = FormFieldBlueprint.make({
+  name: 'byo-build-source',
+  params: {
+    field: async () =>
+      createFormField({
+        name: 'ByoBuildSource',
+        component: BuildSourceField,
+        schema: makeFieldSchema({
+          output: z =>
+            z.object({
+              repo: z.string(),
+              branch: z.string(),
+              folder: z.string(),
+            }),
+        }),
+        validation: (data, field) => {
+          if (!data?.repo) field.addError('Enter a repository and check it');
+        },
+      }),
+  },
+});
+
+const buildImageField = FormFieldBlueprint.make({
+  name: 'byo-build-image',
+  params: {
+    field: async () =>
+      createFormField({
+        name: 'ByoBuildImage',
+        component: BuildImageField,
+        schema: makeFieldSchema({
+          output: z => z.object({ image: z.string(), registry: z.string() }),
+        }),
+        validation: (data, field) => {
+          if (!data?.image) {
+            field.addError('Give a name, and a login that can push');
+          }
+        },
+      }),
+  },
+});
+
 const envField = FormFieldBlueprint.make({
   name: 'byo-env',
   params: {
@@ -94,5 +138,32 @@ const envField = FormFieldBlueprint.make({
 /** Form fields of the "Bring your own app" template (ADR 0029). */
 export const byoModule = createFrontendModule({
   pluginId: 'scaffolder',
-  extensions: [gitopsField, imageField, sourceField, envField],
+  extensions: [
+    gitopsField,
+    imageField,
+    sourceField,
+    buildSourceField,
+    buildImageField,
+    envField,
+  ],
+});
+
+/** The page "Builds" of an app that Anchorlane builds (ADR 0030). */
+export const byoCatalogModule = createFrontendModule({
+  pluginId: 'catalog',
+  extensions: [
+    EntityContentBlueprint.make({
+      name: 'byo-builds',
+      params: {
+        path: '/builds',
+        title: 'Builds',
+        filter: entity =>
+          entity.metadata.annotations?.['anchor.dev/build'] === 'true',
+        loader: async () => {
+          const { BuildsContent } = await import('./BuildsContent');
+          return <BuildsContent />;
+        },
+      },
+    }),
+  ],
 });

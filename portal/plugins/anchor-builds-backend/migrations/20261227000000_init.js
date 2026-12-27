@@ -13,6 +13,7 @@ exports.up = async function up(knex) {
         'Newest commit when the build started, then the one that was built',
       );
     table.string('branch').notNullable();
+    table.string('config').notNullable().comment('Hash of build.yaml');
     table.string('trigger').notNullable().comment('push or manual');
     table.string('requested_by').nullable();
     table

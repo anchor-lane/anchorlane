@@ -1,1 +1,1 @@
-export { byoModule } from './byoModule';
+export { byoCatalogModule, byoModule } from './byoModule';
