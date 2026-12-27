@@ -1,14 +1,25 @@
+import { createHash } from 'crypto';
 import { ServiceUnavailableError } from '@backstage/errors';
 import {
   GithubCredentialsProvider,
   ScmIntegrationRegistry,
 } from '@backstage/integration';
 import { GitopsRepo } from './gitopsRepo';
+import { normaliseRepoUrl } from './repoUrl';
 import { ByoCluster, ByoTeam } from './teams';
 
 /** The team's token for its GitOps repository. In byo-<team>-build, where none of its apps run. */
 export const GITOPS_SECRET = 'gitops-write';
 export const buildNamespace = (team: string) => `byo-${team}-build`;
+
+/**
+ * Logins for builds, one Secret each in byo-<team>-build, with a key per address (loginKey). Fixed
+ * names, so that the portal's rights can name them.
+ */
+export const SOURCE_LOGINS = 'source-logins';
+export const REGISTRY_LOGINS = 'registry-logins';
+export const loginKey = (address: string) =>
+  createHash('sha256').update(address).digest('hex').slice(0, 16);
 
 export interface GitLogin {
   username: string;
@@ -62,4 +73,21 @@ export async function gitopsLogin(options: {
   return secret?.username && secret.token
     ? { username: secret.username, password: secret.token }
     : undefined;
+}
+
+/**
+ * The team's login for a source repository. Undefined for a public one.
+ * The team's logins are stored for one exact address, so they cannot be sent anywhere else.
+ */
+export async function sourceLogin(options: {
+  team: string;
+  url: string;
+  cluster: ByoCluster;
+}): Promise<GitLogin | undefined> {
+  const { team, url, cluster } = options;
+  const stored = await cluster.readSecret(buildNamespace(team), SOURCE_LOGINS);
+  const key = loginKey(normaliseRepoUrl(url));
+  const username = stored?.[`${key}.username`];
+  const password = stored?.[`${key}.password`];
+  return username && password ? { username, password } : undefined;
 }

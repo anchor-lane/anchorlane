@@ -14,6 +14,7 @@ describe('teams', () => {
       name: 'acme',
       gitopsRepoUrl: 'https://github.com/acme/gitops.git',
       registries: ['ghcr.io/acme'],
+      sourceRepos: [],
     });
   });
 

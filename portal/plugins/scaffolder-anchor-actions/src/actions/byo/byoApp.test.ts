@@ -15,7 +15,8 @@ import { config, mockContext } from '../../__testUtils__';
 import { createByoAddAppAction } from './addApp';
 import { appShape, buildByoValues } from './app';
 import { createByoCheckAppAction } from './checkApp';
-import { applyChange, createByoUpdateAppAction, readValues } from './updateApp';
+import { readValues } from '@internal/plugin-anchor-byo-node';
+import { applyChange, createByoUpdateAppAction } from './updateApp';
 
 jest.setTimeout(30_000); // runs a real Git server
 
@@ -112,6 +113,7 @@ describe('a team’s own app', () => {
                   o.host ?? 'git.acme.test'
                 }/team/gitops.git`,
                 registries,
+                sourceRepos: [],
               }
             : undefined,
         listTeams: async () => [],
