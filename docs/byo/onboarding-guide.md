@@ -49,7 +49,7 @@ Then:
       |---|---|---|
       | GitHub | Fine-grained token: contents and pull requests, read and write. Not needed when the Anchorlane GitHub App can write to the repository. | Your GitHub name |
       | GitLab | Project access token, role Developer, scopes `api` and `write_repository`. If your plan has none: a personal access token with the same scopes | Any name |
-      | Bitbucket Cloud | Repository access token, from the settings of the repository: write access to repositories and pull requests. Tokens for a workspace or project need a paid plan | `x-token-auth` |
+      | Bitbucket Cloud | Repository access token, from the settings of the repository: write access to repositories and pull requests. Tokens for a workspace or project need a paid plan | Not asked. In a pipeline: `x-token-auth`, not the email address that Bitbucket shows |
       | Other | A token that can push to the repository | As the host asks |
 
       A personal token, such as a personal access token on GitLab, reaches every

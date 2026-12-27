@@ -31,7 +31,11 @@ const TOKEN_HINT: Record<Access['gitops']['host'], string> = {
 };
 const USERNAME_HINT: Partial<Record<Access['gitops']['host'], string>> = {
   gitlab: 'Any name works, such as "anchorlane".',
-  bitbucket: 'This is always "x-token-auth".',
+};
+
+/** Bitbucket shows an email address next to a new token, but that is no username for Git. */
+const FIXED_USERNAME: Partial<Record<Access['gitops']['host'], string>> = {
+  bitbucket: 'x-token-auth',
 };
 
 /** Shows where the app's settings go and makes sure that the portal may write there. */
@@ -87,6 +91,7 @@ export function GitopsField(props: FieldExtensionComponentProps<string>) {
               id={idSchema?.$id ?? 'gitops'}
               hint={TOKEN_HINT[gitops.host]}
               usernameHint={USERNAME_HINT[gitops.host]}
+              fixedUsername={FIXED_USERNAME[gitops.host]}
               onSave={async (username, token) => {
                 await api.saveGitopsLogin(team!, username, token);
                 setReplacing(false);
