@@ -203,6 +203,22 @@ A Kyverno CLI check runs in CI on each values change. It rejects plaintext `env`
 key names match `*PASSWORD*` or `*TOKEN*`. This catches a secret that was pasted into a values
 file by mistake. `scripts/lib/check-teams.py` checks team files in `make lint`.
 
+## Builds
+
+A build runs code that nobody at Anchorlane has seen: the Dockerfile and the scripts of every npm package
+in it. [ADR 0030](../adr/0030-builds-without-credentials-in-the-build.md) has the reasons for this design.
+
+| Protection | How |
+|---|---|
+| No credentials for the team's code | Each step mounts only its own secret. The build step has none, and the pod mounts no Kubernetes token. `make lint` checks it. |
+| No way into the cluster | A NetworkPolicy blocks private addresses and the cloud's metadata service. |
+| No false scan result | The scan server needs a token that only the scan step has. |
+| What was scanned is what runs | The digest comes from the scanned files, and that digest is signed. |
+| No other Workflows | The controller runs only Workflows that name our template and add nothing to it. |
+
+A build that breaks out of its container reaches the node, and with it the secrets on it. Builds on
+separate nodes would help; a local cluster has one node.
+
 ## Audit
 
 - The scaffolder task log records who registered or changed which app, and when.
