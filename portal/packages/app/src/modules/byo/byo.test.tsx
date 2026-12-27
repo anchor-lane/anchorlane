@@ -194,6 +194,25 @@ describe('GitopsField', () => {
     expect(JSON.stringify(field.seen)).not.toContain('canary');
   });
 
+  it('does not ask for a username on Bitbucket', async () => {
+    const gitops = { ...access().gitops, host: 'bitbucket' };
+    const api = backend({
+      'GET acme/byo/access': () => ({ body: access({ gitops }) }),
+      'POST acme/byo/gitops-login': () => ({ body: { stored: true } }),
+    });
+    show(GitopsField, api);
+    await screen.findByLabelText('Token');
+    expect(screen.queryByLabelText('Username')).not.toBeInTheDocument();
+    type('Token', 'canary');
+    press('Save login');
+    await waitFor(() =>
+      expect(api.calls.find(c => c.body)?.body).toEqual({
+        username: 'x-token-auth',
+        token: 'canary',
+      }),
+    );
+  });
+
   it('shows why the team cannot be used', async () => {
     const api = backend({
       'GET acme/byo/access': () => ({

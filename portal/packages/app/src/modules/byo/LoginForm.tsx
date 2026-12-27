@@ -7,10 +7,12 @@ export function LoginForm(props: {
   id: string;
   hint: string;
   usernameHint?: string;
+  /** Set when the host has one username for every token: it is not asked for. */
+  fixedUsername?: string;
   onSave: (username: string, token: string) => Promise<unknown>;
   onCancel?: () => void;
 }) {
-  const [username, setUsername] = useState('');
+  const [username, setUsername] = useState(props.fixedUsername ?? '');
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -43,16 +45,18 @@ export function LoginForm(props: {
       <Typography variant="body2" color="textSecondary">
         {props.hint}
       </Typography>
-      <TextField
-        id={`${props.id}-username`}
-        label="Username"
-        helperText={props.usernameHint}
-        value={username}
-        onChange={e => setUsername(e.target.value)}
-        margin="dense"
-        fullWidth
-        inputProps={{ autoComplete: 'off' }}
-      />
+      {!props.fixedUsername && (
+        <TextField
+          id={`${props.id}-username`}
+          label="Username"
+          helperText={props.usernameHint}
+          value={username}
+          onChange={e => setUsername(e.target.value)}
+          margin="dense"
+          fullWidth
+          inputProps={{ autoComplete: 'off' }}
+        />
+      )}
       <TextField
         id={`${props.id}-token`}
         label="Token"
