@@ -9,7 +9,7 @@ import { scaffolderApiRef } from '@backstage/plugin-scaffolder-react';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { StartPage } from './StartPage';
-import { StartWidget } from './StartWidget';
+import { StartBanner } from './StartBanner';
 
 const pullRequest = 'https://git.test/acme/gitops/pull/1';
 const group = (name: string, from = 'anchor-byo:acme') => ({
@@ -168,7 +168,7 @@ describe('Start here', () => {
   });
 
   it('tells the next step on the home page', async () => {
-    show(<StartWidget />);
+    show(<StartBanner />);
     expect(await screen.findByText('Start here')).toBeInTheDocument();
     expect(target('Start here')).toBe('/start');
   });

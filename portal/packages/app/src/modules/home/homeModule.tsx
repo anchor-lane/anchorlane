@@ -1,5 +1,8 @@
 import { createFrontendModule } from '@backstage/frontend-plugin-api';
-import { HomePageWidgetBlueprint } from '@backstage/plugin-home-react/alpha';
+import {
+  HomePageLayoutBlueprint,
+  HomePageWidgetBlueprint,
+} from '@backstage/plugin-home-react/alpha';
 import { MarkdownContent } from '@backstage/core-components';
 
 const content = `
@@ -17,15 +20,15 @@ New repos in the GitHub org appear in the catalog within 15 minutes once they
 contain a \`catalog-info.yaml\`.
 `;
 
-const startWidget = HomePageWidgetBlueprint.make({
-  name: 'start',
+/**
+ * The next step stands above the widgets and not among them: people arrange those, and the portal keeps
+ * their arrangement, so a new widget would stay hidden from everyone who was here before.
+ */
+const homeLayout = HomePageLayoutBlueprint.make({
   params: {
-    name: 'StartHere',
-    title: 'Test and deploy your app',
-    description: 'Your next step on the way to a running app',
-    components: async () => {
-      const { StartWidget } = await import('../start/StartWidget');
-      return { Content: () => <StartWidget /> };
+    loader: async () => {
+      const { HomeLayout } = await import('./HomeLayout');
+      return props => <HomeLayout {...props} />;
     },
   },
 });
@@ -44,5 +47,5 @@ const gettingStartedWidget = HomePageWidgetBlueprint.make({
 
 export const homeModule = createFrontendModule({
   pluginId: 'home',
-  extensions: [startWidget, gettingStartedWidget],
+  extensions: [homeLayout, gettingStartedWidget],
 });

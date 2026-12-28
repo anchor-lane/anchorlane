@@ -13,34 +13,29 @@
           width: 12
           height: 2
           deletable: false
-        - component: StartHere
-          column: 0
-          row: 2
-          width: 12
-          height: 3
         - component: GettingStarted
           column: 0
-          row: 5
+          row: 2
           width: 4
           height: 8
         - component: HomePageToolkit
           column: 4
-          row: 5
+          row: 2
           width: 4
           height: 4
         - component: HomePageStarredEntities
           column: 8
-          row: 5
+          row: 2
           width: 4
           height: 4
         - component: HomePageRecentlyVisited
           column: 4
-          row: 9
+          row: 6
           width: 4
           height: 4
         - component: HomePageMostVisited
           column: 8
-          row: 9
+          row: 6
           width: 4
           height: 4
 

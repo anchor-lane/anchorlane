@@ -49,4 +49,29 @@ describe('deployment', () => {
       }),
     );
   });
+
+  it('shows no app of someone else, and no details of an error', async () => {
+    const get = (project: string) =>
+      new ArgoDeployments({
+        getNamespacedCustomObject: async () => ({
+          spec: { project },
+          status: {
+            sync: { status: 'Synced' },
+            health: { status: 'Healthy' },
+          },
+        }),
+      } as any).get('acme', 'pay');
+    expect(await get('byo-acme')).toEqual({ state: 'live' });
+    expect(await get('services')).toEqual({ state: 'missing' });
+    const broken = new ArgoDeployments({
+      getNamespacedCustomObject: async () => {
+        throw Object.assign(new Error('system:serviceaccount:portal:x'), {
+          code: 403,
+        });
+      },
+    } as any).get('acme', 'pay');
+    await expect(broken).rejects.toThrow(
+      /^Argo CD cannot be asked right now \(403\)$/,
+    );
+  });
 });

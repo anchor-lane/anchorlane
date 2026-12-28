@@ -28,18 +28,17 @@ const EXAMPLE = 'https://github.com/anchor-lane/acme-users';
 
 const useStyles = makeStyles(theme => ({
   page: { maxWidth: 860 },
-  steps: { listStyle: 'none', margin: 0, padding: 0 },
+  steps: { listStyle: 'none', margin: theme.spacing(2, 0, 0), padding: 0 },
   step: {
     display: 'flex',
     gap: theme.spacing(2),
-    padding: theme.spacing(2, 0),
+    padding: theme.spacing(2, 3),
   },
   current: {
     display: 'flex',
     gap: theme.spacing(2),
     padding: theme.spacing(3),
-    margin: theme.spacing(1, -3),
-    [theme.breakpoints.down('sm')]: { margin: theme.spacing(1, 0) },
+    margin: theme.spacing(1, 0),
   },
   body: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' },
   actions: {
