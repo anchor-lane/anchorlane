@@ -8,7 +8,9 @@ export function StartBanner() {
   const { state, error } = useJourney({ once: true });
   if (!state && !error) return null;
   const step = state && nextStep(state.steps);
-  const begun = !!state?.facts.team || !!state?.facts.runs.length;
+  const begun =
+    !!state?.facts.team ||
+    !!state?.facts.runs.some(r => r.template.startsWith('byo-'));
   let text =
     'Bring your code or an image, and get a running address with https. This takes a few minutes, and the portal leads you through every step.';
   if (begun && step) text = `Your next step: ${step.title}. ${step.text}`;
