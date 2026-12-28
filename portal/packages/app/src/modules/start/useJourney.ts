@@ -8,10 +8,14 @@ import { catalogApiRef } from '@backstage/plugin-catalog-react';
 import { scaffolderApiRef } from '@backstage/plugin-scaffolder-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { messageOf, useByoApi } from '../byo/api';
-import { App, Facts, journey, pickApp, Run, Step } from './journey';
+import { App, Facts, journey, nextStep, pickApp, Run, Step } from './journey';
 
 const LOCATION = 'backstage.io/managed-by-location';
+/** While Anchorlane is at work, or a pull request may be merged. */
 const POLL_MS = 10_000;
+/** While the user has to fill in a form. Coming back to the page also looks again. */
+const SLOW_POLL_MS = 60_000;
+const ACCESS_MS = 5 * 60_000;
 
 /** `demo` for `group:default/demo`. */
 const shortName = (ref: unknown) =>
@@ -31,16 +35,18 @@ export function useJourney(options: {
   team?: string;
   /** `null` for a new app. */
   app?: string | null;
+  /** Look once and not again. */
+  once?: boolean;
 }) {
-  const { team: wantedTeam, app: wantedApp } = options;
+  const { team: wantedTeam, app: wantedApp, once = false } = options;
   const catalog = useApi(catalogApiRef);
   const scaffolder = useApi(scaffolderApiRef);
   const identity = useApi(identityApiRef);
   const discovery = useApi(discoveryApiRef);
   const { fetch } = useApi(fetchApiRef);
   const byo = useByoApi();
-  /** Teams that the portal lets this user act for. */
-  const allowed = useRef(new Set<string>());
+  /** Whether the portal lets this user act for a team. The question makes it call the Git host. */
+  const access = useRef(new Map<string, { refused: boolean; at: number }>());
   const [state, setState] = useState<JourneyState>();
   const [error, setError] = useState<string>();
 
@@ -95,14 +101,16 @@ export function useJourney(options: {
     let apps: App[] = [];
     let signInAgain = false;
     if (team) {
-      if (!allowed.current.has(team)) {
-        try {
-          await byo.access(team);
-          allowed.current.add(team);
-        } catch (e) {
-          signInAgain = /not a member/i.test(messageOf(e));
-        }
+      let known = access.current.get(team);
+      if (!known || (known.refused && Date.now() - known.at > ACCESS_MS)) {
+        const refused = await byo.access(team).then(
+          () => false,
+          e => /not a member/i.test(messageOf(e)),
+        );
+        known = { refused, at: Date.now() };
+        access.current.set(team, known);
       }
+      signInAgain = known.refused;
       const { items } = await catalog.getEntities({
         filter: { kind: 'component', 'metadata.namespace': team },
         fields: ['metadata'],
@@ -150,27 +158,45 @@ export function useJourney(options: {
 
   useEffect(() => {
     let current = true;
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const round = async () => {
+      let pause = POLL_MS;
       try {
         const next = await load();
         if (!current) return;
         setState(next);
         setError(undefined);
-        // Nothing changes by itself while the user has to fill in a form, or when all is done.
-        if (next.steps.every(s => s.state === 'done')) return;
+        const step = nextStep(next.steps);
+        if (!step) return; // the app runs
+        if (['team', 'app'].includes(step.id) && step.state !== 'waiting') {
+          pause = SLOW_POLL_MS;
+        }
       } catch (e) {
         if (!current) return;
         setError(messageOf(e));
+        pause = SLOW_POLL_MS;
       }
-      timer = setTimeout(round, POLL_MS);
+      if (!once) {
+        timer = setTimeout(() => {
+          timer = undefined;
+          // Nobody looks at a hidden page. Coming back to it looks again.
+          if (!document.hidden) void round();
+        }, pause);
+      }
+    };
+    const shown = () => {
+      if (document.hidden) return;
+      clearTimeout(timer);
+      void round();
     };
     void round();
+    if (!once) document.addEventListener('visibilitychange', shown);
     return () => {
       current = false;
       clearTimeout(timer);
+      document.removeEventListener('visibilitychange', shown);
     };
-  }, [load]);
+  }, [load, once]);
 
   return { state, error };
 }

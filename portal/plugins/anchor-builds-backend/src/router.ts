@@ -11,7 +11,7 @@ import { ArgoDeployments } from './deployment';
 import { Step, STEPS } from './engine';
 import { BuildService } from './service';
 
-const TEAM = /^[a-z]([a-z0-9-]{0,28}[a-z0-9])?$/;
+const TEAM = /^(?!.*--)[a-z]([a-z0-9-]{0,28}[a-z0-9])?$/;
 
 /** Only members of the team, and the platform team, see builds: a log may show the team's code. */
 export function createRouter(o: {
