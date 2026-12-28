@@ -8,6 +8,7 @@ import {
   ScmIntegrations,
 } from '@backstage/integration';
 import { KubernetesByoCluster } from '@internal/plugin-anchor-byo-node';
+import { ArgoDeployments } from './deployment';
 import { ArgoBuildEngine } from './engine';
 import { createRouter } from './router';
 import { BuildService } from './service';
@@ -60,6 +61,7 @@ export const anchorBuildsPlugin = createBackendPlugin({
             httpAuth: deps.httpAuth,
             userInfo: deps.userInfo,
             service,
+            deployments: new ArgoDeployments(),
             platformGroup:
               config.getOptionalString('anchor.secrets.platformGroup') ??
               'platform',

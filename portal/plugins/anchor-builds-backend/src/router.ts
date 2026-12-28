@@ -7,6 +7,7 @@ import { APP_NAME_PATTERN } from '@internal/plugin-anchor-byo-common';
 import { mayWrite } from '@internal/plugin-anchor-byo-node';
 import express from 'express';
 import Router from 'express-promise-router';
+import { ArgoDeployments } from './deployment';
 import { Step, STEPS } from './engine';
 import { BuildService } from './service';
 
@@ -17,6 +18,7 @@ export function createRouter(o: {
   httpAuth: HttpAuthService;
   userInfo: UserInfoService;
   service: Pick<BuildService, 'overview' | 'buildNow' | 'log'>;
+  deployments: Pick<ArgoDeployments, 'get'>;
   platformGroup: string;
 }): express.Router {
   const router = Router();
@@ -37,6 +39,12 @@ export function createRouter(o: {
   router.get('/:team/:app', async (req, res) => {
     const { team, app } = await authorize(req);
     res.json(await o.service.overview(team, app));
+  });
+
+  // For every app of a team, also those that Anchorlane does not build.
+  router.get('/:team/:app/deployment', async (req, res) => {
+    const { team, app } = await authorize(req);
+    res.json(await o.deployments.get(team, app));
   });
 
   router.post('/:team/:app/builds', async (req, res) => {

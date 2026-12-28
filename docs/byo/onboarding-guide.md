@@ -12,6 +12,14 @@ them with your own names. Field names in the planned sections may change.
 Hosts and registries in the examples: git `git.example.com`, registry `registry.example.com`,
 domain `<domain>`.
 
+## Start here
+
+**New to the portal? Press "Start here"** on the home page or in the menu. That page leads you from nothing
+to a running app: get a team, add your app, merge the pull request, watch the build, open the app. It sees
+what is done, says what comes next and has a button for it. You can leave and come back at any time.
+
+The sections below explain each form in detail.
+
 ## 1. Set up the team (once)
 
 Any user of the portal can do this. The platform team approves it.

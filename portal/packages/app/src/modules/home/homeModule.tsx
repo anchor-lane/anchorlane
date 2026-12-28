@@ -8,13 +8,27 @@ const content = `
 Anchorlane turns a short form into a running service: repo, CI, image, Helm chart,
 Keycloak client, Grafana dashboard and Argo CD deployment.
 
-- **Create a service**: pick a golden path in [Create](/create)
+- **Deploy your app**: [Start here](/start) leads you through it
+- **Create a new service**: pick a template in [Create](/create)
 - **Find software**: everything Anchorlane knows about is in the [Catalog](/catalog)
 - **Read the docs**: architecture, ADRs and the service contract are in [Docs](/docs)
 
 New repos in the GitHub org appear in the catalog within 15 minutes once they
 contain a \`catalog-info.yaml\`.
 `;
+
+const startWidget = HomePageWidgetBlueprint.make({
+  name: 'start',
+  params: {
+    name: 'StartHere',
+    title: 'Test and deploy your app',
+    description: 'Your next step on the way to a running app',
+    components: async () => {
+      const { StartWidget } = await import('../start/StartWidget');
+      return { Content: () => <StartWidget /> };
+    },
+  },
+});
 
 const gettingStartedWidget = HomePageWidgetBlueprint.make({
   name: 'getting-started',
@@ -30,5 +44,5 @@ const gettingStartedWidget = HomePageWidgetBlueprint.make({
 
 export const homeModule = createFrontendModule({
   pluginId: 'home',
-  extensions: [gettingStartedWidget],
+  extensions: [startWidget, gettingStartedWidget],
 });
