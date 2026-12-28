@@ -156,6 +156,8 @@ spec:
     links:
       - title: Pull request for the platform team
         url: ${{ steps.add.output.pullRequestUrl }}
+      - title: Continue on "Start here"
+        url: /start
       - title: Repository for the settings
         if: ${{ steps.publish.output.remoteUrl }}
         url: ${{ steps.publish.output.remoteUrl }}

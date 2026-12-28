@@ -15,6 +15,9 @@ describe('anchor-builds router', () => {
     buildNow: jest.fn(async () => ({ id: 'users-1' } as any)),
     log: jest.fn(async () => 'text'),
   };
+  const deployments = {
+    get: jest.fn(async () => ({ state: 'live' as const })),
+  };
   const call = async (
     refs: string[],
     method: string,
@@ -34,6 +37,7 @@ describe('anchor-builds router', () => {
           }),
         },
         service,
+        deployments,
         platformGroup: 'platform',
       }),
     );
@@ -59,6 +63,7 @@ describe('anchor-builds router', () => {
     const acme = ['group:default/acme'];
     const paths: [string, string, number][] = [
       ['GET', '/acme/users', 200],
+      ['GET', '/acme/users/deployment', 200],
       ['POST', '/acme/users/builds', 201],
       ['GET', '/acme/users/builds/users-1/log?step=scan', 200],
     ];
@@ -71,6 +76,7 @@ describe('anchor-builds router', () => {
       expect(service.overview).not.toHaveBeenCalled();
       expect(service.buildNow).not.toHaveBeenCalled();
       expect(service.log).not.toHaveBeenCalled();
+      expect(deployments.get).not.toHaveBeenCalled();
     }
     expect(await call(acme, 'GET', '/acme/users/builds/x/log?step=main')).toBe(
       400,

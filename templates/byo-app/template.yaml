@@ -152,6 +152,8 @@ spec:
       - title: Pull request
         if: ${{ steps.add.output.pullRequestUrl }}
         url: ${{ steps.add.output.pullRequestUrl }}
+      - title: Continue on "Start here"
+        url: /start
       - title: App (after the merge)
         url: ${{ steps.add.output.appUrl }}
       - title: Grafana dashboard

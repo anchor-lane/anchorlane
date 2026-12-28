@@ -493,6 +493,7 @@ assert sorted(roles) == [("argocd", "anchor-portal-repo-credentials"), ("portal"
 assert roles[("argocd", "anchor-portal-repo-credentials")]["rules"] == [
     {"apiGroups": [""], "resources": ["secrets"], "verbs": ["create", "update", "delete"]},
     {"apiGroups": ["argoproj.io"], "resources": ["appprojects"], "verbs": ["get", "list"]},
+    {"apiGroups": ["argoproj.io"], "resources": ["applications"], "verbs": ["get"]},
     {"apiGroups": [""], "resources": ["configmaps"], "resourceNames": ["argocd-ssh-known-hosts-cm"], "verbs": ["get"]},
 ], roles[("argocd", "anchor-portal-repo-credentials")]["rules"]
 assert roles[("portal", "anchor-portal-repo-credentials-index")]["rules"] == [
@@ -562,7 +563,7 @@ idx, _ = policy_for("portal", "configmaps")
 iexprs = " ".join(x["expression"] for x in idx["spec"]["validations"] + idx["spec"]["variables"])
 for want in ["'anchor-secrets'", "'anchor-repo-credentials-' + variables.team", "anchor.dev/team", "request.operation != 'UPDATE'"]:
     assert want in iexprs, want
-print("  portal RBAC: argocd secrets create/update/delete (no read), appprojects get, one ConfigMap get; per-team index ConfigMaps in portal")
+print("  portal RBAC: argocd secrets create/update/delete (no read), appprojects get/list, applications get, one ConfigMap get; per-team index ConfigMaps in portal")
 print("  portal VAPs ship with the Roles: portal SA, Fail/Deny, argocd + portal namespaces, sync before Roles (structural check)")
 PY
 grep -q 'automountServiceAccountToken: true' "$OUT/portal.yaml" || { echo "portal must mount its API token" >&2; exit 1; }
